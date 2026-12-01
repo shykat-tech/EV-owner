@@ -96,7 +96,7 @@ class HomeScreen extends ConsumerWidget {
                     onTap: () => context.go('/garage/trips'),
                   ),
                 ),
-                _MembershipTile(owner: owner),
+                _MembershipCard(owner: owner),
                 const _SectionTitle('Coming up'),
                 const _EventTile(),
               ]),
@@ -581,9 +581,10 @@ class _ProgressBar extends StatelessWidget {
   }
 }
 
-/// Membership number + "Show card" on the left, mini card on the right.
-class _MembershipTile extends StatelessWidget {
-  const _MembershipTile({required this.owner});
+/// Membership: the card itself is the block. Tap anywhere on it and it
+/// flies (Hero) into the full-screen card with your QR code.
+class _MembershipCard extends StatelessWidget {
+  const _MembershipCard({required this.owner});
 
   final Owner owner;
 
@@ -592,49 +593,50 @@ class _MembershipTile extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
 
-    return _Tile(
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Icon(AppIcons.qrCode, size: 24, color: colors.onSurface),
-                const SizedBox(height: AppSpacing.md),
-                Text(
-                  'Membership',
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
+    return Semantics(
+      button: true,
+      label: 'Show membership card',
+      child: Pressable(
+        onTap: () => context.go('/home/card'),
+        pressedScale: 0.98,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: AppSpacing.sm + 2),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.xs,
+                  AppSpacing.md,
+                  AppSpacing.xs,
+                  AppSpacing.sm,
                 ),
-                Text(
-                  owner.memberNumber,
-                  style: textTheme.titleSmall?.copyWith(
-                    fontFeatures: const [FontFeature.tabularFigures()],
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.md),
-                FilledButton(
-                  onPressed: () => context.go('/home/card'),
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size(0, 40),
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.md + 2,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Membership',
+                        style: textTheme.titleMedium,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
-                  child: const Text('Show card'),
+                    Icon(AppIcons.qrCode, size: 16, color: colors.primary),
+                    const SizedBox(width: AppSpacing.xs + 2),
+                    // Flexible: on big system font sizes it shortens with "…"
+                    // instead of overflowing.
+                    Flexible(
+                      child: Text(
+                        'Tap to show QR',
+                        style: textTheme.labelMedium?.copyWith(
+                          color: colors.primary,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          // A small copy of the real card: draw it at full size (320 wide),
-          // then FittedBox scales it down to fit 130.
-          SizedBox(
-            width: 130,
-            child: FittedBox(
-              child: SizedBox(
-                width: 320,
+              ),
+              Hero(
+                tag: MemberCard.homeHeroTag,
                 child: MemberCard(
                   memberName: owner.name,
                   memberNumber: owner.memberNumber,
@@ -642,9 +644,9 @@ class _MembershipTile extends StatelessWidget {
                   memberSince: owner.joinedAt.year.toString(),
                 ),
               ),
-            ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }

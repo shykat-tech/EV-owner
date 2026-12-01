@@ -272,11 +272,11 @@ void main() {
       expect(find.textContaining('30.0 kWh'), findsWidgets);
     });
 
-    testWidgets('Home "Show card" opens the card with a QR code', (
+    testWidgets('Home: tapping the membership card shows it with a QR code', (
       tester,
     ) async {
       await startApp(tester, owner: testOwner);
-      await tapOn(tester, find.text('Show card'));
+      await tapOn(tester, find.text('Tap to show QR'));
 
       expect(find.text('Membership card'), findsOneWidget);
       expect(find.byType(QrImageView), findsOneWidget);

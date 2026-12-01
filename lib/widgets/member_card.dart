@@ -34,6 +34,12 @@ class MemberCard extends StatelessWidget {
   final String memberSince;
   final MemberCardStyle style;
 
+  /// Hero tags: the card flies from Home / Profile into the full-screen
+  /// card. Separate tags, because every tab stays alive (preloaded), and
+  /// two heroes on screen may not share a tag.
+  static const homeHeroTag = 'member-card-home';
+  static const profileHeroTag = 'member-card-profile';
+
   /// Width ÷ height of a real bank card.
   static const double _cardAspectRatio = 85.6 / 54;
 

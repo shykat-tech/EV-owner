@@ -149,7 +149,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'card', // /home/card: full-screen card + QR
-                    builder: (context, state) => const MemberCardScreen(),
+                    builder: (context, state) =>
+                        const MemberCardScreen(heroTag: MemberCard.homeHeroTag),
                   ),
                 ],
               ),
@@ -299,8 +300,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                 routes: [
                   GoRoute(
                     path: 'card', // /profile/card: metallic card + QR
-                    builder: (context, state) =>
-                        const MemberCardScreen(style: MemberCardStyle.metallic),
+                    builder: (context, state) => const MemberCardScreen(
+                      style: MemberCardStyle.metallic,
+                      heroTag: MemberCard.profileHeroTag,
+                    ),
                   ),
                 ],
               ),

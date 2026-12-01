@@ -13,7 +13,11 @@ class MemberCardScreen extends ConsumerWidget {
     super.key,
     this.note,
     this.style = MemberCardStyle.accent,
+    this.heroTag,
   });
+
+  /// The Hero tag of the card this screen was opened from (null: none).
+  final String? heroTag;
 
   /// Accent (from Home) or metallic (from Profile).
   final MemberCardStyle style;
@@ -39,12 +43,16 @@ class MemberCardScreen extends ConsumerWidget {
           AppSpacing.bottomClearance,
         ),
         children: [
-          MemberCard(
-            style: style,
-            memberName: owner.name,
-            memberNumber: owner.memberNumber,
-            carName: owner.car.displayName,
-            memberSince: owner.joinedAt.year.toString(),
+          // Hero: the card "flies" here from Home / Profile.
+          _MaybeHero(
+            tag: heroTag,
+            child: MemberCard(
+              style: style,
+              memberName: owner.name,
+              memberNumber: owner.memberNumber,
+              carName: owner.car.displayName,
+              memberSince: owner.joinedAt.year.toString(),
+            ),
           ),
           const SizedBox(height: AppSpacing.xl),
           // The QR holds the member number. Phase 8: a signed token
@@ -61,5 +69,19 @@ class MemberCardScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+}
+
+/// A Hero only when there's a tag (the privilege card has none).
+class _MaybeHero extends StatelessWidget {
+  const _MaybeHero({required this.tag, required this.child});
+
+  final String? tag;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = tag;
+    return t == null ? child : Hero(tag: t, child: child);
   }
 }

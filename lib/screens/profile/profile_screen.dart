@@ -88,18 +88,19 @@ class ProfileScreen extends ConsumerWidget {
           children: staggered([
             // The card, tilted in 3D: Matrix4 with a little perspective
             // (setEntry(3, 2, …)), tipped back and turned a few degrees.
-            Transform(
-              alignment: Alignment.center,
-              transform: Matrix4.identity()
-                ..setEntry(3, 2, 0.0012)
-                ..rotateX(0.22)
-                ..rotateZ(-0.08),
-              child: MemberCard(
-                style: MemberCardStyle.metallic,
-                memberName: owner.name,
-                memberNumber: owner.memberNumber,
-                carName: owner.car.displayName,
-                memberSince: owner.joinedAt.year.toString(),
+            // Straight, tappable: opens the full-screen card with QR.
+            Pressable(
+              onTap: () => context.go('/profile/card'),
+              pressedScale: 0.98,
+              child: Hero(
+                tag: MemberCard.profileHeroTag,
+                child: MemberCard(
+                  style: MemberCardStyle.metallic,
+                  memberName: owner.name,
+                  memberNumber: owner.memberNumber,
+                  carName: owner.car.displayName,
+                  memberSince: owner.joinedAt.year.toString(),
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.xl),
