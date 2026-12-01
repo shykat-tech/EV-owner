@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_accent.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
+import '../theme/app_icons.dart';
 
 /// How the membership card looks.
 enum MemberCardStyle {
@@ -10,7 +11,7 @@ enum MemberCardStyle {
   accent,
 
   /// Brushed silver with a light sheen and a gold chip, tinted a little
-  /// toward the car colour (Profile: the "Wallet" design direction).
+  /// toward the champagne accent (Profile: the "Wallet" direction).
   metallic,
 }
 
@@ -48,7 +49,7 @@ class MemberCard extends StatelessWidget {
     final decoration = metallic
         ? BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.lg),
-            // Silver bands, each nudged 20–30% toward the car colour.
+            // Platinum bands, each warmed 20–30% toward champagne.
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -131,7 +132,7 @@ class MemberCard extends StatelessWidget {
                         ),
                       ),
                       const Spacer(),
-                      Icon(Icons.bolt, color: onCard),
+                      Icon(AppIcons.charging, color: onCard),
                     ],
                   ),
                   const Spacer(), // pushes the rest to the bottom of the card

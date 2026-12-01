@@ -9,6 +9,7 @@ import '../../theme/app_spacing.dart';
 import '../../utils/date_format.dart';
 import '../../widgets/glass_panel.dart';
 import '../../widgets/qr_box.dart';
+import '../../theme/app_icons.dart';
 
 /// Club → Event → Ticket: QR to scan at the door, and Add to calendar.
 class EventTicketScreen extends ConsumerWidget {
@@ -97,7 +98,7 @@ class EventTicketScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.lg),
           FilledButton.icon(
             onPressed: () => _addToCalendar(context, event),
-            icon: const Icon(Icons.event_available_outlined),
+            icon: const Icon(AppIcons.calendarAdd),
             label: const Text('Add to calendar'),
           ),
         ],

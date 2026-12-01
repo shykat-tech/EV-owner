@@ -7,6 +7,7 @@ import '../../utils/date_format.dart';
 import '../../utils/number_format.dart';
 import '../../widgets/glass_panel.dart';
 import '../../widgets/route_map.dart';
+import '../../widgets/motion.dart';
 
 /// Garage → Trips → one trip: the route, distance, time and average speed.
 /// Also shown right after you end a live trip.
@@ -42,8 +43,8 @@ class TripSummaryScreen extends ConsumerWidget {
           AppSpacing.md,
           AppSpacing.bottomClearance,
         ),
-        children: [
-          ClipRRect(
+        children: staggered([
+          ClipRSuperellipse(
             borderRadius: BorderRadius.circular(AppRadius.lg),
             child: SizedBox(height: 260, child: RouteMap(route: trip.route)),
           ),
@@ -71,7 +72,7 @@ class TripSummaryScreen extends ConsumerWidget {
               ),
             ),
           ],
-        ],
+        ]),
       ),
     );
   }

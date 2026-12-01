@@ -108,13 +108,7 @@ flutter:
   # EV Club fonts (all SIL Open Font License, see assets/fonts/licenses).
   # The family names here are what we use in lib/theme/app_theme.dart.
   fonts:
-    - family: PlayfairDisplay # serif, big headlines
-      fonts:
-        - asset: assets/fonts/PlayfairDisplay-SemiBold.ttf
-          weight: 600
-        - asset: assets/fonts/PlayfairDisplay-Bold.ttf
-          weight: 700
-    - family: Inter # sans-serif, everything else
+    - family: Inter # the one typeface (Apple-like, open licence)
       fonts:
         - asset: assets/fonts/Inter-Regular.ttf
           weight: 400

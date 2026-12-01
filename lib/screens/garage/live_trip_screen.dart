@@ -12,6 +12,7 @@ import '../../utils/date_format.dart';
 import '../../utils/number_format.dart';
 import '../../widgets/route_map.dart';
 import 'trips_screen.dart';
+import '../../theme/app_icons.dart';
 
 /// Garage → Trips → live trip: map following you, a running clock,
 /// distance and average speed, and "End trip".
@@ -162,7 +163,7 @@ class _LiveTripScreenState extends ConsumerState<LiveTripScreen> {
                     backgroundColor: colors.onSurface,
                     foregroundColor: colors.surface,
                   ),
-                  icon: const Icon(Icons.stop_rounded),
+                  icon: const Icon(AppIcons.stop),
                 ),
               ],
             ),

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../providers/asset_manifest_provider.dart';
+import '../theme/app_icons.dart';
 
 /// A car picture in a chosen colour.
 ///
@@ -36,7 +37,7 @@ class CarImage extends ConsumerWidget {
     final Widget picture;
 
     if (base == null) {
-      picture = Icon(Icons.directions_car_filled, size: 120, color: colour);
+      picture = Icon(AppIcons.car, size: 120, color: colour);
     } else {
       final exact = colourPath(base, colourName);
       // `.value` is null while the manifest loads: tint until we know.

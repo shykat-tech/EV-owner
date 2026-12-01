@@ -10,6 +10,7 @@ import '../../theme/app_spacing.dart';
 import '../../utils/number_format.dart';
 import '../../widgets/dark_map.dart';
 import '../../widgets/glass_panel.dart';
+import '../../theme/app_icons.dart';
 
 /// Garage → Charging map: Dhaka stations on an OpenStreetMap map, plus a
 /// list sorted by distance from you. Directions opens Google Maps.
@@ -138,7 +139,7 @@ class _StationMap extends StatelessWidget {
                           ),
                   ),
                   child: Icon(
-                    Icons.ev_station,
+                    AppIcons.chargingFill,
                     color: colors.primary,
                     size: 32,
                   ),
@@ -182,7 +183,7 @@ class _StationRow extends StatelessWidget {
       onTap: onTap,
       child: Row(
         children: [
-          Icon(Icons.ev_station_outlined, color: colors.primary),
+          Icon(AppIcons.charging, color: colors.primary),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
@@ -260,7 +261,7 @@ class _StationSheet extends StatelessWidget {
               width: double.infinity,
               child: FilledButton.icon(
                 onPressed: () => _openDirections(context),
-                icon: const Icon(Icons.directions),
+                icon: const Icon(AppIcons.directions),
                 label: const Text('Directions'),
               ),
             ),

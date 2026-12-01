@@ -12,6 +12,8 @@ import '../../providers/concierge_provider.dart';
 import '../../providers/location_provider.dart';
 import '../../theme/app_spacing.dart';
 import '../concierge/concierge_screen.dart';
+import '../../theme/app_icons.dart';
+import '../../widgets/motion.dart';
 
 /// SOS, step 2 and 3: a 5-second countdown you can cancel, then the
 /// Help screen (location, Call 999, tow, concierge, "I am safe").
@@ -189,7 +191,7 @@ class _HelpView extends ConsumerWidget {
         Expanded(
           child: ListView(
             padding: const EdgeInsets.all(AppSpacing.lg),
-            children: [
+            children: staggered([
               // Header: red SOS tile + what is happening.
               Row(
                 children: [
@@ -230,7 +232,7 @@ class _HelpView extends ConsumerWidget {
               const SizedBox(height: AppSpacing.lg),
               // The most important action, biggest and red.
               _HelpAction(
-                icon: Icons.call,
+                icon: AppIcons.phone,
                 title: 'Call 999',
                 subtitle: 'Police · fire · ambulance',
                 emergency: true,
@@ -238,25 +240,25 @@ class _HelpView extends ConsumerWidget {
               ),
               const SizedBox(height: AppSpacing.sm),
               _HelpAction(
-                icon: Icons.local_shipping_outlined,
+                icon: AppIcons.tow,
                 title: 'Request flatbed tow',
                 subtitle: 'Nearest truck, sent by our concierge',
                 onTap: () => _requestTow(context, ref),
               ),
               const SizedBox(height: AppSpacing.sm),
               _HelpAction(
-                icon: Icons.support_agent,
+                icon: AppIcons.headset,
                 title: 'Call concierge',
                 subtitle: 'Talk to the EV Club team',
                 onTap: () => _call(context, EmergencyNumbers.concierge),
               ),
               const SizedBox(height: AppSpacing.sm),
               _HelpAction(
-                icon: Icons.my_location,
+                icon: AppIcons.myLocation,
                 title: 'Location shared',
                 subtitle: locationText,
               ),
-            ],
+            ]),
           ),
         ),
         // "I am safe" pinned at the bottom, always reachable.
@@ -271,7 +273,7 @@ class _HelpView extends ConsumerWidget {
             width: double.infinity,
             child: FilledButton.icon(
               onPressed: () => _imSafe(context),
-              icon: const Icon(Icons.check),
+              icon: const Icon(AppIcons.check),
               label: const Text('I am safe'),
             ),
           ),
@@ -338,7 +340,7 @@ class _HelpAction extends StatelessWidget {
                   ],
                 ),
               ),
-              if (onTap != null) Icon(Icons.chevron_right, color: muted),
+              if (onTap != null) Icon(AppIcons.chevronRight, color: muted),
             ],
           ),
         ),

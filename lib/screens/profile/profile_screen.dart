@@ -14,6 +14,8 @@ import '../../theme/app_accent.dart';
 import '../../theme/app_spacing.dart';
 import '../../utils/date_format.dart';
 import '../../widgets/member_card.dart';
+import '../../theme/app_icons.dart';
+import '../../widgets/motion.dart';
 
 /// Profile tab: membership card and the owner's details.
 /// Emergency contacts and language come later.
@@ -65,7 +67,7 @@ class ProfileScreen extends ConsumerWidget {
 
     return Scaffold(
       body: DecoratedBox(
-        // A soft glow in the car colour behind the card, like a product shot.
+        // A soft champagne glow behind the card, like a product shot.
         decoration: BoxDecoration(
           gradient: RadialGradient(
             center: const Alignment(0, -0.55),
@@ -83,7 +85,7 @@ class ProfileScreen extends ConsumerWidget {
             AppSpacing.lg,
             AppSpacing.bottomClearance,
           ),
-          children: [
+          children: staggered([
             // The card, tilted in 3D: Matrix4 with a little perspective
             // (setEntry(3, 2, …)), tipped back and turned a few degrees.
             Transform(
@@ -119,7 +121,7 @@ class ProfileScreen extends ConsumerWidget {
             Center(
               child: FilledButton.icon(
                 onPressed: () => context.go('/profile/card'),
-                icon: const Icon(Icons.qr_code_2),
+                icon: const Icon(AppIcons.qrCode),
                 label: const Text('Show my QR'),
               ),
             ),
@@ -145,7 +147,7 @@ class ProfileScreen extends ConsumerWidget {
                 child: const Text('Restart onboarding (demo)'),
               ),
             ),
-          ],
+          ]),
         ),
       ),
     );
@@ -184,7 +186,7 @@ class _ListRow extends StatelessWidget {
             ),
             if (onTap != null) ...[
               const SizedBox(width: AppSpacing.xs),
-              Icon(Icons.chevron_right, color: colors.onSurfaceVariant),
+              Icon(AppIcons.chevronRight, color: colors.onSurfaceVariant),
             ],
           ],
         ),

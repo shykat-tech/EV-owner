@@ -19,6 +19,8 @@ import 'charging_log_screen.dart';
 import 'charging_map_screen.dart';
 import 'live_trip_screen.dart';
 import 'trips_screen.dart';
+import '../../theme/app_icons.dart';
+import '../../widgets/motion.dart';
 
 /// Garage tab (Configurator direction): a bento grid of tiles, each led
 /// by its number. Car on a measured grid, documents, charging, trips, map.
@@ -50,7 +52,7 @@ class GarageScreen extends ConsumerWidget {
           AppSpacing.md,
           AppSpacing.bottomClearance,
         ),
-        children: [
+        children: staggered([
           Text(
             'GARAGE${car == null ? '' : ' / ${car.displayName}'}'.toUpperCase(),
             style: textTheme.labelSmall?.copyWith(
@@ -58,7 +60,7 @@ class GarageScreen extends ConsumerWidget {
               letterSpacing: 2,
             ),
           ),
-          Text('Garage', style: textTheme.headlineMedium),
+          Text('Garage', style: textTheme.displaySmall),
           const SizedBox(height: AppSpacing.md),
           if (car != null) _CarTile(car: car),
           const SizedBox(height: AppSpacing.sm),
@@ -159,7 +161,7 @@ class GarageScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                ClipRRect(
+                ClipRSuperellipse(
                   borderRadius: BorderRadius.circular(AppRadius.md),
                   child: const SizedBox(height: 110, child: _MiniMap()),
                 ),
@@ -171,7 +173,7 @@ class GarageScreen extends ConsumerWidget {
               ],
             ),
           ),
-        ],
+        ]),
       ),
     );
   }
@@ -197,7 +199,7 @@ class _Tile extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return Material(
       color: Colors.transparent,
-      shape: RoundedRectangleBorder(
+      shape: RoundedSuperellipseBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
         side: BorderSide(color: highlight ?? colors.outline),
       ),
@@ -347,7 +349,7 @@ class _CarTile extends StatelessWidget {
 
     Widget image;
     if (side == null || angle == null) {
-      image = Icon(Icons.directions_car, size: 96, color: colors.primary);
+      image = Icon(AppIcons.car, size: 96, color: colors.primary);
     } else {
       image = Image.asset(
         angle,

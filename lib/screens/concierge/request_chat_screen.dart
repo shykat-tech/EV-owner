@@ -7,6 +7,7 @@ import '../../theme/app_accent.dart';
 import '../../theme/app_spacing.dart';
 import '../../utils/date_format.dart';
 import 'concierge_screen.dart';
+import '../../theme/app_icons.dart';
 
 /// Concierge → one request: status steps on top, the chat, and a
 /// message box at the bottom that moves up with the keyboard.
@@ -337,7 +338,7 @@ class _ComposerState extends State<_Composer> {
               builder: (context, value, child) => IconButton.filled(
                 tooltip: 'Send',
                 onPressed: value.text.trim().isEmpty ? null : _send,
-                icon: const Icon(Icons.arrow_upward),
+                icon: const Icon(AppIcons.arrowUp),
               ),
             ),
           ],

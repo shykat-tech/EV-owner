@@ -9,6 +9,7 @@ import '../../providers/documents_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/glass_panel.dart';
+import '../../theme/app_icons.dart';
 
 /// Garage → Documents: every car document, soonest expiry first.
 /// Due-soon and expired ones are highlighted. Swipe left to delete.
@@ -28,7 +29,7 @@ class DocumentsScreen extends ConsumerWidget {
         actions: [
           IconButton(
             tooltip: 'Add document',
-            icon: const Icon(Icons.add),
+            icon: const Icon(AppIcons.add),
             onPressed: () => context.go(addPath),
           ),
         ],
@@ -81,7 +82,7 @@ class _DismissibleDocument extends ConsumerWidget {
           color: colors.error,
           borderRadius: BorderRadius.circular(AppRadius.lg),
         ),
-        child: Icon(Icons.delete_outline, color: colors.onError),
+        child: Icon(AppIcons.delete, color: colors.onError),
       ),
       onDismissed: (_) {
         notifier.remove(document.id);
@@ -145,7 +146,7 @@ class DocumentRow extends StatelessWidget {
             ),
           ),
           if (photoPath != null)
-            ClipRRect(
+            ClipRSuperellipse(
               borderRadius: BorderRadius.circular(AppRadius.sm),
               child: Image.file(
                 File(photoPath),
@@ -154,7 +155,7 @@ class DocumentRow extends StatelessWidget {
                 fit: BoxFit.cover,
                 // If the photo file is gone, show an icon instead of crashing.
                 errorBuilder: (context, error, stackTrace) =>
-                    const Icon(Icons.broken_image_outlined),
+                    const Icon(AppIcons.photo),
               ),
             ),
         ],
@@ -178,7 +179,7 @@ class _EmptyState extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(
-              Icons.folder_open_outlined,
+              AppIcons.folder,
               size: AppSpacing.xxl,
               color: colors.onSurfaceVariant,
             ),
@@ -196,7 +197,7 @@ class _EmptyState extends StatelessWidget {
             const SizedBox(height: AppSpacing.lg),
             FilledButton.icon(
               onPressed: () => context.go(DocumentsScreen.addPath),
-              icon: const Icon(Icons.add),
+              icon: const Icon(AppIcons.add),
               label: const Text('Add document'),
             ),
           ],

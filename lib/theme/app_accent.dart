@@ -2,11 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
 
-/// The app's accent colours, made from ONE colour: the owner's car colour.
+/// The app's accent: one colour, Champagne, for every owner.
 ///
-/// A blue car gives a blue app, a red car a red app. [base] is used for
-/// highlights (selected tab, icons); [light] → [base] → [dark] for gradients
-/// (member card, studio glow).
+/// [base] is used for highlights (selected states, key icons, numbers);
+/// [light] → [base] → [dark] for gradients (member card, glows).
 ///
 /// It is a ThemeExtension: our own extra section inside ThemeData.
 /// Read it anywhere with `AppAccent.of(context)`.
@@ -19,43 +18,25 @@ class AppAccent extends ThemeExtension<AppAccent> {
     required this.onAccent,
   });
 
-  /// Builds the palette from the car colour.
-  ///
-  /// Car colours can be very dark (black) or very light (white), which
-  /// would be unreadable on our graphite background. So we keep the hue
-  /// (blue stays blue) but clamp the lightness into a readable range.
-  factory AppAccent.fromCarColour(Color carColour) {
-    // HSL = hue (which colour), saturation (how strong), lightness.
-    final hsl = HSLColor.fromColor(carColour);
-    final base = hsl.withLightness(hsl.lightness.clamp(0.45, 0.65).toDouble());
-    final baseColor = base.toColor();
-
-    return AppAccent(
-      base: baseColor,
-      light: base
-          .withLightness((base.lightness + 0.18).clamp(0.0, 0.85).toDouble())
-          .toColor(),
-      dark: base
-          .withLightness((base.lightness - 0.22).clamp(0.12, 1.0).toDouble())
-          .toColor(),
-      // Dark text on light accents, white text on dark accents.
-      onAccent: baseColor.computeLuminance() > 0.35
-          ? AppColors.onPill
-          : AppColors.textPrimary,
-    );
-  }
+  /// The one accent of EV Club.
+  static const champagne = AppAccent(
+    base: AppColors.champagne,
+    light: AppColors.champagneLight,
+    dark: AppColors.champagneDeep,
+    onAccent: AppColors.onChampagne,
+  );
 
   final Color base;
   final Color light;
   final Color dark;
   final Color onAccent; // text/icons drawn on top of the accent
 
-  /// Diagonal light → base → dark gradient: the "metallic" look.
+  /// Diagonal light → base → dark gradient: the brushed-metal look.
   LinearGradient get gradient => LinearGradient(
     begin: Alignment.topLeft,
     end: Alignment.bottomRight,
     colors: [light, base, dark],
-    stops: const [0.0, 0.55, 1.0],
+    stops: const [0.0, 0.5, 1.0],
   );
 
   /// Shortcut: `AppAccent.of(context).base`.
@@ -64,7 +45,6 @@ class AppAccent extends ThemeExtension<AppAccent> {
 
   // ThemeExtension needs these two methods.
 
-  /// A copy with some colours replaced.
   @override
   AppAccent copyWith({
     Color? base,
@@ -80,9 +60,6 @@ class AppAccent extends ThemeExtension<AppAccent> {
     );
   }
 
-  /// Blends between two palettes (t = 0 → this, t = 1 → other).
-  /// Flutter uses it to animate smoothly when the theme changes,
-  /// e.g. when the owner picks a new car colour.
   @override
   AppAccent lerp(AppAccent? other, double t) {
     if (other == null) return this;

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_accent.dart';
 import '../theme/app_spacing.dart';
+import '../theme/app_icons.dart';
 
 /// The EV Club logo: a bolt in a metallic accent circle + "EV CLUB".
 /// A placeholder until we have a designed logo file.
@@ -32,7 +33,11 @@ class EvClubLogo extends StatelessWidget {
               ),
             ],
           ),
-          child: Icon(Icons.bolt, color: accent.onAccent, size: size * 0.55),
+          child: Icon(
+            AppIcons.charging,
+            color: accent.onAccent,
+            size: size * 0.55,
+          ),
         ),
         SizedBox(height: size * 0.25),
         Text(

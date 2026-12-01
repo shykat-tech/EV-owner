@@ -11,6 +11,7 @@ import '../../utils/date_format.dart';
 import '../../utils/number_format.dart';
 import '../../widgets/glass_panel.dart';
 import '../../widgets/section_label.dart';
+import '../../theme/app_icons.dart';
 
 /// Garage → Charging log → Log a session: date, station, kWh, cost.
 class AddChargingSessionScreen extends ConsumerStatefulWidget {
@@ -109,12 +110,12 @@ class _AddChargingSessionScreenState
               onTap: _pickDate,
               child: Row(
                 children: [
-                  Icon(Icons.event_outlined, color: colors.primary),
+                  Icon(AppIcons.calendar, color: colors.primary),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Text(formatDate(_date), style: textTheme.bodyLarge),
                   ),
-                  Icon(Icons.chevron_right, color: colors.onSurfaceVariant),
+                  Icon(AppIcons.chevronRight, color: colors.onSurfaceVariant),
                 ],
               ),
             ),

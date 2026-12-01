@@ -7,6 +7,8 @@ import '../../providers/charging_provider.dart';
 import '../../theme/app_spacing.dart';
 import '../../utils/date_format.dart';
 import '../../utils/number_format.dart';
+import '../../theme/app_icons.dart';
+import '../../widgets/motion.dart';
 
 /// Garage → Charging log: this month's totals, then every session.
 class ChargingLogScreen extends ConsumerWidget {
@@ -26,7 +28,7 @@ class ChargingLogScreen extends ConsumerWidget {
         actions: [
           IconButton(
             tooltip: 'Log a session',
-            icon: const Icon(Icons.add),
+            icon: const Icon(AppIcons.add),
             onPressed: () => context.go(addPath),
           ),
         ],
@@ -38,7 +40,7 @@ class ChargingLogScreen extends ConsumerWidget {
           AppSpacing.lg,
           AppSpacing.bottomClearance,
         ),
-        children: [
+        children: staggered([
           _MonthHeadline(summary: thisMonth),
           const SizedBox(height: AppSpacing.lg),
           if (sessions.isEmpty)
@@ -48,14 +50,14 @@ class ChargingLogScreen extends ConsumerWidget {
               alignment: Alignment.centerLeft,
               child: FilledButton.icon(
                 onPressed: () => context.go(addPath),
-                icon: const Icon(Icons.add),
+                icon: const Icon(AppIcons.add),
                 label: const Text('Log a charge'),
               ),
             ),
             const SizedBox(height: AppSpacing.lg),
             for (final session in sessions) _SessionRow(session: session),
           ],
-        ],
+        ]),
       ),
     );
   }
@@ -131,7 +133,7 @@ class _SessionRow extends ConsumerWidget {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: AppSpacing.lg),
         color: colors.error,
-        child: Icon(Icons.delete_outline, color: colors.onError),
+        child: Icon(AppIcons.delete, color: colors.onError),
       ),
       onDismissed: (_) {
         notifier.remove(session.id);
@@ -196,7 +198,7 @@ class _EmptyState extends StatelessWidget {
       children: [
         const SizedBox(height: AppSpacing.xl),
         Icon(
-          Icons.ev_station_outlined,
+          AppIcons.charging,
           size: AppSpacing.xxl,
           color: colors.onSurfaceVariant,
         ),
@@ -211,7 +213,7 @@ class _EmptyState extends StatelessWidget {
         const SizedBox(height: AppSpacing.lg),
         FilledButton.icon(
           onPressed: () => context.go(ChargingLogScreen.addPath),
-          icon: const Icon(Icons.add),
+          icon: const Icon(AppIcons.add),
           label: const Text('Log a session'),
         ),
       ],

@@ -10,6 +10,8 @@ import '../../providers/rsvp_provider.dart';
 import '../../theme/app_accent.dart';
 import '../../theme/app_spacing.dart';
 import '../../utils/date_format.dart';
+import '../../theme/app_icons.dart';
+import '../../widgets/motion.dart';
 
 /// Club tab (Cinematic direction + the Configurator date strip):
 /// a strip of the next 14 days, one event as a big "poster", the other
@@ -49,10 +51,10 @@ class _ClubScreenState extends ConsumerState<ClubScreen> {
           top: MediaQuery.paddingOf(context).top + AppSpacing.md,
           bottom: AppSpacing.bottomClearance,
         ),
-        children: [
+        children: staggered([
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-            child: Text('Club', style: textTheme.headlineMedium),
+            child: Text('Club', style: textTheme.displaySmall),
           ),
           const SizedBox(height: AppSpacing.md),
           _DateStrip(
@@ -101,7 +103,7 @@ class _ClubScreenState extends ConsumerState<ClubScreen> {
               subtitle: privilege.offer,
               onTap: () => context.go('/club/privilege/${privilege.id}'),
             ),
-        ],
+        ]),
       ),
     );
   }
@@ -152,7 +154,7 @@ class _DateStrip extends StatelessWidget {
             // A key per day, so tests can tap a specific date.
             key: ValueKey('day-${day.month}-${day.day}'),
             color: isSelected ? colors.primary : Colors.transparent,
-            shape: RoundedRectangleBorder(
+            shape: RoundedSuperellipseBorder(
               borderRadius: BorderRadius.circular(AppRadius.md),
               side: BorderSide(
                 color: isSelected ? colors.primary : colors.outline,
@@ -232,7 +234,7 @@ class _EventPoster extends ConsumerWidget {
           height: 340,
           child: Stack(
             children: [
-              // Glow in the car colour, bottom-left.
+              // Champagne glow, bottom-left.
               Positioned.fill(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
@@ -296,7 +298,7 @@ class _EventPoster extends ConsumerWidget {
                         if (going)
                           FilledButton.icon(
                             onPressed: onTicket,
-                            icon: const Icon(Icons.qr_code_2),
+                            icon: const Icon(AppIcons.qrCode),
                             label: const Text('Ticket'),
                           )
                         else
@@ -402,7 +404,7 @@ class _SlimRow extends StatelessWidget {
                   tag,
                   style: textTheme.labelSmall?.copyWith(color: colors.primary),
                 ),
-              Icon(Icons.chevron_right, color: colors.onSurfaceVariant),
+              Icon(AppIcons.chevronRight, color: colors.onSurfaceVariant),
             ],
           ),
         ),

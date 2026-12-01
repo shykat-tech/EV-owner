@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_icons.dart';
+
 /// The quick-request buttons on the Concierge tab.
 ///
 /// Each type carries its own scripted conversation for the prototype:
@@ -9,7 +11,7 @@ import 'package:material_ui/material_ui.dart';
 enum RequestType {
   charging(
     label: 'Charging help',
-    icon: Icons.ev_station_outlined,
+    icon: AppIcons.charging,
     firstMessage: 'I need a fast charger near me.',
     reply: "I'm checking which fast chargers near you are free right now.",
     doneReply:
@@ -18,7 +20,7 @@ enum RequestType {
   ),
   service(
     label: 'Book a service',
-    icon: Icons.build_outlined,
+    icon: AppIcons.service,
     firstMessage: "I'd like to book a service for my car.",
     reply: "Happy to help. I'm checking the service centre's free slots.",
     doneReply:
@@ -27,21 +29,21 @@ enum RequestType {
   ),
   tow(
     label: 'Flatbed tow',
-    icon: Icons.local_shipping_outlined,
+    icon: AppIcons.tow,
     firstMessage: 'My car needs a flatbed tow.',
     reply: "I'm on it. I'm finding the nearest flatbed truck.",
     doneReply: 'A flatbed is on the way, arriving in about 25 minutes.',
   ),
   detailing(
     label: 'Wash & detailing',
-    icon: Icons.local_car_wash_outlined,
+    icon: AppIcons.wash,
     firstMessage: "I'd like a wash and detailing.",
     reply: 'Lovely. Let me check with our detailing partner.',
     doneReply: 'Booked at Shine Detailing for tomorrow at 4:00 PM.',
   ),
   paperwork(
     label: 'Paperwork',
-    icon: Icons.description_outlined,
+    icon: AppIcons.document,
     firstMessage: 'Can you help me renew my tax token?',
     reply: "Of course. I'm sending your request to our BRTA agent.",
     doneReply:
@@ -50,7 +52,7 @@ enum RequestType {
   ),
   other(
     label: 'Something else',
-    icon: Icons.chat_bubble_outline,
+    icon: AppIcons.chat,
     firstMessage: 'Hi, I need some help.',
     reply: 'Of course! Tell me a bit more and I will take care of it.',
     // No doneReply: an open question stays "In progress".

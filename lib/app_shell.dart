@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'screens/sos/sos_screen.dart';
 import 'widgets/pill_nav_bar.dart';
 import 'widgets/sos_button.dart';
+import 'theme/app_icons.dart';
 
 /// The main frame of the app: 5 bottom tabs plus the SOS button.
 ///
@@ -17,11 +18,11 @@ class AppShell extends StatelessWidget {
 
   // The tabs, in the same order as the branches in router.dart.
   static const List<PillNavItem> _tabs = [
-    PillNavItem(icon: Icons.home_outlined, label: 'Home'),
-    PillNavItem(icon: Icons.warehouse_outlined, label: 'Garage'),
-    PillNavItem(icon: Icons.people_outline, label: 'Club'),
-    PillNavItem(icon: Icons.chat_bubble_outline, label: 'Concierge'),
-    PillNavItem(icon: Icons.person_outline, label: 'Profile'),
+    PillNavItem(icon: AppIcons.home, label: 'Home'),
+    PillNavItem(icon: AppIcons.garage, label: 'Garage'),
+    PillNavItem(icon: AppIcons.club, label: 'Club'),
+    PillNavItem(icon: AppIcons.chat, label: 'Concierge'),
+    PillNavItem(icon: AppIcons.profile, label: 'Profile'),
   ];
 
   void _onTabSelected(int index) {

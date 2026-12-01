@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../data/club_data.dart';
 import '../../theme/app_accent.dart';
 import '../../theme/app_spacing.dart';
+import '../../theme/app_icons.dart';
+import '../../widgets/motion.dart';
 
 /// Club → Privilege: the partner's offer and how to use it,
 /// then "Show my card" (the membership card with QR).
@@ -35,7 +37,7 @@ class PrivilegeDetailsScreen extends StatelessWidget {
           AppSpacing.md,
           AppSpacing.bottomClearance,
         ),
-        children: [
+        children: staggered([
           Container(
             height: 140,
             decoration: BoxDecoration(
@@ -65,10 +67,10 @@ class PrivilegeDetailsScreen extends StatelessWidget {
           const SizedBox(height: AppSpacing.xl),
           FilledButton.icon(
             onPressed: () => context.go('/club/privilege/${privilege.id}/card'),
-            icon: const Icon(Icons.qr_code_2),
+            icon: const Icon(AppIcons.qrCode),
             label: const Text('Show my card'),
           ),
-        ],
+        ]),
       ),
     );
   }

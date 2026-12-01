@@ -1,56 +1,63 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Every colour in the app. Screens never use `Color(...)` or `Colors.x`
-/// directly: they use `Theme.of(context).colorScheme` (preferred) or these.
+/// Every raw colour in the app lives here. Screens never use hex values;
+/// they use `Theme.of(context).colorScheme`, [AppAccent], or these tokens.
 ///
-/// Graphite + frosted glass + white pills, with one accent colour
-/// that comes from the owner's car.
+/// The palette follows Apple's dark appearance: true black for OLED
+/// screens, a few carefully stepped greys for raised surfaces, hairline
+/// borders, and ONE accent colour: Champagne.
 class AppColors {
-  // Private constructor: nobody can create an AppColors object.
-  // The class is only a namespace for the constants below.
   AppColors._();
 
-  // Backgrounds, from darkest to lightest (graphite, not pure black).
-  static const Color background = Color(0xFF0A0A0C); // screen background
-  static const Color surface = Color(0xFF141416); // sheets, nav bar
-  static const Color surfaceHigh = Color(0xFF1C1C1F); // snackbars, raised
-  static const Color studioLight = Color(0xFF3A3A40); // light behind the car
+  // Backgrounds, from the bottom layer up (like iOS system backgrounds).
+  static const Color background = Color(0xFF000000); // true black (OLED)
+  static const Color surface = Color(0xFF111113); // sheets, tab bar
+  static const Color surfaceHigh = Color(0xFF1C1C1E); // raised cards, snackbars
+  static const Color surfaceHighest = Color(0xFF2C2C2E); // pressed, inputs
 
-  // Frosted glass: white at low opacity, so the background shows through.
-  // 0x0D = 5% opacity, 0x1A = 10% opacity.
-  static const Color glass = Color(0x0DFFFFFF);
-  static const Color glassBorder = Color(0x1AFFFFFF);
+  // The "studio" grey behind car pictures.
+  static const Color studioLight = Color(0xFF3A3A3C);
+
+  // Frosted glass: a whisper of white over the blur, and a hairline edge.
+  static const Color glass = Color(0x0FFFFFFF); // 6% white
+  static const Color glassBorder = Color(0x1FFFFFFF); // 12% white
+  static const Color hairline = Color(0x2EFFFFFF); // 18%: separators
+  static const Color pressed = Color(0x14FFFFFF); // 8%: press highlight
 
   // Shadows (black at 60% opacity).
   static const Color shadow = Color(0x99000000);
 
-  // White pill buttons (like the references) and the text on them.
-  static const Color pill = Color(0xFFF5F5F5);
-  static const Color onPill = Color(0xFF161618);
+  // Primary buttons: white capsules with near-black text (Apple style).
+  static const Color pill = Color(0xFFF5F5F7);
+  static const Color onPill = Color(0xFF1D1D1F);
 
-  // The accent is NOT fixed: it is made from the owner's car colour
-  // (see app_accent.dart). This copper is only the EV Club default,
-  // used before onboarding, when we don't know the car yet.
-  static const Color defaultAccent = Color(0xFFB87333);
+  // THE accent: Champagne. One colour for the whole app, whatever car the
+  // owner drives: warm metal, like a fine watch case. Light → base → deep
+  // make the gradients (member card, highlights).
+  static const Color champagneLight = Color(0xFFEAD7AE);
+  static const Color champagne = Color(0xFFC9A96E);
+  static const Color champagneDeep = Color(0xFF8A6D3B);
+  static const Color onChampagne = Color(0xFF1A140A); // text on champagne
 
-  // Text.
-  static const Color textPrimary = Color(0xFFF5F5F5);
-  static const Color textSecondary = Color(0xFF9A9AA0); // muted, labels
+  // Text (Apple's label colours on black).
+  static const Color textPrimary = Color(0xFFF5F5F7);
+  static const Color textSecondary = Color(0xFF98989D); // labels, captions
+  static const Color textTertiary = Color(0xFF636366); // hints, disabled
 
   // "Due soon" warnings (amber), e.g. a document expiring this month.
-  static const Color warning = Color(0xFFF2A93B);
+  static const Color warning = Color(0xFFFFB340);
 
-  // Metallic member card (Wallet style): brushed silver, tinted a little
-  // toward the car colour in MemberCard, a gold chip, dark text.
-  static const Color silverLight = Color(0xFFD9DEE5);
-  static const Color silverMid = Color(0xFF8E9AAA);
-  static const Color silverDark = Color(0xFF4D5A6B);
+  // Metallic member card: brushed platinum, warmed a little toward the
+  // champagne in MemberCard, a gold chip, dark text.
+  static const Color silverLight = Color(0xFFE3E3E6);
+  static const Color silverMid = Color(0xFF9A9AA0);
+  static const Color silverDark = Color(0xFF55555B);
   static const Color metalSheen = Color(0x66FFFFFF);
-  static const Color onMetal = Color(0xFF12161C);
-  static const Color chipGoldLight = Color(0xFFE8D8A8);
-  static const Color chipGoldDark = Color(0xFFB89A5A);
+  static const Color onMetal = Color(0xFF141416);
+  static const Color chipGoldLight = Color(0xFFEFDFB5);
+  static const Color chipGoldDark = Color(0xFFB8955A);
 
-  // SOS / errors.
-  static const Color sos = Color(0xFFE53935);
+  // SOS / errors: Apple's system red. Never used for anything else.
+  static const Color sos = Color(0xFFFF453A);
   static const Color onSos = Color(0xFFFFFFFF);
 }

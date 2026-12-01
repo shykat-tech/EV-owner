@@ -2,212 +2,323 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_accent.dart';
 import 'app_colors.dart';
+import 'app_icons.dart';
 import 'app_spacing.dart';
 
 /// Builds the app's [ThemeData]: colours, text styles and the default look
-/// of Material widgets (buttons, cards, app bar, bottom bar...).
+/// of every widget (buttons, cards, inputs, sheets, page transitions).
 ///
-/// Set once in main.dart. Every widget below reads it with `Theme.of(context)`.
+/// The goal is Apple-level polish on Android: one typeface used with
+/// care, continuous corners, hairline borders, no Material ink ripples,
+/// iOS-style page transitions and bouncy scrolling.
 class AppTheme {
   AppTheme._();
 
   // Font family names: must match the `family:` names in pubspec.yaml.
-  static const String serif = 'PlayfairDisplay';
   static const String sans = 'Inter';
   static const List<String> banglaFallback = ['NotoSansBengali'];
 
-  /// The type scale. Serif for big headlines, sans-serif for everything else.
+  /// One typeface, Inter (the closest open font to Apple's San Francisco),
+  /// on Apple's type scale. Big sizes get NEGATIVE letter spacing (tight,
+  /// like iPhone large titles), small sizes slightly positive (airy).
   static const TextTheme _textTheme = TextTheme(
-    // Big serif headlines (greeting, screen heroes).
+    // Hero numbers ("৳2,350", the trip clock).
     displayLarge: TextStyle(
-      fontFamily: serif,
-      fontSize: 48,
-      fontWeight: FontWeight.w700,
-      height: 1.1,
+      fontSize: 56,
+      fontWeight: FontWeight.w600,
+      letterSpacing: -1.6,
+      height: 1.05,
     ),
     displayMedium: TextStyle(
-      fontFamily: serif,
-      fontSize: 40,
-      fontWeight: FontWeight.w700,
-      height: 1.1,
-    ),
-    displaySmall: TextStyle(
-      fontFamily: serif,
-      fontSize: 32,
+      fontSize: 44,
       fontWeight: FontWeight.w600,
-      height: 1.15,
+      letterSpacing: -1.2,
+      height: 1.08,
+    ),
+    // "Large Title": screen titles and big questions.
+    displaySmall: TextStyle(
+      fontSize: 34,
+      fontWeight: FontWeight.w600,
+      letterSpacing: -0.8,
+      height: 1.12,
     ),
     headlineLarge: TextStyle(
-      fontFamily: serif,
-      fontSize: 28,
+      fontSize: 30,
       fontWeight: FontWeight.w600,
+      letterSpacing: -0.6,
+      height: 1.15,
     ),
+    // "Title 1"
     headlineMedium: TextStyle(
-      fontFamily: serif,
-      fontSize: 24,
+      fontSize: 26,
       fontWeight: FontWeight.w600,
+      letterSpacing: -0.5,
+      height: 1.18,
     ),
+    // "Title 2"
     headlineSmall: TextStyle(
-      fontFamily: serif,
-      fontSize: 20,
+      fontSize: 21,
       fontWeight: FontWeight.w600,
+      letterSpacing: -0.35,
+      height: 1.22,
     ),
-    // Everything else: sans-serif.
+    // "Title 3"
     titleLarge: TextStyle(
-      fontFamily: sans,
-      fontSize: 20,
+      fontSize: 19,
       fontWeight: FontWeight.w600,
+      letterSpacing: -0.3,
+      height: 1.25,
     ),
+    // "Headline": row titles.
     titleMedium: TextStyle(
-      fontFamily: sans,
       fontSize: 16,
       fontWeight: FontWeight.w600,
+      letterSpacing: -0.2,
+      height: 1.3,
     ),
     titleSmall: TextStyle(
-      fontFamily: sans,
-      fontSize: 14,
-      fontWeight: FontWeight.w500,
+      fontSize: 14.5,
+      fontWeight: FontWeight.w600,
+      letterSpacing: -0.1,
+      height: 1.3,
     ),
+    // "Body"
     bodyLarge: TextStyle(
-      fontFamily: sans,
       fontSize: 16,
       fontWeight: FontWeight.w400,
-      height: 1.5,
-    ),
-    bodyMedium: TextStyle(
-      fontFamily: sans,
-      fontSize: 14,
-      fontWeight: FontWeight.w400,
+      letterSpacing: -0.2,
       height: 1.45,
     ),
-    bodySmall: TextStyle(
-      fontFamily: sans,
-      fontSize: 12,
+    // "Callout / Subheadline"
+    bodyMedium: TextStyle(
+      fontSize: 14.5,
       fontWeight: FontWeight.w400,
+      letterSpacing: -0.1,
+      height: 1.4,
     ),
+    // "Footnote"
+    bodySmall: TextStyle(
+      fontSize: 12.5,
+      fontWeight: FontWeight.w400,
+      letterSpacing: 0,
+      height: 1.35,
+    ),
+    // Buttons.
     labelLarge: TextStyle(
-      fontFamily: sans,
-      fontSize: 14,
+      fontSize: 15,
       fontWeight: FontWeight.w600,
-      letterSpacing: 0.2,
+      letterSpacing: -0.1,
     ),
     labelMedium: TextStyle(
-      fontFamily: sans,
-      fontSize: 12,
+      fontSize: 12.5,
       fontWeight: FontWeight.w500,
+      letterSpacing: 0,
     ),
+    // "Caption": small caps labels (screens add extra letter spacing).
     labelSmall: TextStyle(
-      fontFamily: sans,
       fontSize: 11,
       fontWeight: FontWeight.w500,
-      letterSpacing: 0.5,
+      letterSpacing: 0.3,
     ),
   );
 
-  /// The dark theme. [accentSource] is the owner's car colour: the whole
-  /// accent palette (highlights, gradients) is made from it.
-  static ThemeData dark({Color accentSource = AppColors.defaultAccent}) {
-    final accent = AppAccent.fromCarColour(accentSource);
+  /// The dark theme, with the Champagne accent.
+  static ThemeData dark() {
+    const accent = AppAccent.champagne;
 
     final colorScheme = ColorScheme.dark(
       primary: accent.base,
       onPrimary: accent.onAccent,
       secondary: accent.light,
       onSecondary: accent.onAccent,
+      tertiary: AppColors.warning,
       surface: AppColors.background,
       onSurface: AppColors.textPrimary,
       onSurfaceVariant: AppColors.textSecondary,
+      surfaceContainerLowest: AppColors.background,
+      surfaceContainerLow: AppColors.surface,
       surfaceContainer: AppColors.surface,
       surfaceContainerHigh: AppColors.surfaceHigh,
+      surfaceContainerHighest: AppColors.surfaceHighest,
       outline: AppColors.glassBorder,
-      outlineVariant: AppColors.glassBorder,
+      outlineVariant: AppColors.hairline,
       error: AppColors.sos,
       onError: AppColors.onSos,
     );
 
-    // Same text styles, plus: default text colour, and Bangla fallback font
-    // (if a character isn't in Inter/Playfair, Flutter tries NotoSansBengali).
+    // Same text styles, plus: one family, default text colour, and the
+    // Bangla fallback (if a character isn't in Inter, try NotoSansBengali).
     final textTheme = _textTheme.apply(
+      fontFamily: sans,
       bodyColor: AppColors.textPrimary,
       displayColor: AppColors.textPrimary,
       fontFamilyFallback: banglaFallback,
     );
 
+    // The iOS page transition (slide in from the right, previous page
+    // moves a bit left and darkens, edge-swipe to go back), used on
+    // Android too. We borrow it from the theme's default iOS builder.
+    final iosTransition =
+        const PageTransitionsTheme().builders[TargetPlatform.iOS]!;
+
     return ThemeData(
       colorScheme: colorScheme,
       // Our own theme section: read with AppAccent.of(context).
-      extensions: [accent],
+      extensions: const [accent],
       scaffoldBackgroundColor: AppColors.background,
+      canvasColor: AppColors.background,
       textTheme: textTheme,
       fontFamily: sans,
+
+      // No Material ink ripples: a quiet highlight while pressed, like iOS.
+      splashFactory: NoSplash.splashFactory,
+      splashColor: Colors.transparent,
+      highlightColor: AppColors.pressed,
+      hoverColor: Colors.transparent,
+
+      pageTransitionsTheme: PageTransitionsTheme(
+        builders: {
+          for (final platform in TargetPlatform.values) platform: iosTransition,
+        },
+      ),
+
+      iconTheme: const IconThemeData(color: AppColors.textPrimary, size: 22),
+
+      // Every back / close button in the app: iOS chevron and xmark.
+      actionIconTheme: ActionIconThemeData(
+        backButtonIconBuilder: (context) =>
+            const Icon(AppIcons.chevronLeft, size: 24),
+        closeButtonIconBuilder: (context) =>
+            const Icon(AppIcons.close, size: 22),
+      ),
 
       appBarTheme: AppBarTheme(
         backgroundColor: AppColors.background,
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
-        centerTitle: false,
-        titleTextStyle: textTheme.headlineSmall,
+        centerTitle: true, // like iOS navigation bars
+        titleTextStyle: textTheme.titleMedium,
+        iconTheme: const IconThemeData(color: AppColors.textPrimary, size: 22),
       ),
 
-      // Main buttons: white pills with dark text (like the references).
+      // Main buttons: white capsules with near-black text.
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.pill,
           foregroundColor: AppColors.onPill,
-          minimumSize: const Size(64, 48),
+          disabledBackgroundColor: AppColors.surfaceHighest,
+          disabledForegroundColor: AppColors.textTertiary,
+          minimumSize: const Size(64, 52),
           padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
           textStyle: textTheme.labelLarge,
-          shape: const StadiumBorder(), // pill shape
+          shape: const StadiumBorder(),
+          elevation: 0,
+        ),
+      ),
+
+      // Secondary buttons: a hairline capsule.
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.textPrimary,
+          minimumSize: const Size(64, 52),
+          textStyle: textTheme.labelLarge,
+          shape: const StadiumBorder(),
+          side: const BorderSide(color: AppColors.hairline),
+        ),
+      ),
+
+      // Text buttons: champagne text, no background.
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: accent.base,
+          textStyle: textTheme.labelLarge,
+          shape: const StadiumBorder(),
         ),
       ),
 
       cardTheme: CardThemeData(
-        color: AppColors.glass,
+        color: AppColors.surfaceHigh,
         elevation: 0,
         margin: EdgeInsets.zero,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-          side: const BorderSide(color: AppColors.glassBorder),
+        shape: AppShapes.continuous(
+          AppRadius.lg,
+          side: const BorderSide(color: AppColors.glassBorder, width: 0.6),
         ),
+      ),
+
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: AppColors.surfaceHigh,
+        modalBackgroundColor: AppColors.surfaceHigh,
+        shape: AppShapes.sheet,
+        showDragHandle: true,
+        dragHandleColor: AppColors.textTertiary,
+        elevation: 0,
       ),
 
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: AppColors.surfaceHigh,
+        backgroundColor: AppColors.surfaceHighest,
         contentTextStyle: textTheme.bodyMedium,
+        actionTextColor: accent.base,
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.md),
-        ),
+        elevation: 0,
+        shape: AppShapes.continuous(AppRadius.md),
       ),
 
-      dividerTheme: const DividerThemeData(color: AppColors.glassBorder),
+      tooltipTheme: TooltipThemeData(
+        decoration: ShapeDecoration(
+          color: AppColors.surfaceHighest,
+          shape: AppShapes.continuous(AppRadius.sm),
+        ),
+        textStyle: textTheme.labelMedium,
+      ),
 
-      // Text fields: glass fill, rounded, accent border when focused.
+      progressIndicatorTheme: ProgressIndicatorThemeData(color: accent.base),
+
+      dividerTheme: const DividerThemeData(
+        color: AppColors.hairline,
+        thickness: 0.5,
+        space: 0.5,
+      ),
+
+      // Text fields: a soft filled box, champagne edge when focused.
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
-        fillColor: AppColors.glass,
-        contentPadding: const EdgeInsets.all(AppSpacing.md),
+        fillColor: AppColors.surfaceHigh,
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.md,
+        ),
         labelStyle: textTheme.bodyMedium?.copyWith(
           color: AppColors.textSecondary,
         ),
+        floatingLabelStyle: textTheme.bodySmall?.copyWith(color: accent.base),
         hintStyle: textTheme.bodyMedium?.copyWith(
-          color: AppColors.textSecondary,
+          color: AppColors.textTertiary,
         ),
         border: _inputBorder(AppColors.glassBorder),
         enabledBorder: _inputBorder(AppColors.glassBorder),
-        focusedBorder: _inputBorder(accent.base, width: 1.5),
+        focusedBorder: _inputBorder(accent.base, width: 1.2),
         errorBorder: _inputBorder(AppColors.sos),
-        focusedErrorBorder: _inputBorder(AppColors.sos, width: 1.5),
+        focusedErrorBorder: _inputBorder(AppColors.sos, width: 1.2),
       ),
 
-      // Choice chips (brand / model pickers): glass pills, accent when picked.
+      // Chips (brand pickers, suggestions): quiet capsules; the selected
+      // one gets a champagne edge and tint.
       chipTheme: ChipThemeData(
-        backgroundColor: AppColors.glass,
-        selectedColor: accent.base.withValues(alpha: 0.35),
-        side: const BorderSide(color: AppColors.glassBorder),
+        backgroundColor: AppColors.surfaceHigh,
+        selectedColor: accent.base.withValues(alpha: 0.16),
+        side: WidgetStateBorderSide.resolveWith(
+          (states) => BorderSide(
+            color: states.contains(WidgetState.selected)
+                ? accent.base
+                : AppColors.glassBorder,
+            width: states.contains(WidgetState.selected) ? 1 : 0.6,
+          ),
+        ),
         shape: const StadiumBorder(),
         labelStyle: textTheme.labelLarge,
+        iconTheme: IconThemeData(color: accent.base, size: 18),
         showCheckmark: false,
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.sm,
@@ -218,10 +329,27 @@ class AppTheme {
   }
 
   /// Rounded outline for text fields, in the given colour.
-  static OutlineInputBorder _inputBorder(Color color, {double width = 1}) {
+  static OutlineInputBorder _inputBorder(Color color, {double width = 0.6}) {
     return OutlineInputBorder(
       borderRadius: BorderRadius.circular(AppRadius.md),
       borderSide: BorderSide(color: color, width: width),
     );
   }
+}
+
+/// iOS-feel scrolling everywhere: lists bounce at their ends instead of
+/// showing Android's stretch/glow effect.
+class AppScrollBehavior extends MaterialScrollBehavior {
+  const AppScrollBehavior();
+
+  @override
+  ScrollPhysics getScrollPhysics(BuildContext context) =>
+      const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics());
+
+  @override
+  Widget buildOverscrollIndicator(
+    BuildContext context,
+    Widget child,
+    ScrollableDetails details,
+  ) => child; // no glow / stretch: the bounce is the feedback
 }

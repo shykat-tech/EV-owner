@@ -1,16 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../utils/date_format.dart';
+import '../theme/app_icons.dart';
 
 /// The kinds of car documents an owner can keep in the app.
 ///
 /// An "enhanced enum": each value also carries a label and an icon.
 enum DocumentType {
-  taxToken('Tax token', Icons.receipt_long_outlined),
-  insurance('Insurance', Icons.verified_user_outlined),
-  fitness('Fitness certificate', Icons.fact_check_outlined),
-  drivingLicence('Driving licence', Icons.badge_outlined),
-  registration('Registration', Icons.description_outlined);
+  taxToken('Tax token', AppIcons.document),
+  insurance('Insurance', AppIcons.insurance),
+  fitness('Fitness certificate', AppIcons.fitness),
+  drivingLicence('Driving licence', AppIcons.licence),
+  registration('Registration', AppIcons.document);
 
   const DocumentType(this.label, this.icon);
 

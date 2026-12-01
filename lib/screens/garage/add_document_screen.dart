@@ -11,6 +11,7 @@ import '../../theme/app_spacing.dart';
 import '../../utils/date_format.dart';
 import '../../widgets/glass_panel.dart';
 import '../../widgets/section_label.dart';
+import '../../theme/app_icons.dart';
 
 /// Garage → Documents → Add: pick a type, an expiry date and (optionally)
 /// a photo of the document.
@@ -52,13 +53,13 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
+              leading: const Icon(AppIcons.camera),
               title: const Text('Take a photo'),
               // Close the sheet and hand back the chosen value.
               onTap: () => Navigator.pop(sheetContext, ImageSource.camera),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
+              leading: const Icon(AppIcons.gallery),
               title: const Text('Choose from gallery'),
               onTap: () => Navigator.pop(sheetContext, ImageSource.gallery),
             ),
@@ -134,7 +135,7 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
             onTap: _pickDate,
             child: Row(
               children: [
-                Icon(Icons.event_outlined, color: colors.primary),
+                Icon(AppIcons.calendar, color: colors.primary),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
                   child: Text(
@@ -148,7 +149,7 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
                     ),
                   ),
                 ),
-                Icon(Icons.chevron_right, color: colors.onSurfaceVariant),
+                Icon(AppIcons.chevronRight, color: colors.onSurfaceVariant),
               ],
             ),
           ),
@@ -165,10 +166,7 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
                   ? Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(
-                          Icons.add_a_photo_outlined,
-                          color: colors.onSurfaceVariant,
-                        ),
+                        Icon(AppIcons.addPhoto, color: colors.onSurfaceVariant),
                         const SizedBox(height: AppSpacing.sm),
                         Text(
                           'Add a photo of the document',

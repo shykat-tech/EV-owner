@@ -4,11 +4,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
+import 'motion.dart';
 
-/// A frosted-glass panel: blurs whatever is behind it, adds a light
-/// translucent fill and a thin bright border. Tappable if [onTap] is given.
+/// A frosted-glass panel: blurs whatever is behind it, adds a faint fill
+/// (a touch brighter at the top, like light falling on glass) and a
+/// hairline edge. Continuous ("squircle") corners.
 ///
-/// Used for cards, chips, rows: anything that "floats" on the background.
+/// Tappable if [onTap] is given: it sinks slightly while pressed.
 class GlassPanel extends StatelessWidget {
   const GlassPanel({
     super.key,
@@ -24,33 +26,44 @@ class GlassPanel extends StatelessWidget {
   final double radius;
   final VoidCallback? onTap; // `?` = optional, can be null
 
-  /// Highlight border (e.g. amber for "due soon"). Default: faint white.
+  /// Highlight edge (e.g. amber for "due soon"). Default: hairline white.
   final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
-    final borderRadius = BorderRadius.circular(radius);
+    final edge = borderColor;
+    final shape = AppShapes.continuous(
+      radius,
+      side: BorderSide(
+        color: edge ?? AppColors.glassBorder,
+        width: edge == null ? 0.6 : 1,
+      ),
+    );
 
-    // 1. ClipRRect: cut everything to the rounded shape.
-    return ClipRRect(
-      borderRadius: borderRadius,
+    // 1. ClipRSuperellipse: cut everything to the continuous shape.
+    final panel = ClipRSuperellipse(
+      borderRadius: BorderRadius.circular(radius),
       // 2. BackdropFilter: blur what is drawn *behind* this widget.
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
-        // 3. Material: the translucent fill + border, and a surface
-        //    for the InkWell tap ripple to draw on.
-        child: Material(
-          color: AppColors.glass,
-          shape: RoundedRectangleBorder(
-            borderRadius: borderRadius,
-            side: BorderSide(color: borderColor ?? AppColors.glassBorder),
+        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+        // 3. The fill + hairline edge.
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            shape: shape,
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                AppColors.glass.withValues(alpha: 0.09),
+                AppColors.glass.withValues(alpha: 0.04),
+              ],
+            ),
           ),
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(padding: padding, child: child),
-          ),
+          child: Padding(padding: padding, child: child),
         ),
       ),
     );
+
+    return Pressable(onTap: onTap, child: panel);
   }
 }

@@ -4,6 +4,7 @@ import '../theme/app_accent.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import 'car_image.dart';
+import '../theme/app_icons.dart';
 
 /// The owner's car on a "photo studio" backdrop, lit in the accent colour,
 /// with a soft floor shadow.
@@ -138,7 +139,7 @@ class _CarWithShadow extends StatelessWidget {
           // BoxFit.contain: as big as fits, never cropped.
           Image.asset(imagePath!, fit: BoxFit.contain)
         else
-          Icon(Icons.directions_car_filled, size: 120, color: iconColor),
+          Icon(AppIcons.car, size: 120, color: iconColor),
       ],
     );
   }

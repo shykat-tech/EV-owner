@@ -20,6 +20,8 @@ import '../../widgets/car_hero.dart';
 import '../../widgets/glass_icon_button.dart';
 import '../../widgets/glass_panel.dart';
 import '../../widgets/member_card.dart';
+import '../../theme/app_icons.dart';
+import '../../widgets/motion.dart';
 
 /// Home tab: the owner's car on a studio backdrop, then a sheet with
 /// car stats, membership and what's coming up.
@@ -111,7 +113,7 @@ class _TopBar extends StatelessWidget {
             ),
           ),
           GlassIconButton(
-            icon: Icons.notifications_none,
+            icon: AppIcons.bell,
             tooltip: 'Notifications',
             onPressed: () {},
           ),
@@ -154,7 +156,7 @@ class _InfoSheet extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
+        children: staggered([
           _CarTitle(owner: owner),
           const SizedBox(height: AppSpacing.md),
           const _StatsPanel(),
@@ -166,7 +168,7 @@ class _InfoSheet extends StatelessWidget {
           _NextDocumentRow(document: nextDocument),
           const SizedBox(height: AppSpacing.sm),
           const _NextEventRow(),
-        ],
+        ]),
       ),
     );
   }
@@ -245,25 +247,21 @@ class _StatsPanel extends ConsumerWidget {
       child: Row(
         children: [
           _Stat(
-            icon: Icons.route_outlined,
+            icon: AppIcons.speed,
             value: formatKm(trips.km),
             label: 'Driven',
           ),
           _Stat(
-            icon: Icons.bolt_outlined,
+            icon: AppIcons.charging,
             value: '${formatNumber(thisMonth.kWh)} kWh',
             label: 'This month',
           ),
           _Stat(
-            icon: Icons.payments_outlined,
+            icon: AppIcons.money,
             value: formatTaka(thisMonth.costBdt),
             label: 'Charging',
           ),
-          _Stat(
-            icon: Icons.map_outlined,
-            value: '${trips.trips}',
-            label: 'Trips',
-          ),
+          _Stat(icon: AppIcons.map, value: '${trips.trips}', label: 'Trips'),
         ],
       ),
     );
@@ -335,7 +333,7 @@ class _MembershipPanel extends StatelessWidget {
                 const SizedBox(height: AppSpacing.md),
                 FilledButton.icon(
                   onPressed: () => context.go('/home/card'),
-                  icon: const Icon(Icons.qr_code_2),
+                  icon: const Icon(AppIcons.qrCode),
                   label: const Text('Show card'),
                 ),
               ],
@@ -420,7 +418,7 @@ class _UpcomingRow extends StatelessWidget {
               color: colors.onSurface,
               shape: BoxShape.circle,
             ),
-            child: Icon(Icons.arrow_forward, color: colors.surface, size: 20),
+            child: Icon(AppIcons.arrowRight, color: colors.surface, size: 20),
           ),
         ],
       ),
@@ -439,7 +437,7 @@ class _NextDocumentRow extends StatelessWidget {
     final document = this.document;
     if (document == null) {
       return _UpcomingRow(
-        icon: Icons.description_outlined,
+        icon: AppIcons.document,
         label: 'Documents',
         value: 'Add documents for expiry reminders',
         onTap: () => context.go(DocumentsScreen.addPath),
@@ -467,7 +465,7 @@ class _NextEventRow extends ConsumerWidget {
     final going = ref.watch(rsvpProvider).contains(event.id);
 
     return _UpcomingRow(
-      icon: Icons.event_outlined,
+      icon: AppIcons.calendar,
       label: going ? "${event.title} · you're going" : event.title,
       value:
           '${formatDayShort(event.startsAt)} · ${event.goingCount + (going ? 1 : 0)} going',

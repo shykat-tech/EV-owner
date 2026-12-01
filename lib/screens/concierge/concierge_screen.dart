@@ -9,6 +9,8 @@ import '../../providers/owner_provider.dart';
 import '../../theme/app_accent.dart';
 import '../../theme/app_spacing.dart';
 import '../../utils/date_format.dart';
+import '../../theme/app_icons.dart';
+import '../../widgets/motion.dart';
 
 /// Concierge tab, chat-first: "How can we help?", quick-request chips,
 /// recent requests with their status, and a message box.
@@ -46,7 +48,7 @@ class ConciergeScreen extends ConsumerWidget {
                 AppSpacing.lg,
                 AppSpacing.lg,
               ),
-              children: [
+              children: staggered([
                 const Align(
                   alignment: Alignment.centerLeft,
                   child: AgentAvatar(),
@@ -95,7 +97,7 @@ class ConciergeScreen extends ConsumerWidget {
                       onTap: () => context.go(chatPath(request.id)),
                     ),
                 ],
-              ],
+              ]),
             ),
           ),
           // The "message box": opens a new free-text request.
@@ -152,7 +154,7 @@ class _MessageBoxButton extends StatelessWidget {
               IconButton.filled(
                 tooltip: 'New message',
                 onPressed: onTap,
-                icon: const Icon(Icons.arrow_upward),
+                icon: const Icon(AppIcons.arrowUp),
               ),
             ],
           ),

@@ -1,6 +1,5 @@
-import 'package:material_ui/material_ui.dart';
-
 import '../models/club_event.dart';
+import '../theme/app_icons.dart';
 
 /// Fake club events and partner privileges until the backend (Phase 8).
 class ClubData {
@@ -26,7 +25,7 @@ class ClubData {
             'the lake, and a group photo with all the cars. Arrive fully '
             'charged; there is a fast charger at the meeting point.',
         goingCount: 24,
-        icon: Icons.directions_car_outlined,
+        icon: AppIcons.car,
       ),
       ClubEvent(
         id: 'battery-workshop',
@@ -38,7 +37,7 @@ class ClubData {
             'How to make your battery last: charging habits, heat, and '
             'what the warranty covers. Q&A with a certified EV technician.',
         goingCount: 38,
-        icon: Icons.battery_charging_full,
+        icon: AppIcons.chargingFill,
       ),
       ClubEvent(
         id: 'owners-dinner',
@@ -51,7 +50,7 @@ class ClubData {
             'owners, swap road-trip stories, and hear what is coming to '
             'the club next month.',
         goingCount: 52,
-        icon: Icons.restaurant_outlined,
+        icon: AppIcons.dining,
       ),
       ClubEvent(
         id: 'sylhet-trip',
@@ -63,7 +62,7 @@ class ClubData {
             'Two days in the tea gardens. The route is planned around fast '
             'chargers, hotel rooms are pre-booked at a member rate.',
         goingCount: 16,
-        icon: Icons.landscape_outlined,
+        icon: AppIcons.nature,
       ),
     ];
   }
@@ -77,7 +76,7 @@ class ClubData {
       details:
           'Show your membership card before you order. Valid at all Dhaka '
           'branches, every day. Not combined with other offers.',
-      icon: Icons.local_cafe_outlined,
+      icon: AppIcons.gift,
     ),
     Privilege(
       id: 'shine-detailing',
@@ -87,7 +86,7 @@ class ClubData {
       details:
           'Book by phone and mention EV Club. One free interior clean per '
           'month per member.',
-      icon: Icons.local_car_wash_outlined,
+      icon: AppIcons.wash,
     ),
     Privilege(
       id: 'skyline-hotel',
@@ -97,7 +96,7 @@ class ClubData {
       details:
           'Book directly with the hotel and show your card at check-in. '
           'Overnight charging in the hotel car park is free for members.',
-      icon: Icons.hotel_outlined,
+      icon: AppIcons.hotel,
     ),
     Privilege(
       id: 'tyre-house',
@@ -107,7 +106,7 @@ class ClubData {
       details:
           'Low-noise EV tyres in stock for most models. Show your card at '
           'the counter. Free fitting and balancing.',
-      icon: Icons.tire_repair_outlined,
+      icon: AppIcons.service,
     ),
   ];
 

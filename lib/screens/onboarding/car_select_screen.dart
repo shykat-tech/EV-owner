@@ -10,10 +10,11 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/car_image.dart';
 import '../../widgets/section_label.dart';
+import '../../theme/app_icons.dart';
 
 /// Onboarding step 4: brand → swipe through its models (big pictures) →
-/// colour. The car picture and the whole app's accent follow the colour
-/// live (main.dart watches the draft).
+/// colour. The car picture takes the colour live; the app's accent stays
+/// Champagne for everyone.
 class CarSelectScreen extends ConsumerWidget {
   const CarSelectScreen({super.key});
 
@@ -31,7 +32,7 @@ class CarSelectScreen extends ConsumerWidget {
       appBar: AppBar(backgroundColor: Colors.transparent),
       extendBodyBehindAppBar: true,
       body: DecoratedBox(
-        // Studio light in the chosen colour, behind the car.
+        // Studio light (with a warm champagne tint), behind the car.
         decoration: BoxDecoration(
           gradient: RadialGradient(
             center: const Alignment(0, -0.35),
@@ -171,7 +172,7 @@ class _PickABrand extends StatelessWidget {
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        Icon(Icons.directions_car_outlined, size: 96, color: colors.outline),
+        Icon(AppIcons.car, size: 96, color: colors.outline),
         const SizedBox(height: AppSpacing.sm),
         Text(
           'Pick your brand to see its models',

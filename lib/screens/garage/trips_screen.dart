@@ -11,6 +11,8 @@ import '../../utils/number_format.dart';
 import '../../widgets/glass_panel.dart';
 import '../../widgets/section_label.dart';
 import 'live_trip_screen.dart';
+import '../../theme/app_icons.dart';
+import '../../widgets/motion.dart';
 
 /// Garage → Trips: total km, Start a trip (or return to the live one),
 /// and every trip, newest first. Swipe a trip to delete it.
@@ -52,7 +54,7 @@ class TripsScreen extends ConsumerWidget {
           AppSpacing.md,
           AppSpacing.bottomClearance,
         ),
-        children: [
+        children: staggered([
           GlassPanel(
             child: Row(
               children: [
@@ -74,7 +76,7 @@ class TripsScreen extends ConsumerWidget {
                     ],
                   ),
                 ),
-                Icon(Icons.route_outlined, size: 40, color: colors.primary),
+                Icon(AppIcons.route, size: 40, color: colors.primary),
               ],
             ),
           ),
@@ -82,13 +84,13 @@ class TripsScreen extends ConsumerWidget {
           if (live != null)
             FilledButton.icon(
               onPressed: () => context.go(LiveTripScreen.path),
-              icon: const Icon(Icons.navigation_outlined),
+              icon: const Icon(AppIcons.navigation),
               label: Text('Trip in progress · ${formatKm(live.distanceKm)}'),
             )
           else
             FilledButton.icon(
               onPressed: () => _startTrip(context, ref),
-              icon: const Icon(Icons.play_arrow),
+              icon: const Icon(AppIcons.play),
               label: const Text('Start a trip'),
             ),
           const SizedBox(height: AppSpacing.lg),
@@ -112,7 +114,7 @@ class TripsScreen extends ConsumerWidget {
                   background: Container(
                     alignment: Alignment.centerRight,
                     padding: const EdgeInsets.only(right: AppSpacing.lg),
-                    child: Icon(Icons.delete_outline, color: colors.error),
+                    child: Icon(AppIcons.delete, color: colors.error),
                   ),
                   child: _TripRow(
                     trip: trip,
@@ -121,7 +123,7 @@ class TripsScreen extends ConsumerWidget {
                 ),
               ),
           ],
-        ],
+        ]),
       ),
     );
   }
@@ -156,7 +158,7 @@ class _TripRow extends StatelessWidget {
       onTap: onTap,
       child: Row(
         children: [
-          Icon(Icons.route_outlined, color: colors.primary),
+          Icon(AppIcons.route, color: colors.primary),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(

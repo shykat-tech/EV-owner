@@ -9,6 +9,8 @@ import '../../theme/app_accent.dart';
 import '../../theme/app_spacing.dart';
 import '../../utils/date_format.dart';
 import '../../widgets/glass_panel.dart';
+import '../../theme/app_icons.dart';
+import '../../widgets/motion.dart';
 
 /// Club → Event: big header, when/where, description, RSVP.
 /// Once you're going: "View ticket".
@@ -42,7 +44,7 @@ class EventDetailsScreen extends ConsumerWidget {
           AppSpacing.md,
           AppSpacing.bottomClearance,
         ),
-        children: [
+        children: staggered([
           // Header: accent gradient with the event's icon (photo later).
           Container(
             height: 160,
@@ -59,17 +61,17 @@ class EventDetailsScreen extends ConsumerWidget {
             child: Column(
               children: [
                 _InfoLine(
-                  icon: Icons.event_outlined,
+                  icon: AppIcons.calendar,
                   text:
                       '${formatDayShort(event.startsAt)} · '
                       '${formatTime(event.startsAt)} – '
                       '${formatTime(event.endsAt)}',
                 ),
                 const SizedBox(height: AppSpacing.sm),
-                _InfoLine(icon: Icons.place_outlined, text: event.place),
+                _InfoLine(icon: AppIcons.place, text: event.place),
                 const SizedBox(height: AppSpacing.sm),
                 _InfoLine(
-                  icon: Icons.group_outlined,
+                  icon: AppIcons.people,
                   text: going
                       ? "You and ${event.goingCount} others are going"
                       : '${event.goingCount} members going',
@@ -82,7 +84,7 @@ class EventDetailsScreen extends ConsumerWidget {
           if (going) ...[
             FilledButton.icon(
               onPressed: () => context.go('/club/event/${event.id}/ticket'),
-              icon: const Icon(Icons.qr_code_2),
+              icon: const Icon(AppIcons.qrCode),
               label: const Text('View ticket'),
             ),
             const SizedBox(height: AppSpacing.sm),
@@ -105,7 +107,7 @@ class EventDetailsScreen extends ConsumerWidget {
               color: colors.onSurfaceVariant,
             ),
           ),
-        ],
+        ]),
       ),
     );
   }
