@@ -50,29 +50,39 @@ class HomeScreen extends ConsumerWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        body: ListView(
-          padding: EdgeInsets.only(
-            top: MediaQuery.paddingOf(context).top + AppSpacing.sm,
-            bottom: AppSpacing.bottomClearance,
-          ),
-          children: staggered([
-            _Header(owner: owner),
-            _Welcome(owner: owner),
-            // The gauge cards float over the top of the car (glass).
-            _GaugesOverCar(owner: owner),
-            // "If any event comes, show it on the homepage."
-            if (events.isNotEmpty) ...[
-              _SectionHeader(
-                title: 'Coming up',
-                action: 'See all',
-                onAction: () => context.go('/home/club'),
+        body: Stack(
+          children: [
+            // Studio light from the top-right corner of the screen: fixed
+            // (doesn't scroll), fading softly across the page and the car,
+            // and showing, blurred, through the glass cards.
+            const Positioned.fill(
+              child: IgnorePointer(child: _TopRightLight()),
+            ),
+            ListView(
+              padding: EdgeInsets.only(
+                top: MediaQuery.paddingOf(context).top + AppSpacing.sm,
+                bottom: AppSpacing.bottomClearance,
               ),
-              for (final event in events.take(2)) _EventCard(event: event),
-            ],
-            const _SectionHeader(title: 'Concierge'),
-            const _ConciergeCard(),
-            _MembershipCard(owner: owner),
-          ]),
+              children: staggered([
+                _Header(owner: owner),
+                _Welcome(owner: owner),
+                // The gauge cards float over the top of the car (glass).
+                _GaugesOverCar(owner: owner),
+                // "If any event comes, show it on the homepage."
+                if (events.isNotEmpty) ...[
+                  _SectionHeader(
+                    title: 'Coming up',
+                    action: 'See all',
+                    onAction: () => context.go('/home/club'),
+                  ),
+                  for (final event in events.take(2)) _EventCard(event: event),
+                ],
+                const _SectionHeader(title: 'Concierge'),
+                const _ConciergeCard(),
+                _MembershipCard(owner: owner),
+              ]),
+            ),
+          ],
         ),
       ),
     );
@@ -524,8 +534,8 @@ class _GaugesOverCar extends StatelessWidget {
   final Owner owner;
 
   static const double _gauges = 172; // height of the gauge row
-  static const double _stage = 250; // height of the car's stage
-  static const double _overlap = 110; // how far the car slides under
+  static const double _stage = 260; // height of the car's stage
+  static const double _overlap = 48; // only the roof tip slides under
 
   @override
   Widget build(BuildContext context) {
@@ -558,6 +568,29 @@ class _GaugesOverCar extends StatelessWidget {
   }
 }
 
+/// A soft white light falling in from the top-right corner.
+class _TopRightLight extends StatelessWidget {
+  const _TopRightLight();
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: RadialGradient(
+          center: const Alignment(1.2, -1.05), // just outside the corner
+          radius: 1.7, // × the screen width: reaches down to the car
+          colors: [
+            AppColors.textPrimary.withValues(alpha: 0.20),
+            AppColors.textPrimary.withValues(alpha: 0.07),
+            AppColors.textPrimary.withValues(alpha: 0),
+          ],
+          stops: const [0, 0.45, 1],
+        ),
+      ),
+    );
+  }
+}
+
 // --- The car ----------------------------------------------------------------
 
 /// The car, large, running off the right edge (like the reference),
@@ -578,21 +611,6 @@ class _CarStage extends StatelessWidget {
       child: Stack(
         clipBehavior: Clip.hardEdge,
         children: [
-          // A faint white light under the car (monochrome studio).
-          Positioned.fill(
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: RadialGradient(
-                  center: const Alignment(0.5, 0.5),
-                  radius: 0.8,
-                  colors: [
-                    AppColors.textPrimary.withValues(alpha: 0.07),
-                    AppColors.textPrimary.withValues(alpha: 0),
-                  ],
-                ),
-              ),
-            ),
-          ),
           // Floor shadow.
           Positioned(
             left: width * 0.12,
