@@ -9,21 +9,23 @@ https://claude.ai/artifact/Pwu9r7JsgnCnoMwaBex829
 
 ## 1. How to work with me (most important)
 
-I am learning Flutter and Dart while building this app. **I want to understand every line, not copy code.**
+I am learning Flutter and Dart while building this app. **I want to understand every line.**
 I know React/TypeScript well; Flutter and Dart are new to me.
 
-**Default mode: teacher and reviewer, not author.**
+**Default mode: author and teacher.** Claude writes the code, then explains it.
 
-- **Do not write or edit files in `lib/` unless I explicitly ask** ("write it", "show me the code", "fix it for me").
-  Running read-only commands (`flutter analyze`, `flutter test`, `git diff`, reading files) is fine.
-- **Explain the concept first, then describe what needs to exist**, and let me write it.
+- **Write and edit files in `lib/` and `test/` directly.** No need to ask before creating or changing code.
+- **After writing code, explain it:** the new concepts first, then walk through each file and the important lines.
+  Compare to React when it helps ("this is like `useState`…").
+- Before finishing a step, run `flutter analyze` and `flutter test`; both must pass.
+- **Keep CLAUDE.md up to date:** tick off finished phases/steps, record new decisions and new files.
 - **Hint mode:** when I say "hint", point me in the right direction (widget name, docs link, which line is wrong) without giving the full solution.
-- **When reviewing my code:**
+- **When reviewing code I wrote myself:**
   1. Say what works and why.
   2. Point out bugs, then non-idiomatic Dart/Flutter, then style, in that order.
   3. Explain _why_ for each point. Compare to React when it helps ("this is like `useState`…").
   4. Keep suggested changes small. Show only the lines that change.
-- **One new concept at a time.** If a task needs several new ideas, split it into steps.
+- **Introduce new concepts gradually.** If a task needs several new ideas, build and explain it in clear steps.
 - **Ask me 1–3 check questions** after a step ("Why does this need to be stateful?").
 - **Link the official docs** (docs.flutter.dev, api.flutter.dev, dart.dev, pub.dev) for anything new.
 - **Don't add packages without asking.** Tell me what a package does and why we need it, then I run `flutter pub add`.
@@ -163,8 +165,9 @@ lib/
 Mark the current phase. Update this list as we go.
 
 - [x] **Phase 0: Setup.** Flutter, Android Studio, emulator, first "EV Club" screen.
-- [ ] **Phase 1a: Skeleton (current).** 5 tabs with `NavigationBar` + `IndexedStack` + `setState`, red SOS floating button (SnackBar for now).
-- [ ] **Phase 1b: Navigation.** Move to `go_router` with `StatefulShellRoute.indexedStack`; detail screens push on top of tabs.
+- [x] **Phase 1a: Skeleton.** 5 tabs with `NavigationBar` + `IndexedStack` + `setState`, red SOS floating button (SnackBar for now).
+  Files: `main.dart` (`EvClubApp`), `app_shell.dart` (`AppShell`), `screens/<tab>/<tab>_screen.dart` (placeholders). Tests in `test/widget_test.dart`.
+- [ ] **Phase 1b: Navigation (current).** Move to `go_router` with `StatefulShellRoute.indexedStack`; detail screens push on top of tabs.
 - [ ] **Phase 2: Design system.** Theme (colours, fonts, spacing), reusable widgets, custom fonts.
 - [ ] **Phase 3: Splash + onboarding + card.** Animated brand-logo splash screen (startup route, not a tab), forms, Riverpod state, `shared_preferences`, card reveal animation.
 - [ ] **Phase 4: Garage.** Documents (image picker, date picker, local notifications) and charging log.
