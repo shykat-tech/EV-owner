@@ -67,20 +67,24 @@ class PillNavBar extends StatelessWidget {
                     borderRadius: shape,
                     border: Border.all(color: AppColors.glassBorder),
                   ),
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < items.length; i++)
-                        // The selected tab gets more room for its name
-                        // (flex 3 vs 1, like flex-grow in CSS).
-                        Expanded(
-                          flex: i == currentIndex ? 3 : 1,
-                          child: _NavButton(
-                            item: items[i],
-                            selected: i == currentIndex,
-                            onTap: () => onSelected(i),
-                          ),
-                        ),
-                    ],
+                  // LayoutBuilder: gives us the capsule's width, so we can
+                  // compute each tab's width (selected = 3 parts, others 1).
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final part = constraints.maxWidth / (items.length + 2);
+                      return Row(
+                        children: [
+                          for (var i = 0; i < items.length; i++)
+                            _NavButton(
+                              item: items[i],
+                              selected: i == currentIndex,
+                              width: i == currentIndex ? part * 3 : part,
+                              selectedWidth: part * 3,
+                              onTap: () => onSelected(i),
+                            ),
+                        ],
+                      );
+                    },
                   ),
                 ),
               ),
@@ -97,17 +101,27 @@ class _NavButton extends StatelessWidget {
   const _NavButton({
     required this.item,
     required this.selected,
+    required this.width,
+    required this.selectedWidth,
     required this.onTap,
   });
 
   final PillNavItem item;
   final bool selected;
+  final double width;
+
+  /// The full width of a selected tab (the content is laid out for it).
+  final double selectedWidth;
   final VoidCallback onTap;
+
+  static const _duration = Duration(milliseconds: 320);
+  static const _curve = Curves.easeOutCubic;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final iconColor = selected ? AppColors.onPill : colors.onSurfaceVariant;
 
     // Tooltip: the tab's name on long-press (and for screen readers).
     return Tooltip(
@@ -115,49 +129,59 @@ class _NavButton extends StatelessWidget {
       child: Semantics(
         selected: selected,
         button: true,
-        child: InkWell(
+        child: GestureDetector(
           onTap: onTap,
-          customBorder: const StadiumBorder(),
-          // AnimatedContainer: the white pill fades in/out when you switch.
+          behavior: HitTestBehavior.opaque,
+          // AnimatedContainer animates width AND colour together: the new
+          // tab grows into a white pill while the old one shrinks back.
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
+            duration: _duration,
+            curve: _curve,
+            width: width,
             height: double.infinity,
             decoration: BoxDecoration(
-              color: selected ? AppColors.pill : Colors.transparent,
+              color: selected ? AppColors.pill : AppColors.pill.withAlpha(0),
               borderRadius: BorderRadius.circular(AppRadius.pill),
             ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                // Side space only inside the white pill: icon-only tabs are
-                // narrow on small phones (≈36 px). Not animated padding:
-                // half-way frames would overflow.
-                if (selected) const SizedBox(width: AppSpacing.sm),
-                Icon(
-                  item.icon,
-                  size: 20,
-                  color: selected ? AppColors.onPill : colors.onSurfaceVariant,
-                ),
-                if (selected) ...[
-                  const SizedBox(width: AppSpacing.xs),
-                  // Flexible + FittedBox: "Concierge" shrinks a little on
-                  // narrow phones instead of overflowing.
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      child: Text(
-                        item.label,
-                        maxLines: 1,
-                        style: textTheme.labelLarge?.copyWith(
-                          color: AppColors.onPill,
-                          fontWeight: FontWeight.w600,
+            // The content is always laid out at full pill width
+            // (OverflowBox) and clipped to the animating width (ClipRect),
+            // so the name is *revealed* as the pill grows, never squashed.
+            child: ClipRect(
+              child: OverflowBox(
+                minWidth: 0,
+                maxWidth: selected ? selectedWidth : width,
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // TweenAnimationBuilder: the icon colour fades too.
+                    TweenAnimationBuilder<Color?>(
+                      tween: ColorTween(end: iconColor),
+                      duration: _duration,
+                      builder: (context, color, _) =>
+                          Icon(item.icon, size: 20, color: color),
+                    ),
+                    if (selected) ...[
+                      const SizedBox(width: AppSpacing.xs),
+                      // Flexible + FittedBox: "Concierge" shrinks a little on
+                      // narrow phones instead of overflowing.
+                      Flexible(
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            item.label,
+                            maxLines: 1,
+                            style: textTheme.labelLarge?.copyWith(
+                              color: AppColors.onPill,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                ],
-              ],
+                      const SizedBox(width: AppSpacing.sm),
+                    ],
+                  ],
+                ),
+              ),
             ),
           ),
         ),

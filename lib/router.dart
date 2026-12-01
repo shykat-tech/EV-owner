@@ -29,6 +29,7 @@ import 'screens/onboarding/phone_screen.dart';
 import 'screens/onboarding/welcome_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/sos/sos_screen.dart';
+import 'widgets/fading_branches.dart';
 import 'widgets/member_card.dart';
 import 'screens/splash/splash_screen.dart';
 
@@ -98,9 +99,17 @@ final routerProvider = Provider<GoRouter>((ref) {
 
       // The shell: the frame with the 5 tabs + SOS around the current screen.
       // Each "branch" is one tab with its own back history.
-      StatefulShellRoute.indexedStack(
+      StatefulShellRoute(
         builder: (context, state, navigationShell) {
           return AppShell(navigationShell: navigationShell);
+        },
+        // Instead of .indexedStack (instant switch): our own container
+        // that cross-fades between tabs.
+        navigatorContainerBuilder: (context, navigationShell, children) {
+          return FadingBranches(
+            currentIndex: navigationShell.currentIndex,
+            children: children,
+          );
         },
         branches: [
           StatefulShellBranch(

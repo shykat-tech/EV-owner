@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -24,6 +25,7 @@ class AppShell extends StatelessWidget {
   ];
 
   void _onTabSelected(int index) {
+    if (index != navigationShell.currentIndex) HapticFeedback.selectionClick();
     navigationShell.goBranch(
       index,
       // Tapping the tab you're already on goes back to that tab's first screen.
