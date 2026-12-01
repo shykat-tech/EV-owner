@@ -1,7 +1,9 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'data/fake_owner.dart';
 import 'router.dart';
+import 'theme/app_theme.dart';
 
 void main() {
   runApp(EvClubApp(router: createRouter()));
@@ -19,10 +21,9 @@ class EvClubApp extends StatelessWidget {
     return MaterialApp.router(
       title: 'EV Club',
       debugShowCheckedModeBanner: false,
-      // Temporary theme. Phase 2 replaces this with our dark design system.
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-      ),
+      // Our dark design system (lib/theme/). The accent colour comes from
+      // the owner's car colour (fake for now; from onboarding in Phase 3).
+      theme: AppTheme.dark(accentSource: FakeOwner.carColour),
       routerConfig: router,
     );
   }

@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:ev_club/widgets/pill_nav_bar.dart';
+
 import 'package:ev_club/main.dart';
 import 'package:ev_club/router.dart';
 
@@ -11,7 +13,7 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  const homeText = 'Greeting, your car, membership card, reminders';
+  const homeText = 'Welcome back,';
   const garageText = 'Documents, charging log, charging map, trips';
   const documentsText = 'Your car documents and expiry dates';
 
@@ -42,7 +44,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text(documentsText), findsOneWidget);
-    expect(find.byType(NavigationBar), findsOneWidget);
+    expect(find.byType(PillNavBar), findsOneWidget);
     expect(find.byType(BackButton), findsOneWidget);
 
     // Back arrow returns to Garage.
@@ -78,5 +80,26 @@ void main() {
     await tester.pump();
 
     expect(find.text('SOS pressed (coming in Phase 7)'), findsOneWidget);
+  });
+
+  testWidgets('Home fits a small phone screen without overflow', (
+    tester,
+  ) async {
+    // A small Android phone: 360 x 740 logical pixels.
+    tester.view.physicalSize = const Size(360, 740);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await startApp(tester);
+
+    // A layout overflow would throw an exception here.
+    expect(tester.takeException(), isNull);
+    expect(find.text('Welcome back,'), findsOneWidget);
+
+    // Scroll down to check the rest of the sheet builds without overflow too.
+    await tester.drag(find.byType(ListView), const Offset(0, -600));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    expect(find.text('Coming up'), findsOneWidget);
   });
 }

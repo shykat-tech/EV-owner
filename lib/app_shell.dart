@@ -1,15 +1,45 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'widgets/pill_nav_bar.dart';
+
 /// The main frame of the app: 5 bottom tabs plus the SOS button.
 ///
 /// go_router builds this and passes in [navigationShell], which knows
-/// the current tab and shows that tab's screen. So this widget no longer
-/// needs its own state: it is stateless now.
+/// the current tab and shows that tab's screen.
 class AppShell extends StatelessWidget {
   const AppShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
+
+  // The tabs, in the same order as the branches in router.dart.
+  static const List<PillNavItem> _tabs = [
+    PillNavItem(
+      icon: Icons.home_outlined,
+      selectedIcon: Icons.home,
+      label: 'Home',
+    ),
+    PillNavItem(
+      icon: Icons.garage_outlined,
+      selectedIcon: Icons.garage,
+      label: 'Garage',
+    ),
+    PillNavItem(
+      icon: Icons.groups_outlined,
+      selectedIcon: Icons.groups,
+      label: 'Club',
+    ),
+    PillNavItem(
+      icon: Icons.support_agent_outlined,
+      selectedIcon: Icons.support_agent,
+      label: 'Concierge',
+    ),
+    PillNavItem(
+      icon: Icons.person_outline,
+      selectedIcon: Icons.person,
+      label: 'Profile',
+    ),
+  ];
 
   void _onTabSelected(int index) {
     navigationShell.goBranch(
@@ -28,47 +58,25 @@ class AppShell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+
     return Scaffold(
-      // The current tab's screen. Hidden tabs keep their state
-      // (go_router uses an IndexedStack inside, like Phase 1a did).
+      // Let screens draw *behind* the floating tab bar,
+      // so the glass blur has something to blur.
+      extendBody: true,
       body: navigationShell,
       floatingActionButton: FloatingActionButton(
         onPressed: () => _onSosPressed(context),
-        backgroundColor: Colors.red,
-        foregroundColor: Colors.white,
+        // SOS uses the theme's "error" colours (red), never the accent.
+        backgroundColor: colors.error,
+        foregroundColor: colors.onError,
         tooltip: 'SOS',
-        child: const Text('SOS', style: TextStyle(fontWeight: FontWeight.bold)),
+        child: const Text('SOS'),
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: navigationShell.currentIndex,
-        onDestinationSelected: _onTabSelected,
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Home',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.garage_outlined),
-            selectedIcon: Icon(Icons.garage),
-            label: 'Garage',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.groups_outlined),
-            selectedIcon: Icon(Icons.groups),
-            label: 'Club',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.support_agent_outlined),
-            selectedIcon: Icon(Icons.support_agent),
-            label: 'Concierge',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Profile',
-          ),
-        ],
+      bottomNavigationBar: PillNavBar(
+        items: _tabs,
+        currentIndex: navigationShell.currentIndex,
+        onSelected: _onTabSelected,
       ),
     );
   }

@@ -120,11 +120,15 @@ Package name: `com.codesign.ev_club`.
 ## 4. Design direction (Phase 2)
 
 - **Dark theme**, premium club feel. References: Movo (dark, serif headline, cinematic car photo), a dark loyalty-wallet app (metallic card + QR), Kestrel EV configurator (clean stat cards, side-view car).
-- **One warm metallic accent.** Bronze/copper vs orange is **not decided yet**: ask me.
-- **Type:** serif for big headlines, clean sans-serif for everything else.
-- **Membership card** is the hero component.
+- **Look (from Shykat's references): graphite + frosted glass + white pills.** Near-black graphite background `#0A0A0C`, surface `#141416`; frosted-glass panels (`GlassPanel`: blur + 5% white fill + 10% white border); main buttons are **white pills** with dark text; floating capsule tab bar (`PillNavBar`); car shown on a grey "studio" backdrop (`CarHero`) with a rounded sheet overlapping it.
+- **The accent colour = the owner's car colour** (picked in onboarding). `AppAccent.fromCarColour()` (`lib/theme/app_accent.dart`, a `ThemeExtension`) keeps the car's hue but clamps lightness to 0.45–0.65 so black/white cars stay readable, and makes `base` / `light` / `dark` + a `gradient`. Gradients in the car colour: member card, studio glow behind the car, top of the Home sheet. Selected tab and highlight icons use `colorScheme.primary` (= accent). Read it with `AppAccent.of(context)`.
+- Before onboarding (no car yet) the accent is the EV Club default copper `AppColors.defaultAccent #B87333`. SOS/error is always red, never the accent.
+- Prototype: fake owner drives a **BYD Seal, Arctic Blue** (`lib/data/fake_owner.dart`, `carColour #4E6A8C`), so the app is blue. Phase 3 replaces `FakeOwner` with real onboarding data (Riverpod), and the theme rebuilds when the colour changes.
+- **Type:** Playfair Display (serif) for big headlines (`display*`, `headline*`), Inter (sans) for everything else. Noto Sans Bengali is the fallback for Bangla. Fonts are bundled in `assets/fonts/` (OFL licences in `assets/fonts/licenses/`), no font package.
+- **Membership card** is the hero component (`MemberCard`, copper gradient, bank-card ratio).
 - **Car image:** one neutral side-view image per model, tinted to the owner's colour (or a silhouette). Cinematic photo only on Welcome.
-- After Phase 2, **no hard-coded colours, font sizes or spacing in screens**. Everything comes from the theme / design tokens.
+- **No hard-coded colours, font sizes or spacing in screens.** Use `Theme.of(context).colorScheme` / `.textTheme`, and `AppSpacing` / `AppRadius`. Raw values live only in `lib/theme/`.
+- **Car images:** `assets/cars/<brand>_<model>.webp`, transparent background, trimmed, ~1400 px wide WebP (keep each ~100 KB). Have: `byd_seal.webp`. `CarHero` falls back to a car icon if there's no image. Images are supplied by Shykat.
 
 ---
 
@@ -137,12 +141,12 @@ lib/
   main.dart              # runApp, MaterialApp / router
   app_shell.dart         # tabs + SOS (Phase 1)
   router.dart            # go_router config (Phase 1b)
-  theme/                 # colours, text styles, spacing (Phase 2)
-  widgets/               # reusable: AppButton, AppCard, ListRow, MemberCard…
+  theme/                 # app_colors.dart, app_spacing.dart (AppSpacing, AppRadius), app_accent.dart (AppAccent), app_theme.dart (AppTheme.dark(accentSource:))
+  widgets/               # reusable: GlassPanel, GlassIconButton, PillNavBar, CarHero, MemberCard (buttons are styled via the theme, no AppButton)
   screens/
     home/ garage/ club/ concierge/ profile/ onboarding/ sos/
   models/                # Owner, Car, VehicleDocument, ChargingSession, Trip, Event, Privilege, ConciergeRequest
-  data/                  # fake data now, repositories later
+  data/                  # fake data now (fake_owner.dart), repositories later
   providers/             # Riverpod providers (Phase 3)
 ```
 
@@ -170,8 +174,11 @@ Mark the current phase. Update this list as we go.
 - [x] **Phase 1b: Navigation.** Move to `go_router` with `StatefulShellRoute.indexedStack`; detail screens push on top of tabs.
   Routes in `router.dart` (`createRouter()`): `/home`, `/garage` (+ `/garage/documents`), `/club`, `/concierge`, `/profile`.
   `AppShell` is now stateless and gets the `StatefulNavigationShell` from go_router. New detail screens = child `GoRoute` under their tab, opened with `context.go('/tab/child')`.
-- [ ] **Phase 2: Design system (current).** Theme (colours, fonts, spacing), reusable widgets, custom fonts.
-- [ ] **Phase 3: Splash + onboarding + card.** Animated brand-logo splash screen (startup route, not a tab), forms, Riverpod state, `shared_preferences`, card reveal animation.
+- [x] **Phase 2: Design system.** Theme (colours, fonts, spacing), reusable widgets, custom fonts.
+  Built: `AppTheme.dark()` (graphite, glass, white pills, accent from car colour), glass widgets, floating `PillNavBar`, `MemberCard`, `CarHero` with real car image.
+  Home redesigned from Shykat's references: car hero + overlapping sheet with car title + plate chip, 4 stats, membership panel (mini card + "Show card"), "Coming up" pill rows (fake data).
+  Tests: `test/theme_test.dart`; `test/widget_test.dart` includes a 360×740 phone-size overflow test.
+- [ ] **Phase 3: Splash + onboarding + card (current).** Animated brand-logo splash screen (startup route, not a tab), forms, Riverpod state, `shared_preferences`, card reveal animation.
 - [ ] **Phase 4: Garage.** Documents (image picker, date picker, local notifications) and charging log.
 - [ ] **Phase 5: Club.** Events, QR ticket, calendar, privileges.
 - [ ] **Phase 6: Concierge.** Chat UI, keyboard handling, scripted replies.
