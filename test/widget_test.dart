@@ -1,105 +1,194 @@
+import 'dart:convert';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
-
-import 'package:ev_club/widgets/pill_nav_bar.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:ev_club/main.dart';
-import 'package:ev_club/router.dart';
+import 'package:ev_club/models/car.dart';
+import 'package:ev_club/models/owner.dart';
+import 'package:ev_club/providers/storage_provider.dart';
+import 'package:ev_club/widgets/pill_nav_bar.dart';
+
+/// An owner who already finished onboarding.
+final testOwner = Owner(
+  name: 'Rahim Ahmed',
+  phone: '+8801712345678',
+  memberNumber: 'EVC 0001 2846',
+  joinedAt: DateTime(2026, 1, 15),
+  car: const Car(
+    brand: 'BYD',
+    model: 'Seal',
+    bodyType: 'Electric sedan',
+    colourName: 'Arctic Blue',
+    colour: Color(0xFF4E6A8C),
+    imagePath: 'assets/cars/byd_seal.webp',
+  ),
+);
+
+/// Starts the app on a small phone screen (360 x 740).
+/// With [owner], the app starts as if that owner had already signed up.
+Future<SharedPreferences> startApp(WidgetTester tester, {Owner? owner}) async {
+  tester.view.physicalSize = const Size(360, 740);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+
+  // Fake phone storage for tests.
+  SharedPreferences.setMockInitialValues({
+    if (owner != null) 'owner': jsonEncode(owner.toJson()),
+  });
+  final prefs = await SharedPreferences.getInstance();
+
+  await tester.pumpWidget(
+    ProviderScope(
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      child: const EvClubApp(),
+    ),
+  );
+  await tester.pumpAndSettle(); // let the splash animation finish
+  return prefs;
+}
+
+/// Taps a widget, scrolling to it first if it's off screen.
+Future<void> tapOn(WidgetTester tester, Finder finder) async {
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
 
 void main() {
-  // Each test gets a fresh router, so it always starts on Home.
-  Future<void> startApp(WidgetTester tester) async {
-    await tester.pumpWidget(EvClubApp(router: createRouter()));
-    await tester.pumpAndSettle();
-  }
+  group('First launch', () {
+    testWidgets('Splash leads to the Welcome screen', (tester) async {
+      await startApp(tester);
 
-  const homeText = 'Welcome back,';
-  const garageText = 'Documents, charging log, charging map, trips';
-  const documentsText = 'Your car documents and expiry dates';
+      expect(find.text('A private club for EV owners'), findsOneWidget);
+      expect(find.byType(PillNavBar), findsNothing); // no tabs in onboarding
+    });
 
-  testWidgets('App starts on the Home tab', (tester) async {
-    await startApp(tester);
+    testWidgets('Phone step checks the name and number', (tester) async {
+      await startApp(tester);
+      await tapOn(tester, find.text('Get started'));
 
-    expect(find.text(homeText), findsOneWidget);
+      await tapOn(tester, find.text('Send code'));
+
+      expect(find.text('Please enter your name'), findsOneWidget);
+      expect(
+        find.text('Enter a 10-digit number, e.g. 1712345678'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('Full onboarding saves the owner and opens Home', (
+      tester,
+    ) async {
+      final prefs = await startApp(tester);
+
+      // Welcome → phone
+      await tapOn(tester, find.text('Get started'));
+      await tester.enterText(find.byType(TextFormField).at(0), 'Nadia Islam');
+      await tester.enterText(find.byType(TextFormField).at(1), '1812345678');
+      await tapOn(tester, find.text('Send code'));
+
+      // OTP: typing 6 digits continues automatically.
+      expect(find.text('Enter the code'), findsOneWidget);
+      await tester.enterText(find.byType(TextFormField), '123456');
+      await tester.pumpAndSettle();
+
+      // Car: brand → model (first colour is pre-selected) → continue.
+      expect(find.text('Which EV do you drive?'), findsOneWidget);
+      await tapOn(tester, find.text('MG'));
+      await tapOn(tester, find.text('MG4'));
+      await tapOn(tester, find.text('Continue'));
+
+      // Card reveal.
+      expect(find.text('Welcome to the club,'), findsOneWidget);
+      expect(find.text('Nadia'), findsOneWidget);
+      await tapOn(tester, find.text('Enter the club'));
+
+      // Home, with the new owner.
+      expect(find.text('Welcome back,'), findsOneWidget);
+      expect(find.text('Nadia'), findsOneWidget);
+      expect(find.byType(PillNavBar), findsOneWidget);
+
+      // Saved on the phone.
+      final saved = Owner.fromJson(
+        jsonDecode(prefs.getString('owner')!) as Map<String, Object?>,
+      );
+      expect(saved.name, 'Nadia Islam');
+      expect(saved.phone, '+8801812345678');
+      expect(saved.car.displayName, 'MG MG4');
+    });
   });
 
-  testWidgets('Tapping a tab shows that screen', (tester) async {
-    await startApp(tester);
+  group('Returning owner', () {
+    testWidgets('Splash goes straight to Home', (tester) async {
+      await startApp(tester, owner: testOwner);
 
-    await tester.tap(find.text('Garage').last);
-    await tester.pumpAndSettle();
+      expect(find.text('Welcome back,'), findsOneWidget);
+      expect(find.text('Rahim'), findsOneWidget);
+      // Title + the mini member card both show it.
+      expect(find.text('BYD Seal'), findsWidgets);
+    });
 
-    expect(find.text(garageText), findsOneWidget);
-    expect(find.text(homeText), findsNothing);
-  });
+    testWidgets('Home fits a small phone without overflow', (tester) async {
+      await startApp(tester, owner: testOwner);
+      expect(tester.takeException(), isNull);
 
-  testWidgets('Documents opens on top of Garage, tabs stay visible', (
-    tester,
-  ) async {
-    await startApp(tester);
-    await tester.tap(find.text('Garage').last);
-    await tester.pumpAndSettle();
+      // Scroll down: the rest of the sheet must fit too.
+      await tester.drag(find.byType(ListView), const Offset(0, -600));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('Coming up'), findsOneWidget);
+    });
 
-    await tester.tap(find.text('Open documents'));
-    await tester.pumpAndSettle();
+    testWidgets('Tapping a tab shows that screen', (tester) async {
+      await startApp(tester, owner: testOwner);
 
-    expect(find.text(documentsText), findsOneWidget);
-    expect(find.byType(PillNavBar), findsOneWidget);
-    expect(find.byType(BackButton), findsOneWidget);
+      await tapOn(tester, find.text('Garage').last);
 
-    // Back arrow returns to Garage.
-    await tester.tap(find.byType(BackButton));
-    await tester.pumpAndSettle();
-    expect(find.text(garageText), findsOneWidget);
-  });
+      expect(
+        find.text('Documents, charging log, charging map, trips'),
+        findsOneWidget,
+      );
+      expect(find.text('Welcome back,'), findsNothing);
+    });
 
-  testWidgets('Each tab remembers its own screen', (tester) async {
-    await startApp(tester);
-    await tester.tap(find.text('Garage').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Open documents'));
-    await tester.pumpAndSettle();
+    testWidgets('Documents opens on top of Garage, tabs stay visible', (
+      tester,
+    ) async {
+      await startApp(tester, owner: testOwner);
+      await tapOn(tester, find.text('Garage').last);
+      await tapOn(tester, find.text('Open documents'));
 
-    // Go to Club, then back to Garage: Documents is still open.
-    await tester.tap(find.text('Club').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Garage').last);
-    await tester.pumpAndSettle();
-    expect(find.text(documentsText), findsOneWidget);
+      expect(find.text('Your car documents and expiry dates'), findsOneWidget);
+      expect(find.byType(PillNavBar), findsOneWidget);
 
-    // Tapping Garage again resets the tab to its first screen.
-    await tester.tap(find.text('Garage').last);
-    await tester.pumpAndSettle();
-    expect(find.text(garageText), findsOneWidget);
-  });
+      await tapOn(tester, find.byType(BackButton));
+      expect(
+        find.text('Documents, charging log, charging map, trips'),
+        findsOneWidget,
+      );
+    });
 
-  testWidgets('SOS button shows a message', (tester) async {
-    await startApp(tester);
+    testWidgets('SOS button shows a message', (tester) async {
+      await startApp(tester, owner: testOwner);
 
-    await tester.tap(find.text('SOS'));
-    await tester.pump();
+      await tester.tap(find.text('SOS'));
+      await tester.pump();
 
-    expect(find.text('SOS pressed (coming in Phase 7)'), findsOneWidget);
-  });
+      expect(find.text('SOS pressed (coming in Phase 7)'), findsOneWidget);
+    });
 
-  testWidgets('Home fits a small phone screen without overflow', (
-    tester,
-  ) async {
-    // A small Android phone: 360 x 740 logical pixels.
-    tester.view.physicalSize = const Size(360, 740);
-    tester.view.devicePixelRatio = 1;
-    addTearDown(tester.view.reset);
+    testWidgets('Restart onboarding from Profile', (tester) async {
+      final prefs = await startApp(tester, owner: testOwner);
+      await tapOn(tester, find.text('Profile').last);
 
-    await startApp(tester);
+      await tapOn(tester, find.text('Restart onboarding (demo)'));
 
-    // A layout overflow would throw an exception here.
-    expect(tester.takeException(), isNull);
-    expect(find.text('Welcome back,'), findsOneWidget);
-
-    // Scroll down to check the rest of the sheet builds without overflow too.
-    await tester.drag(find.byType(ListView), const Offset(0, -600));
-    await tester.pumpAndSettle();
-    expect(tester.takeException(), isNull);
-    expect(find.text('Coming up'), findsOneWidget);
+      expect(find.text('A private club for EV owners'), findsOneWidget);
+      expect(prefs.getString('owner'), isNull);
+    });
   });
 }

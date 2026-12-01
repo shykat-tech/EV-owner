@@ -1,29 +1,55 @@
-import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
-import 'data/fake_owner.dart';
+import 'providers/onboarding_provider.dart';
+import 'providers/owner_provider.dart';
+import 'providers/storage_provider.dart';
 import 'router.dart';
+import 'theme/app_colors.dart';
 import 'theme/app_theme.dart';
 
-void main() {
-  runApp(EvClubApp(router: createRouter()));
+// `async`: main waits for the phone storage before starting the app.
+Future<void> main() async {
+  // Needed before using plugins (like shared_preferences) in main().
+  WidgetsFlutterBinding.ensureInitialized();
+  final prefs = await SharedPreferences.getInstance();
+
+  runApp(
+    // ProviderScope: where all Riverpod state lives (like a React <Provider>).
+    ProviderScope(
+      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      child: const EvClubApp(),
+    ),
+  );
 }
 
 /// The root widget. Sets up the app title, theme and router.
-class EvClubApp extends StatelessWidget {
-  const EvClubApp({super.key, required this.router});
-
-  /// Decides which screen to show for each path (see router.dart).
-  final GoRouter router;
+///
+/// A ConsumerWidget: like a StatelessWidget, but its build() also gets
+/// `ref`, to read providers.
+class EvClubApp extends ConsumerWidget {
+  const EvClubApp({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final router = ref.watch(routerProvider);
+
+    // The accent colour comes from the owner's car colour:
+    // 1. the saved owner's car, or
+    // 2. the colour being picked right now in onboarding (live preview), or
+    // 3. the EV Club default (copper).
+    final ownerColour = ref.watch(ownerProvider)?.car.colour;
+    final pickedColour = ref.watch(
+      onboardingProvider.select((draft) => draft.colour?.colour),
+    );
+    final accentSource = ownerColour ?? pickedColour ?? AppColors.defaultAccent;
+
     return MaterialApp.router(
       title: 'EV Club',
       debugShowCheckedModeBanner: false,
-      // Our dark design system (lib/theme/). The accent colour comes from
-      // the owner's car colour (fake for now; from onboarding in Phase 3).
-      theme: AppTheme.dark(accentSource: FakeOwner.carColour),
+      // When accentSource changes, MaterialApp animates to the new theme.
+      theme: AppTheme.dark(accentSource: accentSource),
       routerConfig: router,
     );
   }

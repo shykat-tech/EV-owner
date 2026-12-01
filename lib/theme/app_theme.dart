@@ -182,6 +182,46 @@ class AppTheme {
       ),
 
       dividerTheme: const DividerThemeData(color: AppColors.glassBorder),
+
+      // Text fields: glass fill, rounded, accent border when focused.
+      inputDecorationTheme: InputDecorationThemeData(
+        filled: true,
+        fillColor: AppColors.glass,
+        contentPadding: const EdgeInsets.all(AppSpacing.md),
+        labelStyle: textTheme.bodyMedium?.copyWith(
+          color: AppColors.textSecondary,
+        ),
+        hintStyle: textTheme.bodyMedium?.copyWith(
+          color: AppColors.textSecondary,
+        ),
+        border: _inputBorder(AppColors.glassBorder),
+        enabledBorder: _inputBorder(AppColors.glassBorder),
+        focusedBorder: _inputBorder(accent.base, width: 1.5),
+        errorBorder: _inputBorder(AppColors.sos),
+        focusedErrorBorder: _inputBorder(AppColors.sos, width: 1.5),
+      ),
+
+      // Choice chips (brand / model pickers): glass pills, accent when picked.
+      chipTheme: ChipThemeData(
+        backgroundColor: AppColors.glass,
+        selectedColor: accent.base.withValues(alpha: 0.35),
+        side: const BorderSide(color: AppColors.glassBorder),
+        shape: const StadiumBorder(),
+        labelStyle: textTheme.labelLarge,
+        showCheckmark: false,
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.sm,
+          vertical: AppSpacing.sm,
+        ),
+      ),
+    );
+  }
+
+  /// Rounded outline for text fields, in the given colour.
+  static OutlineInputBorder _inputBorder(Color color, {double width = 1}) {
+    return OutlineInputBorder(
+      borderRadius: BorderRadius.circular(AppRadius.md),
+      borderSide: BorderSide(color: color, width: width),
     );
   }
 }

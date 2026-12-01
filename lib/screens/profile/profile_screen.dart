@@ -1,16 +1,107 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Profile tab: membership card, car details, emergency contacts, settings.
-/// Placeholder for now (Phase 1a).
-class ProfileScreen extends StatelessWidget {
+import '../../providers/onboarding_provider.dart';
+import '../../providers/owner_provider.dart';
+import '../../theme/app_spacing.dart';
+import '../../widgets/glass_panel.dart';
+import '../../widgets/member_card.dart';
+
+/// Profile tab: membership card and the owner's details.
+/// Emergency contacts, language and notifications come later.
+class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
+
+  Future<void> _restartOnboarding(WidgetRef ref) async {
+    // Forget the owner; the router's redirect then shows onboarding.
+    await ref.read(ownerProvider.notifier).clear();
+    // Reset the onboarding draft to empty too.
+    ref.invalidate(onboardingProvider);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final owner = ref.watch(ownerProvider);
+    if (owner == null) return const SizedBox.shrink();
+
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Profile')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.sm,
+          AppSpacing.md,
+          AppSpacing.bottomClearance,
+        ),
+        children: [
+          MemberCard(
+            memberName: owner.name,
+            memberNumber: owner.memberNumber,
+            carName: owner.car.displayName,
+            memberSince: owner.joinedAt.year.toString(),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          GlassPanel(
+            child: Column(
+              children: [
+                _DetailRow(label: 'Name', value: owner.name),
+                _DetailRow(label: 'Mobile', value: owner.phone),
+                _DetailRow(label: 'Car', value: owner.car.displayName),
+                _DetailRow(label: 'Colour', value: owner.car.colourName),
+              ],
+            ),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          Center(
+            child: TextButton(
+              onPressed: () => _restartOnboarding(ref),
+              style: TextButton.styleFrom(
+                foregroundColor: colors.onSurfaceVariant,
+                textStyle: textTheme.labelLarge,
+              ),
+              child: const Text('Restart onboarding (demo)'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Label ........ value" on one line.
+class _DetailRow extends StatelessWidget {
+  const _DetailRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
-      body: const Center(
-        child: Text('Membership card, car, emergency contacts, settings'),
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+      child: Row(
+        children: [
+          Text(
+            label,
+            style: textTheme.bodyMedium?.copyWith(
+              color: colors.onSurfaceVariant,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Text(
+              value,
+              style: textTheme.bodyMedium,
+              textAlign: TextAlign.end,
+            ),
+          ),
+        ],
       ),
     );
   }

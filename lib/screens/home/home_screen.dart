@@ -1,7 +1,9 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../data/fake_owner.dart';
+import '../../models/owner.dart';
+import '../../providers/owner_provider.dart';
 import '../../theme/app_accent.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/car_hero.dart';
@@ -11,13 +13,20 @@ import '../../widgets/member_card.dart';
 
 /// Home tab: the owner's car on a studio backdrop, then a sheet with
 /// car stats, membership and what's coming up.
-class HomeScreen extends StatelessWidget {
+///
+/// A ConsumerWidget: reads the signed-up owner from [ownerProvider].
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   static const double _heroHeight = 340;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final owner = ref.watch(ownerProvider);
+    // The router only shows Home after onboarding, so owner is set.
+    // (Just in case, show nothing for the moment it's null.)
+    if (owner == null) return const SizedBox.shrink();
+
     // Light status-bar icons (clock, battery), since the top is dark.
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -29,10 +38,10 @@ class HomeScreen extends StatelessWidget {
             // so it overlaps the car backdrop (like the reference).
             Stack(
               children: [
-                const CarHero(
+                CarHero(
                   height: _heroHeight,
-                  imagePath: FakeOwner.carImage,
-                  overlay: _TopBar(),
+                  imagePath: owner.car.imagePath,
+                  overlay: _TopBar(firstName: owner.firstName),
                   // The sheet below covers this much of the hero's bottom.
                   bottomOverlap: AppSpacing.xl,
                 ),
@@ -40,7 +49,7 @@ class HomeScreen extends StatelessWidget {
                   padding: const EdgeInsets.only(
                     top: _heroHeight - AppSpacing.xl,
                   ),
-                  child: const _InfoSheet(),
+                  child: _InfoSheet(owner: owner),
                 ),
               ],
             ),
@@ -53,7 +62,9 @@ class HomeScreen extends StatelessWidget {
 
 /// Greeting on the left, notifications button on the right.
 class _TopBar extends StatelessWidget {
-  const _TopBar();
+  const _TopBar({required this.firstName});
+
+  final String firstName;
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +90,7 @@ class _TopBar extends StatelessWidget {
                     color: colors.onSurfaceVariant,
                   ),
                 ),
-                Text(FakeOwner.firstName, style: textTheme.headlineLarge),
+                Text(firstName, style: textTheme.headlineLarge),
               ],
             ),
           ),
@@ -96,7 +107,9 @@ class _TopBar extends StatelessWidget {
 
 /// The rounded sheet that slides over the car backdrop.
 class _InfoSheet extends StatelessWidget {
-  const _InfoSheet();
+  const _InfoSheet({required this.owner});
+
+  final Owner owner;
 
   @override
   Widget build(BuildContext context) {
@@ -125,11 +138,11 @@ class _InfoSheet extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const _CarTitle(),
+          _CarTitle(owner: owner),
           const SizedBox(height: AppSpacing.md),
           const _StatsPanel(),
           const SizedBox(height: AppSpacing.md),
-          const _MembershipPanel(),
+          _MembershipPanel(owner: owner),
           const SizedBox(height: AppSpacing.lg),
           Text('Coming up', style: textTheme.titleMedium),
           const SizedBox(height: AppSpacing.sm),
@@ -150,9 +163,11 @@ class _InfoSheet extends StatelessWidget {
   }
 }
 
-/// Car name + colour on the left, number-plate chip on the right.
+/// Car name + type on the left, colour chip on the right.
 class _CarTitle extends StatelessWidget {
-  const _CarTitle();
+  const _CarTitle({required this.owner});
+
+  final Owner owner;
 
   @override
   Widget build(BuildContext context) {
@@ -165,12 +180,9 @@ class _CarTitle extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Text(owner.car.displayName, style: textTheme.titleLarge),
               Text(
-                '${FakeOwner.carBrand} ${FakeOwner.carModel}',
-                style: textTheme.titleLarge,
-              ),
-              Text(
-                '${FakeOwner.carColourName} · ${FakeOwner.carType}',
+                owner.car.bodyType,
                 style: textTheme.bodySmall?.copyWith(
                   color: colors.onSurfaceVariant,
                 ),
@@ -184,8 +196,23 @@ class _CarTitle extends StatelessWidget {
             horizontal: AppSpacing.md,
             vertical: AppSpacing.sm,
           ),
-          // Bangla text: drawn with the Noto Sans Bengali fallback font.
-          child: Text(FakeOwner.plate, style: textTheme.labelMedium),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              // A small dot in the car's real colour.
+              Container(
+                width: AppSpacing.md,
+                height: AppSpacing.md,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: owner.car.colour,
+                  border: Border.all(color: colors.outline),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Text(owner.car.colourName, style: textTheme.labelMedium),
+            ],
+          ),
         ),
       ],
     );
@@ -193,6 +220,7 @@ class _CarTitle extends StatelessWidget {
 }
 
 /// Four quick stats in one glass panel.
+/// Fake numbers until the charging log and trips exist (Phases 4 and 7).
 class _StatsPanel extends StatelessWidget {
   const _StatsPanel();
 
@@ -258,7 +286,9 @@ class _Stat extends StatelessWidget {
 
 /// Membership number + "Show card" on the left, mini card on the right.
 class _MembershipPanel extends StatelessWidget {
-  const _MembershipPanel();
+  const _MembershipPanel({required this.owner});
+
+  final Owner owner;
 
   @override
   Widget build(BuildContext context) {
@@ -279,14 +309,14 @@ class _MembershipPanel extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  FakeOwner.memberNumber,
+                  owner.memberNumber,
                   style: textTheme.titleMedium?.copyWith(
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 FilledButton.icon(
-                  onPressed: () {}, // full-screen card comes in Phase 3
+                  onPressed: () {}, // full-screen card + QR comes later
                   icon: const Icon(Icons.qr_code_2),
                   label: const Text('Show card'),
                 ),
@@ -296,16 +326,16 @@ class _MembershipPanel extends StatelessWidget {
           const SizedBox(width: AppSpacing.md),
           // A small copy of the real card: draw it at full size (320 wide),
           // then FittedBox scales it down to fit 120.
-          const SizedBox(
+          SizedBox(
             width: 120,
             child: FittedBox(
               child: SizedBox(
                 width: 320,
                 child: MemberCard(
-                  memberName: FakeOwner.fullName,
-                  memberNumber: FakeOwner.memberNumber,
-                  carName: '${FakeOwner.carBrand} ${FakeOwner.carModel}',
-                  memberSince: FakeOwner.memberSince,
+                  memberName: owner.name,
+                  memberNumber: owner.memberNumber,
+                  carName: owner.car.displayName,
+                  memberSince: owner.joinedAt.year.toString(),
                 ),
               ),
             ),

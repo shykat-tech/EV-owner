@@ -1,21 +1,74 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'app_shell.dart';
+import 'providers/owner_provider.dart';
 import 'screens/club/club_screen.dart';
 import 'screens/concierge/concierge_screen.dart';
 import 'screens/garage/documents_screen.dart';
 import 'screens/garage/garage_screen.dart';
 import 'screens/home/home_screen.dart';
+import 'screens/onboarding/car_select_screen.dart';
+import 'screens/onboarding/card_reveal_screen.dart';
+import 'screens/onboarding/otp_screen.dart';
+import 'screens/onboarding/phone_screen.dart';
+import 'screens/onboarding/welcome_screen.dart';
 import 'screens/profile/profile_screen.dart';
+import 'screens/splash/splash_screen.dart';
 
-/// Builds the app's router: every screen and its URL-like path.
-///
-/// A function (not a global variable) so each test can start
-/// with a fresh router on the Home tab.
-GoRouter createRouter() {
-  return GoRouter(
-    initialLocation: '/home',
+/// The app's router: every screen and its path, plus the rule that
+/// sends people to onboarding until they've finished it.
+final routerProvider = Provider<GoRouter>((ref) {
+  // true once onboarding is done. A ValueNotifier is a tiny listenable
+  // value: go_router re-checks `redirect` every time it changes.
+  final isOnboarded = ValueNotifier<bool>(ref.read(ownerProvider) != null);
+  ref.listen(ownerProvider, (previous, next) {
+    isOnboarded.value = next != null;
+  });
+  ref.onDispose(isOnboarded.dispose);
+
+  final router = GoRouter(
+    initialLocation: '/splash',
+    refreshListenable: isOnboarded,
+    // Runs before every navigation. Return a path to go there instead,
+    // or null to allow the navigation.
+    redirect: (context, state) {
+      final path = state.matchedLocation;
+      if (path == '/splash') return null; // splash decides by itself
+
+      final inOnboarding = path.startsWith('/onboarding');
+      if (!isOnboarded.value && !inOnboarding) return '/onboarding';
+      if (isOnboarded.value && inOnboarding) return '/home';
+      return null;
+    },
     routes: [
+      GoRoute(
+        path: '/splash',
+        builder: (context, state) => const SplashScreen(),
+      ),
+
+      // Onboarding: outside the shell, so no tabs and no SOS button.
+      GoRoute(
+        path: '/onboarding',
+        builder: (context, state) => const WelcomeScreen(),
+        routes: [
+          GoRoute(
+            path: 'phone',
+            builder: (context, state) => const PhoneScreen(),
+          ),
+          GoRoute(path: 'otp', builder: (context, state) => const OtpScreen()),
+          GoRoute(
+            path: 'car',
+            builder: (context, state) => const CarSelectScreen(),
+          ),
+          GoRoute(
+            path: 'card',
+            builder: (context, state) => const CardRevealScreen(),
+          ),
+        ],
+      ),
+
       // The shell: the frame with the 5 tabs + SOS around the current screen.
       // Each "branch" is one tab with its own back history.
       StatefulShellRoute.indexedStack(
@@ -74,4 +127,6 @@ GoRouter createRouter() {
       ),
     ],
   );
-}
+  ref.onDispose(router.dispose);
+  return router;
+});
