@@ -1,12 +1,10 @@
-# Onboarding video (optional)
+# Onboarding video
 
-Drop these two files here; the app picks them up automatically
-(see `lib/widgets/cinematic_backdrop.dart`). Without them, onboarding
-shows a drawn night-drive scene instead.
+- `onboarding.mp4`: the story played behind Welcome → Name → Phone →
+  Code, 3 seconds per step (see `lib/widgets/cinematic_backdrop.dart`).
+  Made from Shykat's `onboarding.mp4`: 720×1280, 24 fps, H.264, 10 s,
+  audio removed, the steering-wheel badges (2.0–3.5 s) blurred out.
+- `onboarding_poster.webp`: its first frame. Shown while the video
+  starts, if a phone can't play it, and when "Remove animations" is on.
 
-- `onboarding_loop.mp4`: 6–10 s seamless loop, no sound, 720p or 1080p
-  H.264, dark colour grade, 2–4 MB. Brand-neutral: no logos and no
-  recognisable car (light lines, reflections, a road at night). Must be
-  licensed for use in an app.
-- `onboarding_poster.webp`: the video's first frame. Shown instantly
-  while the video starts, and if a phone can't play it.
+Keep it brand-neutral: no logos or badges, licensed for use in an app.

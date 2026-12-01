@@ -56,17 +56,17 @@ plus a web panel (separate project, Next.js) for our team and car brands.
 
 5 bottom tabs plus an **SOS button visible on every tab** (planned as a bottom-right floating button).
 
-| Tab            | Contents                                                                                          |
-| -------------- | ------------------------------------------------------------------------------------------------- |
-| Home           | Greeting, car in owner's colour, card shortcut, next reminder, next event, milestone banner       |
-| Garage         | Documents, charging log, charging map, trips                                                      |
-| Club           | Events, partner privileges                                                                        |
-| Concierge      | Chat with our team, quick-request buttons, request status                                         |
-| Profile        | Full membership card, car details, emergency contacts, language (Bangla / English), notifications |
+| Tab       | Contents                                                                                          |
+| --------- | ------------------------------------------------------------------------------------------------- |
+| Home      | Greeting, car in owner's colour, card shortcut, next reminder, next event, milestone banner       |
+| Garage    | Documents, charging log, charging map, trips                                                      |
+| Club      | Events, partner privileges                                                                        |
+| Concierge | Chat with our team, quick-request buttons, request status                                         |
+| Profile   | Full membership card, car details, emergency contacts, language (Bangla / English), notifications |
 
 ### Flows (screens in order)
 
-1. **Onboarding (cinematic):** Splash → Welcome (glass "Get started") → name → phone → OTP (any code works) → pick brand, model (swipe), colour → membership card reveal (animated) → Home. Welcome → OTP share one background video that never restarts; each step zooms/darkens/blurs it a bit more. Later, AI detects the car model from a photo (Phase 11).
+1. **Onboarding (cinematic):** Splash → Welcome (glass "Get started") → name → phone → OTP (any code works) → pick brand, model (swipe), colour → membership card reveal (animated) → Home. Welcome → OTP share one background video that never restarts: each step plays the next 3 s of it and holds on the last frame (Welcome 0–3 headlight → wheel, Name 3–6 seats → rear, Phone 6–9 mirror → front, OTP 9–10 lights on). Later, AI detects the car model from a photo (Phase 11).
 2. **Home, card and moments:** Home → full-screen card with QR → milestone screen (1,000 km, 1 year with the car, birthday) with Share.
 3. **Document reminders:** Garage → Documents list (expiry dates, due-soon highlighted) → Add document (type, photo, expiry date) → local notification 30 and 7 days before expiry.
 4. **Charging:** Charging log (monthly BDT and kWh totals, sessions) → Log a session (date, station, kWh, cost BDT) → Charging map (fixed list of Dhaka stations, distance, Directions opens Google Maps). No live availability.
@@ -90,23 +90,23 @@ plus a web panel (separate project, Next.js) for our team and car brands.
 
 ## 3. Tech stack
 
-| Part              | Choice                                                                         |
-| ----------------- | ------------------------------------------------------------------------------ |
-| App               | Flutter (Dart), Android only                                                   |
+| Part              | Choice                                                                                                                                                                  |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| App               | Flutter (Dart), Android only                                                                                                                                            |
 | Material widgets  | `material_ui` (official; since Flutter 3.47 Material lives here). Import `package:material_ui/material_ui.dart`, **not** the deprecated `package:flutter/material.dart` |
-| Navigation        | `go_router` (since Phase 1b)                                                   |
-| State             | Riverpod (from Phase 3)                                                        |
-| Local storage     | `shared_preferences` (simple values), more later if needed                     |
-| Notifications     | `flutter_local_notifications` (reminders); `firebase_messaging` later for push |
-| Haptics           | Built-in `HapticFeedback`                                                      |
-| Location          | `geolocator` (foreground service for screen-off trips, later)                  |
-| Maps              | `flutter_map` with OpenStreetMap (no API key)                                  |
-| QR                | `qr_flutter` (wrapped in `QrBox`)                                              |
-| Share             | `share_plus` (installed, for the milestone screen)                             |
-| Video             | `video_player` (onboarding background loop)                                    |
-| Calendar / phone  | `add_2_calendar`, `url_launcher` (`tel:999`)                                   |
-| Backend (Phase 8) | Firebase or Supabase (not decided)                                             |
-| Native (later)    | Kotlin platform channel for automatic driving detection                        |
+| Navigation        | `go_router` (since Phase 1b)                                                                                                                                            |
+| State             | Riverpod (from Phase 3)                                                                                                                                                 |
+| Local storage     | `shared_preferences` (simple values), more later if needed                                                                                                              |
+| Notifications     | `flutter_local_notifications` (reminders); `firebase_messaging` later for push                                                                                          |
+| Haptics           | Built-in `HapticFeedback`                                                                                                                                               |
+| Location          | `geolocator` (foreground service for screen-off trips, later)                                                                                                           |
+| Maps              | `flutter_map` with OpenStreetMap (no API key)                                                                                                                           |
+| QR                | `qr_flutter` (wrapped in `QrBox`)                                                                                                                                       |
+| Share             | `share_plus` (installed, for the milestone screen)                                                                                                                      |
+| Video             | `video_player` (onboarding story video, 3 s per step)                                                                                                                             |
+| Calendar / phone  | `add_2_calendar`, `url_launcher` (`tel:999`)                                                                                                                            |
+| Backend (Phase 8) | Firebase or Supabase (not decided)                                                                                                                                      |
+| Native (later)    | Kotlin platform channel for automatic driving detection                                                                                                                 |
 
 Package name: `com.codesign.ev_club`.
 
@@ -132,9 +132,9 @@ Package name: `com.codesign.ev_club`.
 - **Membership card** is the hero component (`MemberCard`, copper gradient, bank-card ratio).
 - **Car image:** one neutral side-view image per model, tinted to the owner's colour (or a silhouette). Cinematic photo only on Welcome.
 - **Per-screen directions (Shykat's picks, Dec 2026, from the design board https://claude.ai/artifact/1p4pc8kbtvWUzKmeXGzChW):**
-  Welcome + Home = A *Graphite Glass* · Garage = D *Configurator* (bento tiles, big numbers, car from a second angle on a grid) · Charging log = B *Cinematic* (giant serif ৳ number, hairline list) · Live trip = B (full-screen map, serif clock, white round End button; red stays for SOS) · Club = B (event poster) + D's 14-day date strip · Concierge = B (chat-first: "How can we help?", chips, recent, message box) · Profile = B (tilted card, serif name) with C's metallic card (`MemberCardStyle.metallic`) · SOS help = C (action cards, big red Call 999).
+  Welcome + Home = A _Graphite Glass_ · Garage = D _Configurator_ (bento tiles, big numbers, car from a second angle on a grid) · Charging log = B _Cinematic_ (giant serif ৳ number, hairline list) · Live trip = B (full-screen map, serif clock, white round End button; red stays for SOS) · Club = B (event poster) + D's 14-day date strip · Concierge = B (chat-first: "How can we help?", chips, recent, message box) · Profile = B (tilted card, serif name) with C's metallic card (`MemberCardStyle.metallic`) · SOS help = C (action cards, big red Call 999).
 - **Tab bar:** one row = dark glass capsule (`PillNavBar`) + red SOS circle (`SosButton` as `trailing`). Selected tab = white pill with outline icon + name; others = outline icon only (tooltip with the name). Icons: home_outlined, warehouse_outlined, people_outline, chat_bubble_outline, person_outline. Switching animates: the white pill grows/slides (`AnimatedContainer` width + colour, content in `OverflowBox` + `ClipRect`), and screens cross-fade with a small glide (`FadingBranches`, the shell route's `navigatorContainerBuilder` instead of `.indexedStack`), plus a selection haptic. `AppSpacing.navBar` (88) = space the row takes; `bottomClearance` (112) for scrolling lists.
-- **Cinematic onboarding:** `ShellRoute` → `OnboardingShell` + `CinematicBackdrop(stage)` behind Welcome/name/phone/OTP (stage 0–3: zoom, dim, blur via `TweenAnimationBuilder`). Plays `assets/video/onboarding_loop.mp4` (muted loop, `onboarding_poster.webp` under it) if those files exist (`assetManifestProvider`); otherwise a drawn, brand-neutral night-drive scene (`CustomPainter`), which stands still when the phone's "Remove animations" is on (tests switch it on). Video must be brand-neutral (no logos / recognisable car) and licensed for app use. Steps = transparent screens with one glass card (`OnboardingStep`), page transition fade + rise (`_stepPage`); car and card are separate scenes (`_scenePage`, fade). `GlassButton` = "Apple glass" rounded box, only on Welcome.
+- **Cinematic onboarding:** `ShellRoute` → `OnboardingShell` + `CinematicBackdrop(stage)` behind Welcome/name/phone/OTP. `assets/video/onboarding.mp4` (from Shykat's video: 720×1280, 10 s, audio removed, steering-wheel badges blurred with ffmpeg) plays `CinematicBackdrop.partFor(stage)` = 3 s per step, then holds (`_StoryVideo`: a `Timer` pauses at the part's end; forward continues seamlessly, back replays that part). `onboarding_poster.webp` (first frame) shows while loading, if the phone can't play it, and as a still when "Remove animations" is on (tests switch it on). No video/poster → drawn night-drive scene. Each step also pushes in slightly and darkens. Videos must be brand-neutral (no logos/badges) and licensed for app use. Steps = transparent screens with one glass card (`OnboardingStep`), page transition fade + rise (`_stepPage`); car and card are separate scenes (`_scenePage`, fade). `GlassButton` = "Apple glass" rounded box, only on Welcome.
 - **Car pictures in the owner's colour:** `CarImage` uses `<image>_<colour>.webp` (e.g. `byd_seal_arctic_blue.webp`) if it exists, else recolours the base photo with a colour matrix (approximate). Used in the car picker carousel and on Home (`CarHero(colour:)`). Real brand photos are copyrighted: demo only; brands upload their own via the admin panel (Phase 9).
 - **Second car angle:** `Car.angleImagePath` = `<image>_3q.webp` (three-quarter front). Missing → the Garage shows the side view mirrored. Needed: `assets/cars/byd_seal_3q.webp`.
 - **No hard-coded colours, font sizes or spacing in screens.** Use `Theme.of(context).colorScheme` / `.textTheme`, and `AppSpacing` / `AppRadius`. Raw values live only in `lib/theme/`.
@@ -183,33 +183,33 @@ Mark the current phase. Update this list as we go.
 
 - [x] **Phase 0: Setup.** Flutter, Android Studio, emulator, first "EV Club" screen.
 - [x] **Phase 1a: Skeleton.** 5 tabs with `NavigationBar` + `IndexedStack` + `setState`, red SOS floating button (SnackBar for now).
-  Files: `main.dart` (`EvClubApp`), `app_shell.dart` (`AppShell`), `screens/<tab>/<tab>_screen.dart` (placeholders). Tests in `test/widget_test.dart`.
+      Files: `main.dart` (`EvClubApp`), `app_shell.dart` (`AppShell`), `screens/<tab>/<tab>_screen.dart` (placeholders). Tests in `test/widget_test.dart`.
 - [x] **Phase 1b: Navigation.** Move to `go_router` with `StatefulShellRoute.indexedStack`; detail screens push on top of tabs.
-  Routes in `router.dart` (`createRouter()`): `/home`, `/garage` (+ `/garage/documents`), `/club`, `/concierge`, `/profile`.
-  `AppShell` is now stateless and gets the `StatefulNavigationShell` from go_router. New detail screens = child `GoRoute` under their tab, opened with `context.go('/tab/child')`.
+      Routes in `router.dart` (`createRouter()`): `/home`, `/garage` (+ `/garage/documents`), `/club`, `/concierge`, `/profile`.
+      `AppShell` is now stateless and gets the `StatefulNavigationShell` from go_router. New detail screens = child `GoRoute` under their tab, opened with `context.go('/tab/child')`.
 - [x] **Phase 2: Design system.** Theme (colours, fonts, spacing), reusable widgets, custom fonts.
-  Built: `AppTheme.dark()` (graphite, glass, white pills, accent from car colour), glass widgets, floating `PillNavBar`, `MemberCard`, `CarHero` with real car image.
-  Home redesigned from Shykat's references: car hero + overlapping sheet with car title + plate chip, 4 stats, membership panel (mini card + "Show card"), "Coming up" pill rows (fake data).
-  Tests: `test/theme_test.dart`; `test/widget_test.dart` includes a 360×740 phone-size overflow test.
+      Built: `AppTheme.dark()` (graphite, glass, white pills, accent from car colour), glass widgets, floating `PillNavBar`, `MemberCard`, `CarHero` with real car image.
+      Home redesigned from Shykat's references: car hero + overlapping sheet with car title + plate chip, 4 stats, membership panel (mini card + "Show card"), "Coming up" pill rows (fake data).
+      Tests: `test/theme_test.dart`; `test/widget_test.dart` includes a 360×740 phone-size overflow test.
 - [x] **Phase 3: Splash + onboarding + card.** Animated brand-logo splash screen (startup route, not a tab), forms, Riverpod state, `shared_preferences`, card reveal animation.
-  Routes: `/splash` → `/onboarding` (Welcome) → `phone` (name + +880 number) → `otp` (any 6 digits) → `car` (brand/model/colour chips, live accent) → `card` (flip-in reveal, "Enter the club" saves the owner). `routerProvider` redirects to onboarding until an owner is saved (`refreshListenable`).
-  Splash: `TweenAnimationBuilder`; card reveal: `AnimationController` + `Interval`s. Brand logos are text wordmarks (`BrandWordmark`) until real logo files exist. Profile has "Restart onboarding (demo)".
-  Not yet: full-screen card with QR (needs `qr_flutter`), notification permission (Phase 4).
+      Routes: `/splash` → `/onboarding` (Welcome) → `phone` (name + +880 number) → `otp` (any 6 digits) → `car` (brand/model/colour chips, live accent) → `card` (flip-in reveal, "Enter the club" saves the owner). `routerProvider` redirects to onboarding until an owner is saved (`refreshListenable`).
+      Splash: `TweenAnimationBuilder`; card reveal: `AnimationController` + `Interval`s. Brand logos are text wordmarks (`BrandWordmark`) until real logo files exist. Profile has "Restart onboarding (demo)".
+      Not yet: full-screen card with QR (needs `qr_flutter`), notification permission (Phase 4).
 - [x] **Phase 4: Garage.** Documents (image picker, date picker, local notifications) and charging log.
   - [x] 4.1 Documents: `/garage/documents` list (soonest first, amber = due soon, red = expired, swipe to delete + Undo) and `/garage/documents/add` (type chips, `showDatePicker`, photo via `image_picker` camera/gallery). `documentsProvider` saves to shared_preferences. Home "Coming up" shows the next expiring document.
-    Known gap: photos stay in image_picker's cache folder (Android may clear it); copy to app storage with `path_provider` later.
+        Known gap: photos stay in image_picker's cache folder (Android may clear it); copy to app storage with `path_provider` later.
   - [x] 4.2 Expiry reminders: `NotificationService` (`lib/services/notification_service.dart`) wraps `flutter_local_notifications` + `timezone` (Asia/Dhaka). Adding a document schedules reminders 30 and 7 days before expiry at 9 AM (`reminderTimes()`, past ones skipped, inexact alarms); deleting cancels them. Permission is asked at "Enter the club" (end of onboarding). Profile → Notifications sends a test notification. Initialised in main.dart and injected via `notificationServiceProvider` (tests use `FakeNotificationService` in `test/fakes.dart`).
-    Note: Xiaomi etc. may block background reminders unless the user allows autostart (dontkillmyapp.com).
+        Note: Xiaomi etc. may block background reminders unless the user allows autostart (dontkillmyapp.com).
   - [x] 4.3 Charging log: `/garage/charging` (this month's kWh / ৳ / sessions / avg ৳ per kWh, sessions newest first, swipe to delete) and `/garage/charging/add` (date, station text + quick-pick chips from `DhakaStations`, kWh + ৳ with live ৳/kWh hint). `chargingProvider` + derived `thisMonthChargingProvider`. Garage tab is now a hub (Documents, Charging log, map, trips). Home's kWh and ৳ stats are real (km and trips still fake until Phase 7).
   - [x] 4.4 Charging map: `/garage/map`, `flutter_map` + OpenStreetMap tiles (darkened with `darkModeTileBuilder`, own `_MapCredit` attribution), `DhakaStations` markers, list sorted by distance from `currentLocationProvider` (FutureProvider, `geolocator`, null if no permission/GPS), station bottom sheet with Directions → Google Maps (`url_launcher`).
 - [x] **Home extra: full-screen card.** `/home/card` → `MemberCardScreen` (card + `QrBox` with `EVCLUB:<memberNumber>`), reused for privileges with a `note`.
 - [x] **Phase 5: Club.** Events, QR ticket, calendar, privileges.
-  Club tab lists `ClubData.upcomingEvents()` (dates relative to today) + `ClubData.privileges`. `/club/event/:eventId` (path parameter) → details + RSVP (`rsvpProvider`, a saved `Set<String>`) → `/club/event/:eventId/ticket` (QR + Add to calendar via `add_2_calendar`, imported `as calendar`). `/club/privilege/:privilegeId` → details → `/club/privilege/:privilegeId/card`. Home "Coming up" shows the next event (and whether you're going).
+      Club tab lists `ClubData.upcomingEvents()` (dates relative to today) + `ClubData.privileges`. `/club/event/:eventId` (path parameter) → details + RSVP (`rsvpProvider`, a saved `Set<String>`) → `/club/event/:eventId/ticket` (QR + Add to calendar via `add_2_calendar`, imported `as calendar`). `/club/privilege/:privilegeId` → details → `/club/privilege/:privilegeId/card`. Home "Coming up" shows the next event (and whether you're going).
 - [ ] **Home extra: milestone screen (next)** (1,000 km, 1 year, birthday) with Share (`share_plus`, installed). Trip km now exists; birthday still needs collecting.
 - [x] **Phase 6: Concierge.** Chat UI, keyboard handling, scripted replies.
-  Concierge tab: agent panel (`AgentAvatar`, "Nadia"), 6 quick-request tiles (`RequestType` enum carries its scripted messages), "Your requests" with `StatusChip`. Tapping a tile starts a request and opens `/concierge/request/:requestId` (`RequestChatScreen`), which uses `parentNavigatorKey: rootNavigatorKey` to open **full screen over the tabs**. Chat: `StatusSteps` (Sent → In progress → Done), reversed `ListView` (sticks to the bottom), "Nadia is typing…", `_Composer` (TextField + `ValueListenableBuilder` send button).
-  `conciergeProvider` (key 'concierge_requests') plays the script with `Timer`s: reply after `replyDelay` (3 s, → In progress), Done after `doneDelay` (10 s; not for "Something else"); timers are cancelled in `ref.onDispose`. Tests fast-forward with `tester.pump(delay)`.
-  Known gap: if the app is closed before a scripted reply arrives, that reply never comes (fine for the prototype; real replies come from the backend in Phase 8).
+      Concierge tab: agent panel (`AgentAvatar`, "Nadia"), 6 quick-request tiles (`RequestType` enum carries its scripted messages), "Your requests" with `StatusChip`. Tapping a tile starts a request and opens `/concierge/request/:requestId` (`RequestChatScreen`), which uses `parentNavigatorKey: rootNavigatorKey` to open **full screen over the tabs**. Chat: `StatusSteps` (Sent → In progress → Done), reversed `ListView` (sticks to the bottom), "Nadia is typing…", `_Composer` (TextField + `ValueListenableBuilder` send button).
+      `conciergeProvider` (key 'concierge_requests') plays the script with `Timer`s: reply after `replyDelay` (3 s, → In progress), Done after `doneDelay` (10 s; not for "Something else"); timers are cancelled in `ref.onDispose`. Tests fast-forward with `tester.pump(delay)`.
+      Known gap: if the app is closed before a scripted reply arrives, that reply never comes (fine for the prototype; real replies come from the backend in Phase 8).
 - [x] **Phase 7: Trips + SOS.** Location permission, GPS, map, long-press + haptics, countdown, `tel:` link.
   - Location: `LocationService` (`providers/location_provider.dart`: `ensurePermission`, `current`, `track()` stream) behind `locationServiceProvider`; tests override it with `FakeLocationService` (`moveTo(point)`). `distanceKm` uses `Distance(roundResult: false)`: latlong2 rounds to whole km by default!
   - Trips: `/garage/trips` (total km, Start a trip / "Trip in progress", list, swipe to delete + Undo) → `/garage/trips/live` (`LiveTripScreen`: `RouteMap` following you via `MapController`, ticking clock, distance, avg speed, End trip) → `/garage/trips/:tripId` (`TripSummaryScreen`, route fitted with `CameraFit.coordinates`). `liveTripProvider` (`LiveTrip?`, listens to the GPS stream, keeps recording when you leave the screen) and `tripsProvider` (key 'trips') + `tripTotalsProvider` (record `(km, trips)`). Home's "Driven" and "Trips" stats are real now.
@@ -256,3 +256,5 @@ git push -u origin main     # first push; afterwards just `git push`
 - Prefer `StatelessWidget`; use `StatefulWidget` only for local UI state (until Riverpod in Phase 3).
 - No `print()` in committed code; use `debugPrint` while learning.
 - `flutter analyze` must pass with no warnings before committing.
+
+Although our app will release for android, but the owners will enough premium that's why they afford a Electric viacle, So in our app we also need to add premium feel, premium touch like how apple has done to their products, the UI animations, smoothness, borders, border radius, font size, font family, color scheme (from dynamic to keep single color) which will go best with the app -- we will stick to one color, everything needs, looks, feels premium and smooth, every icon matters, every card matters, every segment matters

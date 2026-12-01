@@ -1,5 +1,4 @@
-import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
+import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -10,46 +9,61 @@ import '../theme/app_accent.dart';
 import '../theme/app_colors.dart';
 
 /// The onboarding's moving background. It stays on screen through
-/// Welcome → Name → Phone → Code, so it never restarts.
+/// Welcome → Name → Phone → Code, so the video never restarts.
 ///
-/// - Plays `assets/video/onboarding_loop.mp4` (muted, looping) if the file
-///   exists, with `onboarding_poster.webp` underneath while it loads.
-/// - Without the video: a drawn night-drive scene (road, passing lights).
+/// The video tells one story in parts: each step plays the next
+/// [segment] (3 s) and then holds on its last frame. Welcome 0–3 s
+/// (headlight → wheel), Name 3–6 s (seats → rear), Phone 6–9 s (mirror →
+/// front), Code 9–10 s (lights fully on). Going back replays that step's part.
 ///
-/// [stage] (0–3) is the "camera": each step zooms in a little more and
-/// gets darker and softer, so the form stands out.
+/// - Video: `assets/video/onboarding.mp4`, with `onboarding_poster.webp`
+///   (its first frame) underneath while it loads.
+/// - No video, or the phone's "Remove animations" is on: the poster
+///   (or, without one, a drawn night-drive scene) as a still.
 class CinematicBackdrop extends StatelessWidget {
   const CinematicBackdrop({super.key, required this.stage});
 
+  /// 0 = Welcome, 1 = Name, 2 = Phone, 3 = Code.
   final int stage;
 
-  static const videoPath = 'assets/video/onboarding_loop.mp4';
+  static const videoPath = 'assets/video/onboarding.mp4';
   static const posterPath = 'assets/video/onboarding_poster.webp';
+
+  /// How much video each step plays.
+  static const segment = Duration(seconds: 3);
+
+  /// The part of a [length]-long video that [stage] plays, as a record:
+  /// stage 1 of a 10 s video → (start: 3 s, end: 6 s); the last part
+  /// stops at the video's end (stage 3 → 9 s to 10 s).
+  static ({Duration start, Duration end}) partFor(int stage, Duration length) {
+    final start = segment * stage;
+    final end = segment * (stage + 1);
+    return (
+      start: start < length ? start : length,
+      end: end < length ? end : length,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     // TweenAnimationBuilder: when `stage` changes, `t` glides from the old
-    // value to the new one (e.g. 1.0 → 2.0) and we rebuild every frame.
+    // value to the new one; a slight push-in and a little darker each
+    // step, so the form stays readable.
     return TweenAnimationBuilder<double>(
       tween: Tween(end: stage.toDouble()),
       duration: const Duration(milliseconds: 1200),
       curve: Curves.easeInOutCubic,
-      // `child` is built once and passed in (the video must not restart).
-      child: const _Scene(),
+      // `child` is built here and passed through: same widget type and
+      // place every time, so the video's State (and playback) survives.
+      child: _Scene(stage: stage),
       builder: (context, t, scene) {
-        final zoom = 1 + 0.07 * t; // 1.00 → 1.21
-        final blur = math.max(0.0, t - 1) * 3; // sharp, then up to 6
-        final dim = 0.2 + 0.12 * t; // darker each step
         return Stack(
           fit: StackFit.expand,
           children: [
-            // Always the same wrappers (blur 0 still uses ImageFiltered),
-            // so the scene below keeps its state.
-            ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
-              child: Transform.scale(scale: zoom, child: scene),
+            Transform.scale(scale: 1 + 0.015 * t, child: scene),
+            ColoredBox(
+              color: AppColors.background.withValues(alpha: 0.1 + 0.06 * t),
             ),
-            ColoredBox(color: AppColors.background.withValues(alpha: dim)),
             // Darker at the bottom, where the text and cards are.
             DecoratedBox(
               decoration: BoxDecoration(
@@ -58,9 +72,9 @@ class CinematicBackdrop extends StatelessWidget {
                   end: Alignment.bottomCenter,
                   colors: [
                     AppColors.background.withValues(alpha: 0),
-                    AppColors.background.withValues(alpha: 0.85),
+                    AppColors.background.withValues(alpha: 0.9),
                   ],
-                  stops: const [0.45, 1],
+                  stops: const [0.4, 1],
                 ),
               ),
             ),
@@ -71,14 +85,20 @@ class CinematicBackdrop extends StatelessWidget {
   }
 }
 
-/// Picks video or drawn scene, depending on which files exist.
+/// Picks video, poster or drawn scene, depending on which files exist
+/// and on the phone's "Remove animations" setting.
 class _Scene extends ConsumerWidget {
-  const _Scene();
+  const _Scene({required this.stage});
+
+  final int stage;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final assets = ref.watch(assetManifestProvider).value ?? const {};
     final hasPoster = assets.contains(CinematicBackdrop.posterPath);
+    final hasVideo = assets.contains(CinematicBackdrop.videoPath);
+    // People who turned animations off get a still picture.
+    final still = MediaQuery.disableAnimationsOf(context);
 
     return Stack(
       fit: StackFit.expand,
@@ -87,31 +107,38 @@ class _Scene extends ConsumerWidget {
           Image.asset(CinematicBackdrop.posterPath, fit: BoxFit.cover)
         else
           const _NightDrive(),
-        if (assets.contains(CinematicBackdrop.videoPath))
-          const _LoopingVideo(path: CinematicBackdrop.videoPath),
+        if (hasVideo && !still)
+          _StoryVideo(path: CinematicBackdrop.videoPath, stage: stage),
       ],
     );
   }
 }
 
-/// A muted, looping video that fills the screen (like CSS
-/// `object-fit: cover`). Pauses while the app is in the background.
-class _LoopingVideo extends StatefulWidget {
-  const _LoopingVideo({required this.path});
+/// Plays the video one [CinematicBackdrop.segment] per stage, then holds
+/// (like a scroll-driven story). Muted; pauses in the background.
+class _StoryVideo extends StatefulWidget {
+  const _StoryVideo({required this.path, required this.stage});
 
   final String path;
+  final int stage;
 
   @override
-  State<_LoopingVideo> createState() => _LoopingVideoState();
+  State<_StoryVideo> createState() => _StoryVideoState();
 }
 
 // WidgetsBindingObserver: get told when the app goes to the background.
-class _LoopingVideoState extends State<_LoopingVideo>
-    with WidgetsBindingObserver {
+class _StoryVideoState extends State<_StoryVideo> with WidgetsBindingObserver {
   late final VideoPlayerController _controller = VideoPlayerController.asset(
     widget.path,
   );
   bool _ready = false;
+
+  /// Pauses the video at the end of the current part. A Timer is more
+  /// exact than watching `position` (which updates only ~twice a second).
+  Timer? _stopAt;
+
+  /// true while a part is playing (to resume it after the app returns).
+  bool _playing = false;
 
   @override
   void initState() {
@@ -123,27 +150,63 @@ class _LoopingVideoState extends State<_LoopingVideo>
   Future<void> _start() async {
     try {
       await _controller.initialize();
-      await _controller.setLooping(true);
       await _controller.setVolume(0);
-      await _controller.play();
-      if (mounted) setState(() => _ready = true);
+      if (!mounted) return;
+      setState(() => _ready = true);
+      await _playPart(widget.stage, fromStart: true);
     } catch (_) {
-      // Some cheap phones can't decode it: the poster / drawn scene stays.
+      // Some cheap phones can't decode it: the poster stays.
     }
+  }
+
+  @override
+  void didUpdateWidget(_StoryVideo oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!_ready || oldWidget.stage == widget.stage) return;
+    // Forward: keep playing from where we are (seamless).
+    // Back: replay that step's part from its start.
+    _playPart(widget.stage, fromStart: widget.stage < oldWidget.stage);
+  }
+
+  /// Plays until the end of [stage]'s part, then holds on that frame.
+  Future<void> _playPart(int stage, {required bool fromStart}) async {
+    final (:start, :end) = CinematicBackdrop.partFor(
+      stage,
+      _controller.value.duration,
+    );
+
+    _stopAt?.cancel();
+    if (fromStart) await _controller.seekTo(start);
+    final position = fromStart ? start : _controller.value.position;
+    final remaining = end - position;
+    if (remaining <= Duration.zero) {
+      _playing = false;
+      await _controller.pause();
+      return;
+    }
+    _playing = true;
+    await _controller.play();
+    _stopAt = Timer(remaining, () {
+      _playing = false;
+      _controller.pause(); // hold on the last frame of this part
+    });
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (!_ready) return;
     if (state == AppLifecycleState.resumed) {
-      _controller.play();
+      // Finish the part that was playing when the app went away.
+      if (_playing) _playPart(widget.stage, fromStart: false);
     } else {
-      _controller.pause(); // save battery while not visible
+      _stopAt?.cancel();
+      _controller.pause();
     }
   }
 
   @override
   void dispose() {
+    _stopAt?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     super.dispose();
@@ -155,7 +218,7 @@ class _LoopingVideoState extends State<_LoopingVideo>
     // Fade the video in over the poster once its first frame is ready.
     return AnimatedOpacity(
       opacity: _ready ? 1 : 0,
-      duration: const Duration(milliseconds: 600),
+      duration: const Duration(milliseconds: 400),
       child: _ready
           ? FittedBox(
               fit: BoxFit.cover,
