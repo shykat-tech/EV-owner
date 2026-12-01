@@ -8,6 +8,7 @@ import '../../data/charging_stations.dart';
 import '../../providers/location_provider.dart';
 import '../../theme/app_spacing.dart';
 import '../../utils/number_format.dart';
+import '../../widgets/dark_map.dart';
 import '../../widgets/glass_panel.dart';
 
 /// Garage → Charging map: Dhaka stations on an OpenStreetMap map, plus a
@@ -118,13 +119,7 @@ class _StationMap extends StatelessWidget {
       options: MapOptions(initialCenter: center, initialZoom: 11.5),
       // Layers, drawn bottom to top (like a Stack).
       children: [
-        TileLayer(
-          urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-          // OpenStreetMap asks every app to identify itself.
-          userAgentPackageName: 'com.codesign.ev_club',
-          // Inverts the light map tiles to match our dark theme.
-          tileBuilder: darkModeTileBuilder,
-        ),
+        const DarkTileLayer(),
         MarkerLayer(
           markers: [
             for (final station in DhakaStations.all)
@@ -164,8 +159,7 @@ class _StationMap extends StatelessWidget {
               ),
           ],
         ),
-        // OpenStreetMap's licence requires showing this credit.
-        const _MapCredit(),
+        const MapCredit(),
       ],
     );
   }
@@ -271,37 +265,6 @@ class _StationSheet extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// Small "© OpenStreetMap contributors" label in the map's corner.
-/// FittedBox: shrinks on narrow screens instead of overflowing.
-class _MapCredit extends StatelessWidget {
-  const _MapCredit();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return Align(
-      alignment: Alignment.bottomRight,
-      child: Container(
-        margin: const EdgeInsets.all(AppSpacing.xs),
-        padding: const EdgeInsets.symmetric(
-          horizontal: AppSpacing.sm,
-          vertical: AppSpacing.xs,
-        ),
-        decoration: BoxDecoration(
-          color: colors.surface.withValues(alpha: 0.7),
-          borderRadius: BorderRadius.circular(AppRadius.sm),
-        ),
-        child: FittedBox(
-          child: Text(
-            '© OpenStreetMap contributors',
-            style: Theme.of(context).textTheme.labelSmall,
-          ),
         ),
       ),
     );

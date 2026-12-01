@@ -1,7 +1,9 @@
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'screens/sos/sos_screen.dart';
 import 'widgets/pill_nav_bar.dart';
+import 'widgets/sos_button.dart';
 
 /// The main frame of the app: 5 bottom tabs plus the SOS button.
 ///
@@ -49,29 +51,16 @@ class AppShell extends StatelessWidget {
     );
   }
 
-  void _onSosPressed(BuildContext context) {
-    // Phase 1: just a message. Phase 7 adds press-and-hold + countdown.
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('SOS pressed (coming in Phase 7)')),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
     return Scaffold(
       // Let screens draw *behind* the floating tab bar,
       // so the glass blur has something to blur.
       extendBody: true,
       body: navigationShell,
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => _onSosPressed(context),
-        // SOS uses the theme's "error" colours (red), never the accent.
-        backgroundColor: colors.error,
-        foregroundColor: colors.onError,
-        tooltip: 'SOS',
-        child: const Text('SOS'),
+      // Hold 3 s → the SOS countdown opens over everything.
+      floatingActionButton: SosButton(
+        onTriggered: () => context.push(SosScreen.path),
       ),
       bottomNavigationBar: PillNavBar(
         items: _tabs,

@@ -4,12 +4,15 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../providers/charging_provider.dart';
 import '../../providers/documents_provider.dart';
+import '../../providers/trips_provider.dart';
 import '../../theme/app_spacing.dart';
 import '../../utils/number_format.dart';
 import '../../widgets/glass_panel.dart';
 import '../../data/charging_stations.dart';
 import 'charging_log_screen.dart';
 import 'charging_map_screen.dart';
+import 'live_trip_screen.dart';
+import 'trips_screen.dart';
 
 /// Garage tab: a hub with one row per area, each showing a live summary.
 class GarageScreen extends ConsumerWidget {
@@ -19,6 +22,8 @@ class GarageScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final documents = ref.watch(documentsProvider);
     final thisMonth = ref.watch(thisMonthChargingProvider);
+    final tripTotals = ref.watch(tripTotalsProvider);
+    final live = ref.watch(liveTripProvider);
     final today = DateTime.now();
 
     final documentsSubtitle = documents.isEmpty
@@ -61,10 +66,17 @@ class GarageScreen extends ConsumerWidget {
             onTap: () => context.go(ChargingMapScreen.path),
           ),
           const SizedBox(height: AppSpacing.sm),
-          const _HubRow(
+          _HubRow(
             icon: Icons.route_outlined,
             title: 'Trips',
-            subtitle: 'Record your drives (Phase 7)',
+            subtitle: live != null
+                ? 'Trip in progress · ${formatKm(live.distanceKm)}'
+                : tripTotals.trips == 0
+                ? 'Record your drives with GPS'
+                : '${formatKm(tripTotals.km)} in ${tripTotals.trips} trips',
+            onTap: () => context.go(
+              live != null ? LiveTripScreen.path : TripsScreen.path,
+            ),
           ),
         ],
       ),

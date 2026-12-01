@@ -7,6 +7,7 @@ import '../../models/owner.dart';
 import '../../models/vehicle_document.dart';
 import '../../providers/charging_provider.dart';
 import '../../providers/documents_provider.dart';
+import '../../providers/trips_provider.dart';
 import '../../providers/owner_provider.dart';
 import '../../providers/rsvp_provider.dart';
 import '../../data/club_data.dart';
@@ -233,16 +234,17 @@ class _StatsPanel extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     // Real: this month's charging totals, from the charging log.
     final thisMonth = ref.watch(thisMonthChargingProvider);
+    // Real: all recorded trips.
+    final trips = ref.watch(tripTotalsProvider);
 
     return GlassPanel(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
       onTap: () => context.go('/garage/charging'),
       child: Row(
         children: [
-          // Fake until trips are recorded (Phase 7).
-          const _Stat(
+          _Stat(
             icon: Icons.route_outlined,
-            value: '12,480 km',
+            value: formatKm(trips.km),
             label: 'Driven',
           ),
           _Stat(
@@ -255,7 +257,11 @@ class _StatsPanel extends ConsumerWidget {
             value: formatTaka(thisMonth.costBdt),
             label: 'Charging',
           ),
-          const _Stat(icon: Icons.map_outlined, value: '9', label: 'Trips'),
+          _Stat(
+            icon: Icons.map_outlined,
+            value: '${trips.trips}',
+            label: 'Trips',
+          ),
         ],
       ),
     );

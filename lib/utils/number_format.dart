@@ -17,3 +17,6 @@ String formatTaka(num value) => '৳${formatNumber(value)}';
 
 /// 186.456 → "186.5 kWh"
 String formatKwh(num value) => '${formatNumber(value, decimals: 1)} kWh';
+
+/// Distance: one decimal below 100 km ("12.4 km"), whole km above ("1,240 km").
+String formatKm(num km) => '${formatNumber(km, decimals: km < 100 ? 1 : 0)} km';

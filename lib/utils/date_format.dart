@@ -38,3 +38,20 @@ String formatTime(DateTime date) {
 
 /// Dec (short month name)
 String formatMonthShort(DateTime date) => _months[date.month - 1];
+
+/// A running clock: 754 s → "12:34", 4354 s → "1:12:34".
+String formatClock(Duration duration) {
+  String twoDigits(int n) => n.toString().padLeft(2, '0');
+  final hours = duration.inHours;
+  final minutes = twoDigits(duration.inMinutes % 60);
+  final seconds = twoDigits(duration.inSeconds % 60);
+  return hours > 0 ? '$hours:$minutes:$seconds' : '$minutes:$seconds';
+}
+
+/// A length of time in words: "45 min", "1 h 05 min", "< 1 min".
+String formatDuration(Duration duration) {
+  if (duration.inMinutes < 1) return '< 1 min';
+  final minutes = duration.inMinutes % 60;
+  if (duration.inHours == 0) return '$minutes min';
+  return '${duration.inHours} h ${minutes.toString().padLeft(2, '0')} min';
+}

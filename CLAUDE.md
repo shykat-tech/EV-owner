@@ -145,15 +145,15 @@ lib/
   app_shell.dart         # tabs + SOS (Phase 1)
   router.dart            # go_router config (Phase 1b)
   theme/                 # app_colors.dart, app_spacing.dart (AppSpacing, AppRadius), app_accent.dart (AppAccent), app_theme.dart (AppTheme.dark(accentSource:))
-  widgets/               # reusable: GlassPanel (optional borderColor), GlassIconButton, PillNavBar, CarHero, MemberCard, EvClubLogo, SectionLabel (buttons are styled via the theme, no AppButton)
+  widgets/               # reusable: GlassPanel (optional borderColor), GlassIconButton, PillNavBar, CarHero, MemberCard, EvClubLogo, SectionLabel, QrBox, DarkTileLayer + MapCredit (dark_map.dart), RouteMap, SosButton (buttons are styled via the theme, no AppButton)
   screens/
     home/ garage/ club/ concierge/ profile/ onboarding/ sos/
   models/                # owner.dart, car.dart (toJson/fromJson); later VehicleDocument, ChargingSession, Trip, Event…
-  data/                  # car_catalog.dart (brands → models → colours, fake until Phase 8/9); repositories later
+  data/                  # emergency_numbers.dart, club_data.dart, charging_stations.dart, car_catalog.dart (brands → models → colours, fake until Phase 8/9); repositories later
   providers/             # storage_provider (SharedPreferences, overridden in main), owner_provider, onboarding_provider, documents_provider
   services/              # notification_service.dart (+ notificationServiceProvider, overridden in main)
-  (providers also: charging_provider, rsvp_provider, location_provider, concierge_provider)
-  utils/                 # date_format.dart (formatDate, dateOnly), number_format.dart (formatNumber, formatTaka, formatKwh)
+  (providers also: charging_provider, rsvp_provider, location_provider (+ LocationService), concierge_provider, trips_provider (trips + liveTrip))
+  utils/                 # date_format.dart (formatDate, dateOnly, formatClock, formatDuration…), number_format.dart (formatNumber, formatTaka, formatKwh, formatKm)
 ```
 
 ### Data models (fake data until Phase 8)
@@ -163,7 +163,7 @@ lib/
 - `Car` (built): brand, model, bodyType, colourName, colour, imagePath. Number plate is not collected yet.
 - `VehicleDocument` (built): id, type (enum `DocumentType` with label + icon), expiryDate, photoPath. `status(today)` → valid / dueSoon (≤ 30 days) / expired; `describe(today)` → "Due in 12 days".
 - `ChargingSession` (built): id, date, stationName, kWh, costBdt. `ChargingSummary.of(sessions)` → totals. `ChargingStation` (in `data/charging_stations.dart`): name, area, lat/lng, powerKw.
-- `Trip`: startedAt, endedAt, distanceKm, route (list of lat/lng)
+- `Trip` (built, `models/trip.dart`): id, startedAt, endedAt, distanceKm, route (`List<LatLng>`, saved as [lat, lng] pairs); `duration`, `averageSpeedKmh`. `LiveTrip`: the trip being recorded (startedAt, route, distanceKm).
 - `ClubEvent` (built, `models/club_event.dart`): id, title, startsAt, duration, place, description, goingCount, icon (photo later). RSVP state lives in `rsvpProvider`, not the event.
 - `Privilege` (built, same file): id, partnerName, category, offer, details, icon.
 - `ConciergeRequest` (built, `models/concierge_request.dart`): id, type (`RequestType` enum with label, icon and scripted messages), status (`RequestStatus`: sent, inProgress, done), createdAt, messages (`ChatMessage`: text, fromMember, sentAt).
@@ -198,12 +198,16 @@ Mark the current phase. Update this list as we go.
 - [x] **Home extra: full-screen card.** `/home/card` → `MemberCardScreen` (card + `QrBox` with `EVCLUB:<memberNumber>`), reused for privileges with a `note`.
 - [x] **Phase 5: Club.** Events, QR ticket, calendar, privileges.
   Club tab lists `ClubData.upcomingEvents()` (dates relative to today) + `ClubData.privileges`. `/club/event/:eventId` (path parameter) → details + RSVP (`rsvpProvider`, a saved `Set<String>`) → `/club/event/:eventId/ticket` (QR + Add to calendar via `add_2_calendar`, imported `as calendar`). `/club/privilege/:privilegeId` → details → `/club/privilege/:privilegeId/card`. Home "Coming up" shows the next event (and whether you're going).
-- [ ] **Home extra: milestone screen** (1,000 km, 1 year, birthday) with Share (`share_plus`, installed). Needs trip km (Phase 7) and birthday.
+- [ ] **Home extra: milestone screen (next)** (1,000 km, 1 year, birthday) with Share (`share_plus`, installed). Trip km now exists; birthday still needs collecting.
 - [x] **Phase 6: Concierge.** Chat UI, keyboard handling, scripted replies.
   Concierge tab: agent panel (`AgentAvatar`, "Nadia"), 6 quick-request tiles (`RequestType` enum carries its scripted messages), "Your requests" with `StatusChip`. Tapping a tile starts a request and opens `/concierge/request/:requestId` (`RequestChatScreen`), which uses `parentNavigatorKey: rootNavigatorKey` to open **full screen over the tabs**. Chat: `StatusSteps` (Sent → In progress → Done), reversed `ListView` (sticks to the bottom), "Nadia is typing…", `_Composer` (TextField + `ValueListenableBuilder` send button).
   `conciergeProvider` (key 'concierge_requests') plays the script with `Timer`s: reply after `replyDelay` (3 s, → In progress), Done after `doneDelay` (10 s; not for "Something else"); timers are cancelled in `ref.onDispose`. Tests fast-forward with `tester.pump(delay)`.
   Known gap: if the app is closed before a scripted reply arrives, that reply never comes (fine for the prototype; real replies come from the backend in Phase 8).
-- [ ] **Phase 7: Trips + SOS (current).** Location permission, GPS, map, long-press + haptics, countdown, `tel:` link.
+- [x] **Phase 7: Trips + SOS.** Location permission, GPS, map, long-press + haptics, countdown, `tel:` link.
+  - Location: `LocationService` (`providers/location_provider.dart`: `ensurePermission`, `current`, `track()` stream) behind `locationServiceProvider`; tests override it with `FakeLocationService` (`moveTo(point)`). `distanceKm` uses `Distance(roundResult: false)`: latlong2 rounds to whole km by default!
+  - Trips: `/garage/trips` (total km, Start a trip / "Trip in progress", list, swipe to delete + Undo) → `/garage/trips/live` (`LiveTripScreen`: `RouteMap` following you via `MapController`, ticking clock, distance, avg speed, End trip) → `/garage/trips/:tripId` (`TripSummaryScreen`, route fitted with `CameraFit.coordinates`). `liveTripProvider` (`LiveTrip?`, listens to the GPS stream, keeps recording when you leave the screen) and `tripsProvider` (key 'trips') + `tripTotalsProvider` (record `(km, trips)`). Home's "Driven" and "Trips" stats are real now.
+  - SOS: `SosButton` (hold 3 s, filling ring, haptics; a short tap shows a hint) → `context.push('/sos')` → `SosScreen` (5 s countdown with Cancel, then Help: location, Call 999 via `tel:`, Request flatbed tow = concierge tow request, Call concierge, "I am safe").
+  - Known gaps: no foreground service yet, so Android may pause GPS when the screen is off during a trip. `EmergencyNumbers.concierge` is a placeholder number. "Location shared" is only shown, not sent (needs the Phase 8 backend). No emergency contacts yet.
 - [ ] **Phase 8: Backend.** Firebase or Supabase: auth, database, realtime chat/SOS, push.
 - [ ] **Phase 9: Web panel** (separate Next.js project). Includes brand management: enable/disable brands, upload logos; the app reads the enabled brands from the backend.
 - [ ] **Phase 10: Release APK.** Signing, release build.

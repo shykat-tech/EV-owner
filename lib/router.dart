@@ -17,6 +17,9 @@ import 'screens/garage/charging_log_screen.dart';
 import 'screens/garage/charging_map_screen.dart';
 import 'screens/garage/documents_screen.dart';
 import 'screens/garage/garage_screen.dart';
+import 'screens/garage/live_trip_screen.dart';
+import 'screens/garage/trip_summary_screen.dart';
+import 'screens/garage/trips_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/home/member_card_screen.dart';
 import 'screens/onboarding/car_select_screen.dart';
@@ -25,6 +28,7 @@ import 'screens/onboarding/otp_screen.dart';
 import 'screens/onboarding/phone_screen.dart';
 import 'screens/onboarding/welcome_screen.dart';
 import 'screens/profile/profile_screen.dart';
+import 'screens/sos/sos_screen.dart';
 import 'screens/splash/splash_screen.dart';
 
 /// The app's router: every screen and its path, plus the rule that
@@ -84,6 +88,13 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
 
+      // SOS countdown + Help: full screen, over everything (no tabs).
+      // Opened with context.push, so closing it returns where you were.
+      GoRoute(
+        path: SosScreen.path,
+        builder: (context, state) => const SosScreen(),
+      ),
+
       // The shell: the frame with the 5 tabs + SOS around the current screen.
       // Each "branch" is one tab with its own back history.
       StatefulShellRoute.indexedStack(
@@ -125,6 +136,24 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'map', // full path: /garage/map
                     builder: (context, state) => const ChargingMapScreen(),
+                  ),
+                  GoRoute(
+                    path: 'trips', // full path: /garage/trips
+                    builder: (context, state) => const TripsScreen(),
+                    routes: [
+                      // 'live' must come before ':tripId', or "live"
+                      // would be read as a trip id.
+                      GoRoute(
+                        path: 'live',
+                        builder: (context, state) => const LiveTripScreen(),
+                      ),
+                      GoRoute(
+                        path: ':tripId',
+                        builder: (context, state) => TripSummaryScreen(
+                          tripId: state.pathParameters['tripId']!,
+                        ),
+                      ),
+                    ],
                   ),
                   GoRoute(
                     path: 'charging', // full path: /garage/charging

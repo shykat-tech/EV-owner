@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -12,14 +13,18 @@ import 'package:ev_club/models/car.dart';
 import 'package:ev_club/models/concierge_request.dart';
 import 'package:ev_club/models/owner.dart';
 import 'package:ev_club/providers/concierge_provider.dart';
+import 'package:ev_club/providers/location_provider.dart';
 import 'package:ev_club/providers/storage_provider.dart';
+import 'package:ev_club/screens/sos/sos_screen.dart';
 import 'package:ev_club/services/notification_service.dart';
 import 'package:ev_club/widgets/pill_nav_bar.dart';
+import 'package:ev_club/widgets/sos_button.dart';
 
 import 'fakes.dart';
 
-/// The fake notification service of the current test (set by startApp).
+/// The fakes of the current test (set by startApp).
 late FakeNotificationService notifications;
+late FakeLocationService location;
 
 /// An owner who already finished onboarding.
 final testOwner = Owner(
@@ -50,18 +55,33 @@ Future<SharedPreferences> startApp(WidgetTester tester, {Owner? owner}) async {
   });
   final prefs = await SharedPreferences.getInstance();
   notifications = FakeNotificationService();
+  location = FakeLocationService();
 
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(prefs),
         notificationServiceProvider.overrideWithValue(notifications),
+        locationServiceProvider.overrideWithValue(location),
       ],
       child: const EvClubApp(),
     ),
   );
   await tester.pumpAndSettle(); // let the splash animation finish
   return prefs;
+}
+
+/// Presses and holds the SOS button until it fires.
+Future<void> holdSos(WidgetTester tester) async {
+  final gesture = await tester.startGesture(
+    tester.getCenter(find.byType(SosButton)),
+  );
+  // The first frame starts the animation's clock; then jump 3 s ahead.
+  await tester.pump();
+  await tester.pump(SosButton.holdDuration);
+  await tester.pump(const Duration(milliseconds: 100));
+  await gesture.up();
+  await tester.pumpAndSettle();
 }
 
 /// Taps a widget, scrolling to it first if it's off screen.
@@ -252,7 +272,17 @@ void main() {
       await tapOn(tester, find.text('Garage').last);
       await tapOn(tester, find.text('Charging map'));
 
-      // No GPS in tests, so no distances: a hint instead.
+      // The fake GPS puts us in Gulshan: distances are shown.
+      expect(find.text('Turn on location to see distances.'), findsNothing);
+      expect(find.textContaining(' km'), findsWidgets);
+    });
+
+    testWidgets('Charging map without location shows a hint', (tester) async {
+      await startApp(tester, owner: testOwner);
+      location.permissionGranted = false;
+      await tapOn(tester, find.text('Garage').last);
+      await tapOn(tester, find.text('Charging map'));
+
       expect(find.text('Turn on location to see distances.'), findsOneWidget);
       expect(find.text('Gulshan Avenue Fast Charge'), findsOneWidget);
     });
@@ -326,13 +356,111 @@ void main() {
       expect(find.text('Done'), findsOneWidget);
     });
 
-    testWidgets('SOS button shows a message', (tester) async {
+    testWidgets('Trips: start, drive ~1.1 km, end, see the summary', (
+      tester,
+    ) async {
+      await startApp(tester, owner: testOwner);
+      await tapOn(tester, find.text('Garage').last);
+      await tapOn(tester, find.text('Trips'));
+      await tapOn(tester, find.text('Start a trip'));
+
+      expect(find.text('Live trip'), findsOneWidget);
+      expect(find.text('Waiting for GPS…'), findsOneWidget);
+
+      // Two GPS points 0.01° of latitude apart ≈ 1.1 km.
+      location.moveTo(const LatLng(23.7800, 90.4000));
+      await tester.pump();
+      location.moveTo(const LatLng(23.7900, 90.4000));
+      await tester.pump();
+      expect(find.text('1.1 km'), findsOneWidget);
+
+      await tapOn(tester, find.text('End trip'));
+
+      expect(find.text('Trip summary'), findsOneWidget);
+      expect(find.text('1.1 km'), findsOneWidget);
+
+      // Home's "Driven" and "Trips" stats are real now.
+      await tapOn(tester, find.text('Home').last);
+      expect(find.text('1.1 km'), findsOneWidget);
+    });
+
+    testWidgets('Trips: no location permission → a message, no trip', (
+      tester,
+    ) async {
+      await startApp(tester, owner: testOwner);
+      location.permissionGranted = false;
+      await tapOn(tester, find.text('Garage').last);
+      await tapOn(tester, find.text('Trips'));
+      await tapOn(tester, find.text('Start a trip'));
+
+      expect(find.text('Live trip'), findsNothing);
+      expect(
+        find.text('Turn on location and allow EV Club to record trips.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('SOS: a short tap only shows a hint', (tester) async {
       await startApp(tester, owner: testOwner);
 
-      await tester.tap(find.text('SOS'));
-      await tester.pump();
+      await tester.tap(find.byType(SosButton));
+      await tester.pumpAndSettle();
 
-      expect(find.text('SOS pressed (coming in Phase 7)'), findsOneWidget);
+      expect(
+        find.text('Hold the SOS button for 3 seconds to call for help'),
+        findsOneWidget,
+      );
+      expect(find.text('Sending SOS in'), findsNothing);
+    });
+
+    testWidgets('SOS: hold 3 s → countdown → Cancel', (tester) async {
+      await startApp(tester, owner: testOwner);
+
+      await holdSos(tester);
+      expect(find.text('Sending SOS in'), findsOneWidget);
+      expect(find.byType(PillNavBar), findsNothing);
+
+      await tapOn(tester, find.text('Cancel'));
+      expect(find.text('Sending SOS in'), findsNothing);
+      expect(find.byType(PillNavBar), findsOneWidget);
+    });
+
+    testWidgets('SOS: countdown ends → Help screen → I am safe', (
+      tester,
+    ) async {
+      await startApp(tester, owner: testOwner);
+      await holdSos(tester);
+
+      // Let the 5-second countdown run out, one second at a time.
+      for (var i = 0; i < SosScreen.countdownSeconds; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await tester.pumpAndSettle();
+
+      expect(find.text('Help is on the way'), findsOneWidget);
+      expect(find.text('Call 999'), findsOneWidget);
+      expect(find.text('23.79250, 90.40780'), findsOneWidget); // fake GPS
+
+      await tapOn(tester, find.text('I am safe'));
+      expect(find.text("Glad you're safe. SOS closed."), findsOneWidget);
+      expect(find.byType(PillNavBar), findsOneWidget);
+    });
+
+    testWidgets('SOS: Request flatbed tow opens a concierge chat', (
+      tester,
+    ) async {
+      await startApp(tester, owner: testOwner);
+      await holdSos(tester);
+      for (var i = 0; i < SosScreen.countdownSeconds; i++) {
+        await tester.pump(const Duration(seconds: 1));
+      }
+      await tester.pumpAndSettle();
+
+      await tapOn(tester, find.text('Request flatbed tow'));
+      expect(find.text(RequestType.tow.firstMessage), findsOneWidget);
+
+      // Let the scripted replies finish (no timers left at the end).
+      await tester.pump(ConciergeNotifier.doneDelay);
     });
 
     testWidgets('Restart onboarding from Profile', (tester) async {
