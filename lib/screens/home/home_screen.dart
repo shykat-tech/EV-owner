@@ -1,4 +1,5 @@
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter, TileMode;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -28,8 +29,8 @@ import '../../widgets/motion.dart';
 import '../garage/documents_screen.dart';
 
 /// Home tab (Shykat's gauge reference, option A): avatar and bell, a
-/// two-tone welcome, a sideways row of gauge cards (each with a faded
-/// crop of the car), the car running off the right edge, then upcoming
+/// two-tone welcome, a sideways row of frosted gauge cards floating over
+/// the top of the car, which runs off the right edge, then upcoming
 /// club events, the concierge, and the membership card.
 ///
 /// Monochrome, no card borders. Only our own data: no access to the
@@ -57,8 +58,8 @@ class HomeScreen extends ConsumerWidget {
           children: staggered([
             _Header(owner: owner),
             _Welcome(owner: owner),
-            _GaugeRow(owner: owner),
-            _CarStage(owner: owner),
+            // The gauge cards float over the top of the car (glass).
+            _GaugesOverCar(owner: owner),
             // "If any event comes, show it on the homepage."
             if (events.isNotEmpty) ...[
               _SectionHeader(
@@ -173,7 +174,6 @@ class _GaugeRow extends ConsumerWidget {
     final thisMonth = ref.watch(thisMonthChargingProvider);
     final trips = ref.watch(tripTotalsProvider);
     final today = DateTime.now();
-    final carImage = owner.car.imagePath;
 
     // 1. Next document: the tick arc fills over the last 30 days.
     final VehicleDocument? next = documents.isEmpty ? null : documents.first;
@@ -197,8 +197,6 @@ class _GaugeRow extends ConsumerWidget {
         unit: days == null
             ? 'reminders'
             : (days == 1 ? 'day left' : 'days left'),
-        carImage: carImage,
-        carAlignment: const Alignment(-1, 0.2), // the front
         onTap: () => context.go(
           next == null ? DocumentsScreen.addPath : '/garage/documents',
         ),
@@ -208,8 +206,6 @@ class _GaugeRow extends ConsumerWidget {
         graphic: _Dial(progress: price == null ? 0 : price / 25),
         value: price == null ? '–' : '৳${formatNumber(price, decimals: 1)}',
         unit: 'per kWh',
-        carImage: carImage,
-        carAlignment: const Alignment(-0.35, 1), // front wheel
         onTap: () => context.go('/garage/charging'),
       ),
       _GaugeCard(
@@ -219,8 +215,6 @@ class _GaugeRow extends ConsumerWidget {
         ),
         value: formatNumber(thisMonth.kWh),
         unit: 'kWh',
-        carImage: carImage,
-        carAlignment: const Alignment(1, 0.2), // the rear
         onTap: () => context.go('/garage/charging'),
       ),
       _GaugeCard(
@@ -228,8 +222,6 @@ class _GaugeRow extends ConsumerWidget {
         graphic: _Dial(progress: toMilestone),
         value: formatNumber(trips.km, decimals: trips.km < 100 ? 1 : 0),
         unit: 'km',
-        carImage: carImage,
-        carAlignment: const Alignment(0.4, -0.6), // the roof line
         onTap: () => context.go('/garage/trips'),
       ),
     ];
@@ -248,16 +240,14 @@ class _GaugeRow extends ConsumerWidget {
 }
 
 /// One gauge card: label, a graphic, then a big value with its unit.
-/// A faded, grey crop of the owner's car sits behind (a different part of
-/// the car on each card). No border.
+/// Frosted glass, no border: it blurs whatever is behind it (the car's
+/// roof and hood rise up behind the row).
 class _GaugeCard extends StatelessWidget {
   const _GaugeCard({
     required this.label,
     required this.graphic,
     required this.value,
     required this.unit,
-    required this.carImage,
-    required this.carAlignment,
     this.onTap,
   });
 
@@ -265,73 +255,62 @@ class _GaugeCard extends StatelessWidget {
   final Widget graphic;
   final String value;
   final String unit;
-  final String? carImage;
-
-  /// Which part of the car shows through (-1 = left/front … 1 = right).
-  final Alignment carAlignment;
   final VoidCallback? onTap;
 
-  /// Greyscale (luminance) matrix: the car crop stays monochrome.
-  static const List<double> _greyscale = [
-    0.2126, 0.7152, 0.0722, 0, 0, //
-    0.2126, 0.7152, 0.0722, 0, 0, //
-    0.2126, 0.7152, 0.0722, 0, 0, //
-    0, 0, 0, 1, 0,
-  ];
+  static const double _radius = AppRadius.lg - 4;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final image = carImage;
+    // Light glass: a little white over a little graphite, brighter on top.
+    final top = Color.alphaBlend(
+      AppColors.pill.withValues(alpha: 0.10),
+      AppColors.surfaceHigh.withValues(alpha: 0.45),
+    );
+    final bottom = Color.alphaBlend(
+      AppColors.pill.withValues(alpha: 0.04),
+      AppColors.surfaceHigh.withValues(alpha: 0.45),
+    );
 
     return Pressable(
       onTap: onTap,
-      child: Container(
-        width: 136,
-        decoration: ShapeDecoration(
-          color: AppColors.surfaceHigh,
-          shape: AppShapes.continuous(AppRadius.lg - 4),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Stack(
-          children: [
-            // The car crop: the whole car drawn 3× the card's width, so
-            // only one part of it is inside the card.
-            if (image != null)
-              Positioned.fill(
-                child: IgnorePointer(
-                  child: Opacity(
-                    opacity: 0.22,
-                    child: OverflowBox(
-                      maxWidth: 420,
-                      alignment: carAlignment,
-                      child: ColorFiltered(
-                        colorFilter: const ColorFilter.matrix(_greyscale),
-                        child: Image.asset(image, width: 420),
-                      ),
-                    ),
+      child: ClipRSuperellipse(
+        borderRadius: BorderRadius.circular(_radius),
+        // .grouped: shares the page's BackdropGroup capture (cheap).
+        // TileMode.mirror: no odd colours at the screen's edges.
+        child: BackdropFilter.grouped(
+          filter: ImageFilter.blur(
+            sigmaX: 18,
+            sigmaY: 18,
+            tileMode: TileMode.mirror,
+          ),
+          child: Container(
+            width: 136,
+            padding: const EdgeInsets.all(AppSpacing.md - 2),
+            decoration: ShapeDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [top, bottom],
+              ),
+              shape: AppShapes.continuous(_radius),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.labelMedium?.copyWith(
+                    color: AppColors.textSecondary,
                   ),
                 ),
-              ),
-            Padding(
-              padding: const EdgeInsets.all(AppSpacing.md - 2),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    label,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.labelMedium?.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  Expanded(child: Center(child: graphic)),
-                  _Value(value: value, unit: unit),
-                ],
-              ),
+                Expanded(child: Center(child: graphic)),
+                _Value(value: value, unit: unit),
+              ],
             ),
-          ],
+          ),
         ),
       ),
     );
@@ -534,6 +513,51 @@ class _MiniBars extends StatelessWidget {
   }
 }
 
+// --- Gauges over the car ---------------------------------------------------
+
+/// The car's stage, with the gauge row on top of it: the car rises up
+/// behind the cards, so the frosted cards blur its roof and hood, while
+/// the rest of the car below stays sharp.
+class _GaugesOverCar extends StatelessWidget {
+  const _GaugesOverCar({required this.owner});
+
+  final Owner owner;
+
+  static const double _gauges = 172; // height of the gauge row
+  static const double _stage = 250; // height of the car's stage
+  static const double _overlap = 110; // how far the car slides under
+
+  @override
+  Widget build(BuildContext context) {
+    // BackdropGroup: all the glass cards share ONE capture of what's
+    // behind them, instead of one capture each.
+    return BackdropGroup(
+      child: SizedBox(
+        height: _gauges + _stage - _overlap,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned(
+              left: 0,
+              right: 0,
+              top: _gauges - _overlap,
+              height: _stage,
+              child: _CarStage(owner: owner),
+            ),
+            Positioned(
+              left: 0,
+              right: 0,
+              top: 0,
+              height: _gauges,
+              child: _GaugeRow(owner: owner),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 // --- The car ----------------------------------------------------------------
 
 /// The car, large, running off the right edge (like the reference),
@@ -550,7 +574,7 @@ class _CarStage extends StatelessWidget {
     final width = MediaQuery.sizeOf(context).width;
 
     return SizedBox(
-      height: 230,
+      height: 250,
       child: Stack(
         clipBehavior: Clip.hardEdge,
         children: [
