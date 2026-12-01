@@ -1,4 +1,4 @@
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -10,6 +10,7 @@ import 'screens/club/event_details_screen.dart';
 import 'screens/club/event_ticket_screen.dart';
 import 'screens/club/privilege_details_screen.dart';
 import 'screens/concierge/concierge_screen.dart';
+import 'screens/concierge/request_chat_screen.dart';
 import 'screens/garage/add_charging_session_screen.dart';
 import 'screens/garage/add_document_screen.dart';
 import 'screens/garage/charging_log_screen.dart';
@@ -37,7 +38,12 @@ final routerProvider = Provider<GoRouter>((ref) {
   });
   ref.onDispose(isOnboarded.dispose);
 
+  // The app's top navigator (above the tab shell). Routes that set
+  // `parentNavigatorKey: rootNavigatorKey` open over the tabs, full screen.
+  final rootNavigatorKey = GlobalKey<NavigatorState>();
+
   final router = GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: '/splash',
     refreshListenable: isOnboarded,
     // Runs before every navigation. Return a path to go there instead,
@@ -188,6 +194,17 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/concierge',
                 builder: (context, state) => const ConciergeScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'request/:requestId',
+                    // Full screen over the tabs: the chat needs the room
+                    // (keyboard + message box), and Back returns to the tab.
+                    parentNavigatorKey: rootNavigatorKey,
+                    builder: (context, state) => RequestChatScreen(
+                      requestId: state.pathParameters['requestId']!,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),

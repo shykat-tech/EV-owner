@@ -9,7 +9,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ev_club/data/club_data.dart';
 import 'package:ev_club/main.dart';
 import 'package:ev_club/models/car.dart';
+import 'package:ev_club/models/concierge_request.dart';
 import 'package:ev_club/models/owner.dart';
+import 'package:ev_club/providers/concierge_provider.dart';
 import 'package:ev_club/providers/storage_provider.dart';
 import 'package:ev_club/services/notification_service.dart';
 import 'package:ev_club/widgets/pill_nav_bar.dart';
@@ -285,6 +287,43 @@ void main() {
         find.text('Show this at ${privilege.partnerName}: ${privilege.offer}.'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('Concierge: quick request → chat → reply → Done', (
+      tester,
+    ) async {
+      final prefs = await startApp(tester, owner: testOwner);
+      await tapOn(tester, find.text('Concierge').last);
+      expect(find.textContaining('No requests yet'), findsOneWidget);
+
+      await tapOn(tester, find.text('Charging help'));
+
+      // Full-screen chat: the tabs are hidden, our message is there,
+      // and the concierge is "typing".
+      expect(find.byType(PillNavBar), findsNothing);
+      expect(find.text(RequestType.charging.firstMessage), findsOneWidget);
+      expect(find.text('Nadia is typing…'), findsOneWidget);
+
+      // Fast-forward the fake clock: the scripted reply arrives.
+      await tester.pump(ConciergeNotifier.replyDelay);
+      expect(find.textContaining('Hi Rahim'), findsOneWidget);
+      expect(find.text('Nadia is typing…'), findsNothing);
+
+      // Write our own message.
+      await tester.enterText(find.byType(TextField), 'Thank you!');
+      await tester.tap(find.byTooltip('Send'));
+      await tester.pump();
+      expect(find.text('Thank you!'), findsOneWidget);
+
+      // Later: the job is done.
+      await tester.pump(ConciergeNotifier.doneDelay);
+      expect(find.text(RequestType.charging.doneReply!), findsOneWidget);
+      expect(prefs.getString('concierge_requests'), contains('"done"'));
+
+      // Back on the tab, the request shows its status.
+      await tapOn(tester, find.byTooltip('Back'));
+      expect(find.byType(PillNavBar), findsOneWidget);
+      expect(find.text('Done'), findsOneWidget);
     });
 
     testWidgets('SOS button shows a message', (tester) async {

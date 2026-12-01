@@ -152,7 +152,7 @@ lib/
   data/                  # car_catalog.dart (brands → models → colours, fake until Phase 8/9); repositories later
   providers/             # storage_provider (SharedPreferences, overridden in main), owner_provider, onboarding_provider, documents_provider
   services/              # notification_service.dart (+ notificationServiceProvider, overridden in main)
-  (providers also: charging_provider, rsvp_provider, location_provider)
+  (providers also: charging_provider, rsvp_provider, location_provider, concierge_provider)
   utils/                 # date_format.dart (formatDate, dateOnly), number_format.dart (formatNumber, formatTaka, formatKwh)
 ```
 
@@ -166,7 +166,7 @@ lib/
 - `Trip`: startedAt, endedAt, distanceKm, route (list of lat/lng)
 - `ClubEvent` (built, `models/club_event.dart`): id, title, startsAt, duration, place, description, goingCount, icon (photo later). RSVP state lives in `rsvpProvider`, not the event.
 - `Privilege` (built, same file): id, partnerName, category, offer, details, icon.
-- `ConciergeRequest`: type, status (sent, inProgress, done), messages
+- `ConciergeRequest` (built, `models/concierge_request.dart`): id, type (`RequestType` enum with label, icon and scripted messages), status (`RequestStatus`: sent, inProgress, done), createdAt, messages (`ChatMessage`: text, fromMember, sentAt).
 
 ---
 
@@ -199,8 +199,11 @@ Mark the current phase. Update this list as we go.
 - [x] **Phase 5: Club.** Events, QR ticket, calendar, privileges.
   Club tab lists `ClubData.upcomingEvents()` (dates relative to today) + `ClubData.privileges`. `/club/event/:eventId` (path parameter) → details + RSVP (`rsvpProvider`, a saved `Set<String>`) → `/club/event/:eventId/ticket` (QR + Add to calendar via `add_2_calendar`, imported `as calendar`). `/club/privilege/:privilegeId` → details → `/club/privilege/:privilegeId/card`. Home "Coming up" shows the next event (and whether you're going).
 - [ ] **Home extra: milestone screen** (1,000 km, 1 year, birthday) with Share (`share_plus`, installed). Needs trip km (Phase 7) and birthday.
-- [ ] **Phase 6: Concierge (current).** Chat UI, keyboard handling, scripted replies.
-- [ ] **Phase 7: Trips + SOS.** Location permission, GPS, map, long-press + haptics, countdown, `tel:` link.
+- [x] **Phase 6: Concierge.** Chat UI, keyboard handling, scripted replies.
+  Concierge tab: agent panel (`AgentAvatar`, "Nadia"), 6 quick-request tiles (`RequestType` enum carries its scripted messages), "Your requests" with `StatusChip`. Tapping a tile starts a request and opens `/concierge/request/:requestId` (`RequestChatScreen`), which uses `parentNavigatorKey: rootNavigatorKey` to open **full screen over the tabs**. Chat: `StatusSteps` (Sent → In progress → Done), reversed `ListView` (sticks to the bottom), "Nadia is typing…", `_Composer` (TextField + `ValueListenableBuilder` send button).
+  `conciergeProvider` (key 'concierge_requests') plays the script with `Timer`s: reply after `replyDelay` (3 s, → In progress), Done after `doneDelay` (10 s; not for "Something else"); timers are cancelled in `ref.onDispose`. Tests fast-forward with `tester.pump(delay)`.
+  Known gap: if the app is closed before a scripted reply arrives, that reply never comes (fine for the prototype; real replies come from the backend in Phase 8).
+- [ ] **Phase 7: Trips + SOS (current).** Location permission, GPS, map, long-press + haptics, countdown, `tel:` link.
 - [ ] **Phase 8: Backend.** Firebase or Supabase: auth, database, realtime chat/SOS, push.
 - [ ] **Phase 9: Web panel** (separate Next.js project). Includes brand management: enable/disable brands, upload logos; the app reads the enabled brands from the backend.
 - [ ] **Phase 10: Release APK.** Signing, release build.
