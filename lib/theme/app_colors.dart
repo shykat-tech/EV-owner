@@ -37,6 +37,9 @@ class AppColors {
   static const Color textPrimary = Color(0xFFF5F5F5);
   static const Color textSecondary = Color(0xFF9A9AA0); // muted, labels
 
+  // "Due soon" warnings (amber), e.g. a document expiring this month.
+  static const Color warning = Color(0xFFF2A93B);
+
   // SOS / errors.
   static const Color sos = Color(0xFFE53935);
   static const Color onSos = Color(0xFFFFFFFF);

@@ -162,7 +162,7 @@ void main() {
       await tapOn(tester, find.text('Garage').last);
       await tapOn(tester, find.text('Open documents'));
 
-      expect(find.text('Your car documents and expiry dates'), findsOneWidget);
+      expect(find.text('No documents yet'), findsOneWidget);
       expect(find.byType(PillNavBar), findsOneWidget);
 
       await tapOn(tester, find.byType(BackButton));
@@ -170,6 +170,29 @@ void main() {
         find.text('Documents, charging log, charging map, trips'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('Add a document: type + expiry date, then it is listed', (
+      tester,
+    ) async {
+      final prefs = await startApp(tester, owner: testOwner);
+      await tapOn(tester, find.text('Garage').last);
+      await tapOn(tester, find.text('Open documents'));
+      await tapOn(tester, find.text('Add document'));
+
+      // Save stays disabled until a type and a date are chosen.
+      final saveButton = find.widgetWithText(FilledButton, 'Save document');
+      expect(tester.widget<FilledButton>(saveButton).onPressed, isNull);
+
+      await tapOn(tester, find.text('Insurance'));
+      await tapOn(tester, find.text('Choose a date'));
+      await tapOn(tester, find.text('OK')); // accept the suggested date
+      await tapOn(tester, saveButton);
+
+      // Back on the list, with the new document; saved on the phone.
+      expect(find.text('Insurance'), findsOneWidget);
+      expect(find.text('No documents yet'), findsNothing);
+      expect(prefs.getString('documents'), contains('insurance'));
     });
 
     testWidgets('SOS button shows a message', (tester) async {

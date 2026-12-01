@@ -114,6 +114,7 @@ Package name: `com.codesign.ev_club`.
 - Trips are manual in the prototype, so **no "Allow all the time" location** permission.
 - Xiaomi, Oppo, Vivo and Realme kill background apps: use a foreground service for live trips (later).
 - No direct SMS from the app; SOS SMS will go through the server (later).
+- `android/app/build.gradle.kts`: `compileSdk = 37` and core library desugaring (`desugar_jdk_libs`) are set, both required by `flutter_local_notifications`. If a new package's build fails, run `flutter build apk --debug` in the terminal to see the real Gradle error.
 
 ---
 
@@ -142,12 +143,13 @@ lib/
   app_shell.dart         # tabs + SOS (Phase 1)
   router.dart            # go_router config (Phase 1b)
   theme/                 # app_colors.dart, app_spacing.dart (AppSpacing, AppRadius), app_accent.dart (AppAccent), app_theme.dart (AppTheme.dark(accentSource:))
-  widgets/               # reusable: GlassPanel, GlassIconButton, PillNavBar, CarHero, MemberCard (buttons are styled via the theme, no AppButton)
+  widgets/               # reusable: GlassPanel (optional borderColor), GlassIconButton, PillNavBar, CarHero, MemberCard, EvClubLogo, SectionLabel (buttons are styled via the theme, no AppButton)
   screens/
     home/ garage/ club/ concierge/ profile/ onboarding/ sos/
   models/                # owner.dart, car.dart (toJson/fromJson); later VehicleDocument, ChargingSession, Trip, Event…
   data/                  # car_catalog.dart (brands → models → colours, fake until Phase 8/9); repositories later
-  providers/             # storage_provider (SharedPreferences, overridden in main), owner_provider, onboarding_provider
+  providers/             # storage_provider (SharedPreferences, overridden in main), owner_provider, onboarding_provider, documents_provider
+  utils/                 # date_format.dart (formatDate, dateOnly)
 ```
 
 ### Data models (fake data until Phase 8)
@@ -155,7 +157,7 @@ lib/
 - `Owner` (built): name, phone, memberNumber, joinedAt, car. Later: emergencyContacts, birthday.
 - `CarBrand` (in car_catalog.dart): name, models, isEnabled (set from the admin panel later). Later: logoPath.
 - `Car` (built): brand, model, bodyType, colourName, colour, imagePath. Number plate is not collected yet.
-- `VehicleDocument`: type (taxToken, insurance, fitness, drivingLicence, registration), photoPath, expiryDate
+- `VehicleDocument` (built): id, type (enum `DocumentType` with label + icon), expiryDate, photoPath. `status(today)` → valid / dueSoon (≤ 30 days) / expired; `describe(today)` → "Due in 12 days".
 - `ChargingSession`: date, stationName, kWh, costBdt
 - `Trip`: startedAt, endedAt, distanceKm, route (list of lat/lng)
 - `Event`: title, dateTime, place, imageUrl, goingCount, isRsvped
@@ -183,6 +185,10 @@ Mark the current phase. Update this list as we go.
   Splash: `TweenAnimationBuilder`; card reveal: `AnimationController` + `Interval`s. Brand logos are text wordmarks (`BrandWordmark`) until real logo files exist. Profile has "Restart onboarding (demo)".
   Not yet: full-screen card with QR (needs `qr_flutter`), notification permission (Phase 4).
 - [ ] **Phase 4: Garage (current).** Documents (image picker, date picker, local notifications) and charging log.
+  - [x] 4.1 Documents: `/garage/documents` list (soonest first, amber = due soon, red = expired, swipe to delete + Undo) and `/garage/documents/add` (type chips, `showDatePicker`, photo via `image_picker` camera/gallery). `documentsProvider` saves to shared_preferences. Home "Coming up" shows the next expiring document.
+    Known gap: photos stay in image_picker's cache folder (Android may clear it); copy to app storage with `path_provider` later.
+  - [ ] 4.2 Expiry reminders: `flutter_local_notifications` + `timezone`, 30 and 7 days before; ask notification permission after onboarding.
+  - [ ] 4.3 Charging log: monthly kWh + BDT totals, log a session.
 - [ ] **Phase 5: Club.** Events, QR ticket, calendar, privileges.
 - [ ] **Phase 6: Concierge.** Chat UI, keyboard handling, scripted replies.
 - [ ] **Phase 7: Trips + SOS.** Location permission, GPS, map, long-press + haptics, countdown, `tel:` link.

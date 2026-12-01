@@ -6,12 +6,17 @@ plugins {
 
 android {
     namespace = "com.codesign.ev_club"
-    compileSdk = flutter.compileSdkVersion
+    // 37: flutter_local_notifications and androidx.core need Android API 37
+    // to compile against (Flutter's default is still 36).
+    compileSdk = 37
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+        // flutter_local_notifications uses newer Java date/time APIs;
+        // "desugaring" makes them work on older Android versions too.
+        isCoreLibraryDesugaringEnabled = true
     }
 
     defaultConfig {
@@ -46,4 +51,9 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // Needed for isCoreLibraryDesugaringEnabled above.
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

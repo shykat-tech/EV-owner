@@ -1,9 +1,13 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/owner.dart';
+import '../../models/vehicle_document.dart';
+import '../../providers/documents_provider.dart';
 import '../../providers/owner_provider.dart';
+import '../garage/documents_screen.dart';
 import '../../theme/app_accent.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/car_hero.dart';
@@ -27,6 +31,10 @@ class HomeScreen extends ConsumerWidget {
     // (Just in case, show nothing for the moment it's null.)
     if (owner == null) return const SizedBox.shrink();
 
+    // Documents are sorted soonest-expiry first, so the first is "next".
+    final documents = ref.watch(documentsProvider);
+    final nextDocument = documents.isEmpty ? null : documents.first;
+
     // Light status-bar icons (clock, battery), since the top is dark.
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
@@ -49,7 +57,7 @@ class HomeScreen extends ConsumerWidget {
                   padding: const EdgeInsets.only(
                     top: _heroHeight - AppSpacing.xl,
                   ),
-                  child: _InfoSheet(owner: owner),
+                  child: _InfoSheet(owner: owner, nextDocument: nextDocument),
                 ),
               ],
             ),
@@ -107,9 +115,10 @@ class _TopBar extends StatelessWidget {
 
 /// The rounded sheet that slides over the car backdrop.
 class _InfoSheet extends StatelessWidget {
-  const _InfoSheet({required this.owner});
+  const _InfoSheet({required this.owner, required this.nextDocument});
 
   final Owner owner;
+  final VehicleDocument? nextDocument; // null = no documents added yet
 
   @override
   Widget build(BuildContext context) {
@@ -146,16 +155,14 @@ class _InfoSheet extends StatelessWidget {
           const SizedBox(height: AppSpacing.lg),
           Text('Coming up', style: textTheme.titleMedium),
           const SizedBox(height: AppSpacing.sm),
-          const _UpcomingRow(
-            icon: Icons.description_outlined,
-            label: 'Insurance renewal',
-            value: 'Due in 12 days · 13 Dec',
-          ),
+          _NextDocumentRow(document: nextDocument),
           const SizedBox(height: AppSpacing.sm),
-          const _UpcomingRow(
+          _UpcomingRow(
             icon: Icons.event_outlined,
             label: 'Club drive to Purbachal',
             value: 'Sat, 14 Dec · 24 going',
+            // Events come in Phase 5; for now, open the Club tab.
+            onTap: () => context.go('/club'),
           ),
         ],
       ),
@@ -352,11 +359,15 @@ class _UpcomingRow extends StatelessWidget {
     required this.icon,
     required this.label,
     required this.value,
+    this.onTap,
+    this.highlight,
   });
 
   final IconData icon;
   final String label;
   final String value;
+  final VoidCallback? onTap;
+  final Color? highlight; // e.g. amber when a document is due soon
 
   @override
   Widget build(BuildContext context) {
@@ -371,10 +382,11 @@ class _UpcomingRow extends StatelessWidget {
         AppSpacing.sm,
         AppSpacing.sm,
       ),
-      onTap: () {}, // real screens get linked in later phases
+      onTap: onTap,
+      borderColor: highlight,
       child: Row(
         children: [
-          Icon(icon, color: colors.primary),
+          Icon(icon, color: highlight ?? colors.primary),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
@@ -401,6 +413,35 @@ class _UpcomingRow extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// "Coming up" row for the next expiring document, or a prompt to add one.
+class _NextDocumentRow extends StatelessWidget {
+  const _NextDocumentRow({required this.document});
+
+  final VehicleDocument? document;
+
+  @override
+  Widget build(BuildContext context) {
+    final document = this.document;
+    if (document == null) {
+      return _UpcomingRow(
+        icon: Icons.description_outlined,
+        label: 'Documents',
+        value: 'Add documents for expiry reminders',
+        onTap: () => context.go(DocumentsScreen.addPath),
+      );
+    }
+
+    final today = DateTime.now();
+    return _UpcomingRow(
+      icon: document.type.icon,
+      label: document.type.label,
+      value: document.describe(today),
+      highlight: DocumentRow.statusColor(context, document.status(today)),
+      onTap: () => context.go('/garage/documents'),
     );
   }
 }

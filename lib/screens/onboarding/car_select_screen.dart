@@ -6,6 +6,7 @@ import '../../data/car_catalog.dart';
 import '../../providers/onboarding_provider.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/car_hero.dart';
+import '../../widgets/section_label.dart';
 
 /// Onboarding step 4: pick brand → model → colour.
 ///
@@ -41,7 +42,7 @@ class CarSelectScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: AppSpacing.lg),
 
-                _SectionLabel('Brand'),
+                SectionLabel('Brand'),
                 Wrap(
                   spacing: AppSpacing.sm,
                   runSpacing: AppSpacing.sm,
@@ -58,7 +59,7 @@ class CarSelectScreen extends ConsumerWidget {
                 // Models appear once a brand is picked.
                 if (draft.brand != null) ...[
                   const SizedBox(height: AppSpacing.lg),
-                  _SectionLabel('Model'),
+                  SectionLabel('Model'),
                   Wrap(
                     spacing: AppSpacing.sm,
                     runSpacing: AppSpacing.sm,
@@ -76,7 +77,7 @@ class CarSelectScreen extends ConsumerWidget {
                 // Colours appear once a model is picked.
                 if (draft.model != null) ...[
                   const SizedBox(height: AppSpacing.lg),
-                  _SectionLabel('Colour'),
+                  SectionLabel('Colour'),
                   Wrap(
                     spacing: AppSpacing.md,
                     runSpacing: AppSpacing.md,
@@ -114,20 +115,6 @@ class CarSelectScreen extends ConsumerWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _SectionLabel extends StatelessWidget {
-  const _SectionLabel(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: Text(text, style: Theme.of(context).textTheme.titleSmall),
     );
   }
 }

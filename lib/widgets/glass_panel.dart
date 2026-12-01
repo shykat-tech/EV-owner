@@ -16,12 +16,16 @@ class GlassPanel extends StatelessWidget {
     this.padding = const EdgeInsets.all(AppSpacing.md),
     this.radius = AppRadius.lg,
     this.onTap,
+    this.borderColor,
   });
 
   final Widget child;
   final EdgeInsetsGeometry padding;
   final double radius;
   final VoidCallback? onTap; // `?` = optional, can be null
+
+  /// Highlight border (e.g. amber for "due soon"). Default: faint white.
+  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
@@ -39,7 +43,7 @@ class GlassPanel extends StatelessWidget {
           color: AppColors.glass,
           shape: RoundedRectangleBorder(
             borderRadius: borderRadius,
-            side: const BorderSide(color: AppColors.glassBorder),
+            side: BorderSide(color: borderColor ?? AppColors.glassBorder),
           ),
           child: InkWell(
             onTap: onTap,
