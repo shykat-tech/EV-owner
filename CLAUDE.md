@@ -94,7 +94,7 @@ plus a web panel (separate project, Next.js) for our team and car brands.
 | ----------------- | ------------------------------------------------------------------------------ |
 | App               | Flutter (Dart), Android only                                                   |
 | Material widgets  | `material_ui` (official; since Flutter 3.47 Material lives here). Import `package:material_ui/material_ui.dart`, **not** the deprecated `package:flutter/material.dart` |
-| Navigation        | `go_router` (from Phase 1b)                                                    |
+| Navigation        | `go_router` (since Phase 1b)                                                   |
 | State             | Riverpod (from Phase 3)                                                        |
 | Local storage     | `shared_preferences` (simple values), more later if needed                     |
 | Notifications     | `flutter_local_notifications` (reminders); `firebase_messaging` later for push |
@@ -167,8 +167,10 @@ Mark the current phase. Update this list as we go.
 - [x] **Phase 0: Setup.** Flutter, Android Studio, emulator, first "EV Club" screen.
 - [x] **Phase 1a: Skeleton.** 5 tabs with `NavigationBar` + `IndexedStack` + `setState`, red SOS floating button (SnackBar for now).
   Files: `main.dart` (`EvClubApp`), `app_shell.dart` (`AppShell`), `screens/<tab>/<tab>_screen.dart` (placeholders). Tests in `test/widget_test.dart`.
-- [ ] **Phase 1b: Navigation (current).** Move to `go_router` with `StatefulShellRoute.indexedStack`; detail screens push on top of tabs.
-- [ ] **Phase 2: Design system.** Theme (colours, fonts, spacing), reusable widgets, custom fonts.
+- [x] **Phase 1b: Navigation.** Move to `go_router` with `StatefulShellRoute.indexedStack`; detail screens push on top of tabs.
+  Routes in `router.dart` (`createRouter()`): `/home`, `/garage` (+ `/garage/documents`), `/club`, `/concierge`, `/profile`.
+  `AppShell` is now stateless and gets the `StatefulNavigationShell` from go_router. New detail screens = child `GoRoute` under their tab, opened with `context.go('/tab/child')`.
+- [ ] **Phase 2: Design system (current).** Theme (colours, fonts, spacing), reusable widgets, custom fonts.
 - [ ] **Phase 3: Splash + onboarding + card.** Animated brand-logo splash screen (startup route, not a tab), forms, Riverpod state, `shared_preferences`, card reveal animation.
 - [ ] **Phase 4: Garage.** Documents (image picker, date picker, local notifications) and charging log.
 - [ ] **Phase 5: Club.** Events, QR ticket, calendar, privileges.

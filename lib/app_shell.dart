@@ -1,42 +1,26 @@
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
-
-import 'screens/club/club_screen.dart';
-import 'screens/concierge/concierge_screen.dart';
-import 'screens/garage/garage_screen.dart';
-import 'screens/home/home_screen.dart';
-import 'screens/profile/profile_screen.dart';
 
 /// The main frame of the app: 5 bottom tabs plus the SOS button.
 ///
-/// Stateful because it remembers which tab is selected.
-class AppShell extends StatefulWidget {
-  const AppShell({super.key});
+/// go_router builds this and passes in [navigationShell], which knows
+/// the current tab and shows that tab's screen. So this widget no longer
+/// needs its own state: it is stateless now.
+class AppShell extends StatelessWidget {
+  const AppShell({super.key, required this.navigationShell});
 
-  @override
-  State<AppShell> createState() => _AppShellState();
-}
-
-class _AppShellState extends State<AppShell> {
-  // Which tab is showing. 0 = Home, 1 = Garage, ... 4 = Profile.
-  int _selectedIndex = 0;
-
-  // The tab screens, in the same order as the NavigationBar destinations.
-  static const List<Widget> _screens = [
-    HomeScreen(),
-    GarageScreen(),
-    ClubScreen(),
-    ConciergeScreen(),
-    ProfileScreen(),
-  ];
+  final StatefulNavigationShell navigationShell;
 
   void _onTabSelected(int index) {
-    setState(() {
-      _selectedIndex = index;
-    });
+    navigationShell.goBranch(
+      index,
+      // Tapping the tab you're already on goes back to that tab's first screen.
+      initialLocation: index == navigationShell.currentIndex,
+    );
   }
 
-  void _onSosPressed() {
-    // Phase 1a: just a message. Phase 7 adds press-and-hold + countdown.
+  void _onSosPressed(BuildContext context) {
+    // Phase 1: just a message. Phase 7 adds press-and-hold + countdown.
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('SOS pressed (coming in Phase 7)')),
     );
@@ -45,18 +29,18 @@ class _AppShellState extends State<AppShell> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      // IndexedStack builds all 5 screens but only shows one.
-      // The hidden ones keep their state (scroll position, typed text...).
-      body: IndexedStack(index: _selectedIndex, children: _screens),
+      // The current tab's screen. Hidden tabs keep their state
+      // (go_router uses an IndexedStack inside, like Phase 1a did).
+      body: navigationShell,
       floatingActionButton: FloatingActionButton(
-        onPressed: _onSosPressed,
+        onPressed: () => _onSosPressed(context),
         backgroundColor: Colors.red,
         foregroundColor: Colors.white,
         tooltip: 'SOS',
         child: const Text('SOS', style: TextStyle(fontWeight: FontWeight.bold)),
       ),
       bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
+        selectedIndex: navigationShell.currentIndex,
         onDestinationSelected: _onTabSelected,
         destinations: const [
           NavigationDestination(
