@@ -39,9 +39,19 @@ class OnboardingNotifier extends Notifier<OnboardingDraft> {
   // Each method replaces `state` with a NEW draft (never edits the old one).
   // Riverpod sees a new object and rebuilds the widgets that watch it.
 
-  void setContact({required String name, required String phone}) {
+  void setName(String name) {
     state = OnboardingDraft(
       name: name,
+      phone: state.phone,
+      brand: state.brand,
+      model: state.model,
+      colour: state.colour,
+    );
+  }
+
+  void setPhone(String phone) {
+    state = OnboardingDraft(
+      name: state.name,
       phone: phone,
       brand: state.brand,
       model: state.model,
@@ -49,9 +59,17 @@ class OnboardingNotifier extends Notifier<OnboardingDraft> {
     );
   }
 
-  /// New brand: model and colour start over.
+  /// New brand: starts on its first model (and that model's first colour),
+  /// so the carousel always shows a car.
   void selectBrand(CarBrand brand) {
-    state = OnboardingDraft(name: state.name, phone: state.phone, brand: brand);
+    final model = brand.models.first;
+    state = OnboardingDraft(
+      name: state.name,
+      phone: state.phone,
+      brand: brand,
+      model: model,
+      colour: model.colours.first,
+    );
   }
 
   /// New model: pre-select its first colour, so the preview shows something.

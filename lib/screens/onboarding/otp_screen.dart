@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../providers/onboarding_provider.dart';
 import '../../theme/app_spacing.dart';
+import 'onboarding_step.dart';
 
 /// Onboarding step 3: the SMS code. In the prototype, any 6 digits work.
 class OtpScreen extends ConsumerStatefulWidget {
@@ -40,69 +41,51 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
     final phone = ref.watch(onboardingProvider.select((draft) => draft.phone));
 
-    return Scaffold(
-      appBar: AppBar(),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(AppSpacing.lg),
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Enter the code', style: textTheme.displaySmall),
-                const SizedBox(height: AppSpacing.sm),
-                Text(
-                  'Sent to $phone. In this prototype, any 6 digits work.',
-                  style: textTheme.bodyLarge?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: AppSpacing.xl),
-                TextFormField(
-                  controller: _codeController,
-                  autofocus: true, // keyboard opens straight away
-                  textAlign: TextAlign.center,
-                  style: textTheme.headlineMedium?.copyWith(
-                    fontFamily: textTheme.bodyLarge?.fontFamily,
-                    letterSpacing: AppSpacing.md,
-                  ),
-                  decoration: const InputDecoration(hintText: '••••••'),
-                  keyboardType: TextInputType.number,
-                  autofillHints: const [AutofillHints.oneTimeCode],
-                  inputFormatters: [
-                    FilteringTextInputFormatter.digitsOnly,
-                    LengthLimitingTextInputFormatter(_codeLength),
-                  ],
-                  // Continue automatically once all 6 digits are typed.
-                  onChanged: (value) {
-                    if (value.length == _codeLength) _verify();
-                  },
-                  validator: (value) => (value ?? '').length == _codeLength
-                      ? null
-                      : 'Enter the $_codeLength-digit code',
-                ),
-                const SizedBox(height: AppSpacing.sm),
-                TextButton(
-                  onPressed: _resend,
-                  child: const Text('Resend code'),
-                ),
-                const SizedBox(height: AppSpacing.lg),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: _verify,
-                    child: const Text('Verify'),
-                  ),
-                ),
-              ],
+    return OnboardingStep(
+      step: 3,
+      title: 'Enter the code',
+      subtitle: 'Sent to $phone. In this prototype, any 6 digits work.',
+      children: [
+        Form(
+          key: _formKey,
+          child: TextFormField(
+            controller: _codeController,
+            autofocus: true, // keyboard opens straight away
+            textAlign: TextAlign.center,
+            style: textTheme.headlineMedium?.copyWith(
+              fontFamily: textTheme.bodyLarge?.fontFamily,
+              letterSpacing: AppSpacing.md,
             ),
+            decoration: const InputDecoration(hintText: '••••••'),
+            keyboardType: TextInputType.number,
+            autofillHints: const [AutofillHints.oneTimeCode],
+            inputFormatters: [
+              FilteringTextInputFormatter.digitsOnly,
+              LengthLimitingTextInputFormatter(_codeLength),
+            ],
+            // Continue automatically once all 6 digits are typed.
+            onChanged: (value) {
+              if (value.length == _codeLength) _verify();
+            },
+            validator: (value) => (value ?? '').length == _codeLength
+                ? null
+                : 'Enter the $_codeLength-digit code',
           ),
         ),
-      ),
+        const SizedBox(height: AppSpacing.lg),
+        SizedBox(
+          width: double.infinity,
+          child: FilledButton(onPressed: _verify, child: const Text('Verify')),
+        ),
+        Center(
+          child: TextButton(
+            onPressed: _resend,
+            child: const Text('Resend code'),
+          ),
+        ),
+      ],
     );
   }
 }

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_accent.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
+import 'car_image.dart';
 
 /// The owner's car on a "photo studio" backdrop, lit in the accent colour,
 /// with a soft floor shadow.
@@ -17,12 +18,19 @@ class CarHero extends StatelessWidget {
     super.key,
     required this.height,
     this.imagePath,
+    this.colour,
+    this.colourName,
     this.overlay,
     this.bottomOverlap = 0,
   });
 
   final double height;
   final String? imagePath;
+
+  /// The owner's car colour: the picture is shown in it (a real photo in
+  /// that colour if there is one, otherwise recoloured). Null = as is.
+  final Color? colour;
+  final String? colourName;
   final Widget? overlay;
   final double bottomOverlap;
 
@@ -66,6 +74,8 @@ class CarHero extends StatelessWidget {
                     widthFactor: _carWidthFactor,
                     child: _CarWithShadow(
                       imagePath: imagePath,
+                      colour: colour,
+                      colourName: colourName,
                       iconColor: accent.base,
                     ),
                   ),
@@ -82,9 +92,16 @@ class CarHero extends StatelessWidget {
 
 /// The car image with a soft oval shadow under its wheels.
 class _CarWithShadow extends StatelessWidget {
-  const _CarWithShadow({required this.imagePath, required this.iconColor});
+  const _CarWithShadow({
+    required this.imagePath,
+    required this.colour,
+    required this.colourName,
+    required this.iconColor,
+  });
 
   final String? imagePath;
+  final Color? colour;
+  final String? colourName;
   final Color iconColor;
 
   @override
@@ -111,10 +128,17 @@ class _CarWithShadow extends StatelessWidget {
             ),
           ),
         ),
-        imagePath != null
-            // BoxFit.contain: as big as fits, never cropped.
-            ? Image.asset(imagePath!, fit: BoxFit.contain)
-            : Icon(Icons.directions_car_filled, size: 120, color: iconColor),
+        if (imagePath != null && colour != null)
+          CarImage(
+            imagePath: imagePath,
+            colour: colour!,
+            colourName: colourName ?? '',
+          )
+        else if (imagePath != null)
+          // BoxFit.contain: as big as fits, never cropped.
+          Image.asset(imagePath!, fit: BoxFit.contain)
+        else
+          Icon(Icons.directions_car_filled, size: 120, color: iconColor),
       ],
     );
   }

@@ -48,6 +48,12 @@ Future<SharedPreferences> startApp(WidgetTester tester, {Owner? owner}) async {
   tester.view.physicalSize = const Size(360, 740);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  // Like the phone's "Remove animations" setting: endless background
+  // animations (the onboarding night-drive scene) stand still, so
+  // pumpAndSettle can finish.
+  tester.platformDispatcher.accessibilityFeaturesTestValue =
+      const FakeAccessibilityFeatures(disableAnimations: true);
+  addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
 
   // Fake phone storage for tests.
   SharedPreferences.setMockInitialValues({
@@ -109,13 +115,18 @@ void main() {
       expect(find.byType(PillNavBar), findsNothing); // no tabs in onboarding
     });
 
-    testWidgets('Phone step checks the name and number', (tester) async {
+    testWidgets('Name and phone steps check what you type', (tester) async {
       await startApp(tester);
       await tapOn(tester, find.text('Get started'));
 
-      await tapOn(tester, find.text('Send code'));
-
+      await tapOn(tester, find.text('Continue'));
       expect(find.text('Please enter your name'), findsOneWidget);
+
+      await tester.enterText(find.byType(TextFormField), 'Nadia Islam');
+      await tapOn(tester, find.text('Continue'));
+      expect(find.text('Nice to meet you, Nadia.'), findsOneWidget);
+
+      await tapOn(tester, find.text('Send code'));
       expect(
         find.text('Enter a 10-digit number, e.g. 1712345678'),
         findsOneWidget,
@@ -127,10 +138,11 @@ void main() {
     ) async {
       final prefs = await startApp(tester);
 
-      // Welcome → phone
+      // Welcome → name → phone
       await tapOn(tester, find.text('Get started'));
-      await tester.enterText(find.byType(TextFormField).at(0), 'Nadia Islam');
-      await tester.enterText(find.byType(TextFormField).at(1), '1812345678');
+      await tester.enterText(find.byType(TextFormField), 'Nadia Islam');
+      await tapOn(tester, find.text('Continue'));
+      await tester.enterText(find.byType(TextFormField), '1812345678');
       await tapOn(tester, find.text('Send code'));
 
       // OTP: typing 6 digits continues automatically.
@@ -138,10 +150,13 @@ void main() {
       await tester.enterText(find.byType(TextFormField), '123456');
       await tester.pumpAndSettle();
 
-      // Car: brand → model (first colour is pre-selected) → continue.
+      // Car: brand (its first model + colour are pre-selected) → swipe to
+      // the 2nd model → continue.
       expect(find.text('Which EV do you drive?'), findsOneWidget);
       await tapOn(tester, find.text('MG'));
-      await tapOn(tester, find.text('MG4'));
+      expect(find.text('MG4'), findsOneWidget);
+      await tester.drag(find.byType(PageView), const Offset(-250, 0));
+      await tester.pumpAndSettle();
       await tapOn(tester, find.text('Continue'));
 
       // Card reveal.
@@ -160,7 +175,7 @@ void main() {
       );
       expect(saved.name, 'Nadia Islam');
       expect(saved.phone, '+8801812345678');
-      expect(saved.car.displayName, 'MG MG4');
+      expect(saved.car.displayName, 'MG ZS EV');
 
       // Notification permission is asked once, at the end of onboarding.
       expect(notifications.permissionRequests, 1);

@@ -55,6 +55,8 @@ class HomeScreen extends ConsumerWidget {
                 CarHero(
                   height: _heroHeight,
                   imagePath: owner.car.imagePath,
+                  colour: owner.car.colour,
+                  colourName: owner.car.colourName,
                   overlay: _TopBar(firstName: owner.firstName),
                   // The sheet below covers this much of the hero's bottom.
                   bottomOverlap: AppSpacing.xl,

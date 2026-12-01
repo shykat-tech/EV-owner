@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
@@ -24,6 +24,8 @@ import 'screens/home/home_screen.dart';
 import 'screens/home/member_card_screen.dart';
 import 'screens/onboarding/car_select_screen.dart';
 import 'screens/onboarding/card_reveal_screen.dart';
+import 'screens/onboarding/name_screen.dart';
+import 'screens/onboarding/onboarding_shell.dart';
 import 'screens/onboarding/otp_screen.dart';
 import 'screens/onboarding/phone_screen.dart';
 import 'screens/onboarding/welcome_screen.dart';
@@ -69,23 +71,47 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const SplashScreen(),
       ),
 
-      // Onboarding: outside the shell, so no tabs and no SOS button.
-      GoRoute(
-        path: '/onboarding',
-        builder: (context, state) => const WelcomeScreen(),
+      // Onboarding: no tabs, no SOS button. Welcome → name → phone → code
+      // live in a ShellRoute: OnboardingShell (the video) stays on screen
+      // and only the step in front changes. Car and card leave the shell
+      // (parentNavigatorKey: root) for their own studio scene.
+      ShellRoute(
+        builder: (context, state, child) =>
+            OnboardingShell(path: state.uri.path, child: child),
         routes: [
           GoRoute(
-            path: 'phone',
-            builder: (context, state) => const PhoneScreen(),
-          ),
-          GoRoute(path: 'otp', builder: (context, state) => const OtpScreen()),
-          GoRoute(
-            path: 'car',
-            builder: (context, state) => const CarSelectScreen(),
-          ),
-          GoRoute(
-            path: 'card',
-            builder: (context, state) => const CardRevealScreen(),
+            path: '/onboarding',
+            pageBuilder: (context, state) =>
+                _stepPage(state, const WelcomeScreen()),
+            routes: [
+              GoRoute(
+                path: 'name',
+                pageBuilder: (context, state) =>
+                    _stepPage(state, const NameScreen()),
+              ),
+              GoRoute(
+                path: 'phone',
+                pageBuilder: (context, state) =>
+                    _stepPage(state, const PhoneScreen()),
+              ),
+              GoRoute(
+                path: 'otp',
+                pageBuilder: (context, state) =>
+                    _stepPage(state, const OtpScreen()),
+              ),
+              GoRoute(
+                path: 'car',
+                parentNavigatorKey: rootNavigatorKey,
+                pageBuilder: (context, state) =>
+                    _scenePage(state, const CarSelectScreen()),
+              ),
+              GoRoute(
+                path: 'card',
+                parentNavigatorKey: rootNavigatorKey,
+                pageBuilder: (context, state) =>
+                    _scenePage(state, const CardRevealScreen()),
+              ),
+            ],
           ),
         ],
       ),
@@ -272,3 +298,51 @@ final routerProvider = Provider<GoRouter>((ref) {
   ref.onDispose(router.dispose);
   return router;
 });
+
+/// A form step over the onboarding video: the new card fades in and rises
+/// a little while the old one fades out. The video behind doesn't move
+/// with the page (it lives in OnboardingShell).
+CustomTransitionPage<void> _stepPage(GoRouterState state, Widget child) {
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    child: child,
+    transitionDuration: const Duration(milliseconds: 550),
+    reverseTransitionDuration: const Duration(milliseconds: 400),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) {
+      final curved = CurvedAnimation(
+        parent: animation,
+        curve: Curves.easeOutCubic,
+      );
+      // secondaryAnimation runs when a NEW page covers this one:
+      // fade this one out.
+      return FadeTransition(
+        opacity: ReverseAnimation(secondaryAnimation),
+        child: FadeTransition(
+          opacity: curved,
+          child: SlideTransition(
+            position: Tween(
+              begin: const Offset(0, 0.08),
+              end: Offset.zero,
+            ).animate(curved),
+            child: child,
+          ),
+        ),
+      );
+    },
+  );
+}
+
+/// A new scene (car studio, card reveal): a slow fade, like a film cut
+/// through black.
+CustomTransitionPage<void> _scenePage(GoRouterState state, Widget child) {
+  return CustomTransitionPage<void>(
+    key: state.pageKey,
+    child: child,
+    transitionDuration: const Duration(milliseconds: 700),
+    transitionsBuilder: (context, animation, secondaryAnimation, child) =>
+        FadeTransition(
+          opacity: CurvedAnimation(parent: animation, curve: Curves.easeInOut),
+          child: child,
+        ),
+  );
+}
