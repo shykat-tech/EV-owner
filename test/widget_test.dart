@@ -3,8 +3,10 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:ev_club/data/club_data.dart';
 import 'package:ev_club/main.dart';
 import 'package:ev_club/models/car.dart';
 import 'package:ev_club/models/owner.dart';
@@ -62,6 +64,14 @@ Future<SharedPreferences> startApp(WidgetTester tester, {Owner? owner}) async {
 
 /// Taps a widget, scrolling to it first if it's off screen.
 Future<void> tapOn(WidgetTester tester, Finder finder) async {
+  // Lists only build what's on screen: scroll until it exists.
+  if (finder.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(
+      finder,
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+  }
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
   await tester.tap(finder);
@@ -223,6 +233,58 @@ void main() {
       expect(find.text('Gulshan Avenue Fast Charge'), findsOneWidget);
       expect(find.text('৳450'), findsWidgets);
       expect(find.text('30.0 kWh'), findsOneWidget);
+    });
+
+    testWidgets('Home "Show card" opens the card with a QR code', (
+      tester,
+    ) async {
+      await startApp(tester, owner: testOwner);
+      await tapOn(tester, find.text('Show card'));
+
+      expect(find.text('Membership card'), findsOneWidget);
+      expect(find.byType(QrImageView), findsOneWidget);
+    });
+
+    testWidgets('Charging map lists the Dhaka stations', (tester) async {
+      await startApp(tester, owner: testOwner);
+      await tapOn(tester, find.text('Garage').last);
+      await tapOn(tester, find.text('Charging map'));
+
+      // No GPS in tests, so no distances: a hint instead.
+      expect(find.text('Turn on location to see distances.'), findsOneWidget);
+      expect(find.text('Gulshan Avenue Fast Charge'), findsOneWidget);
+    });
+
+    testWidgets('Club: RSVP to an event, then see the ticket', (tester) async {
+      final prefs = await startApp(tester, owner: testOwner);
+      final event = ClubData.upcomingEvents().first;
+      await tapOn(tester, find.text('Club').last);
+
+      await tapOn(tester, find.text(event.title));
+      await tapOn(tester, find.text("I'm going"));
+
+      expect(find.text('View ticket'), findsOneWidget);
+      expect(prefs.getStringList('rsvps'), [event.id]);
+
+      await tapOn(tester, find.text('View ticket'));
+      expect(find.text('Your ticket'), findsOneWidget);
+      expect(find.byType(QrImageView), findsOneWidget);
+      expect(find.text('Add to calendar'), findsOneWidget);
+    });
+
+    testWidgets('Club: privilege → Show my card', (tester) async {
+      await startApp(tester, owner: testOwner);
+      final privilege = ClubData.privileges.first;
+      await tapOn(tester, find.text('Club').last);
+
+      await tapOn(tester, find.text(privilege.partnerName));
+      await tapOn(tester, find.text('Show my card'));
+
+      expect(find.byType(QrImageView), findsOneWidget);
+      expect(
+        find.text('Show this at ${privilege.partnerName}: ${privilege.offer}.'),
+        findsOneWidget,
+      );
     });
 
     testWidgets('SOS button shows a message', (tester) async {

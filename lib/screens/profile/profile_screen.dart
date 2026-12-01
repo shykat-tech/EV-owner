@@ -5,6 +5,7 @@ import '../../providers/charging_provider.dart';
 import '../../providers/documents_provider.dart';
 import '../../providers/onboarding_provider.dart';
 import '../../providers/owner_provider.dart';
+import '../../providers/rsvp_provider.dart';
 import '../../services/notification_service.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/glass_panel.dart';
@@ -19,6 +20,7 @@ class ProfileScreen extends ConsumerWidget {
     // Clear the documents and the onboarding draft first...
     await ref.read(documentsProvider.notifier).clearAll();
     await ref.read(chargingProvider.notifier).clearAll();
+    await ref.read(rsvpProvider.notifier).clearAll();
     ref.invalidate(onboardingProvider);
     // ...and the owner LAST: once the owner is gone, the router's redirect
     // closes this screen, and `ref` can't be used any more.

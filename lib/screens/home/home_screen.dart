@@ -8,6 +8,9 @@ import '../../models/vehicle_document.dart';
 import '../../providers/charging_provider.dart';
 import '../../providers/documents_provider.dart';
 import '../../providers/owner_provider.dart';
+import '../../providers/rsvp_provider.dart';
+import '../../data/club_data.dart';
+import '../../utils/date_format.dart';
 import '../garage/documents_screen.dart';
 import '../../theme/app_accent.dart';
 import '../../theme/app_spacing.dart';
@@ -159,13 +162,7 @@ class _InfoSheet extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           _NextDocumentRow(document: nextDocument),
           const SizedBox(height: AppSpacing.sm),
-          _UpcomingRow(
-            icon: Icons.event_outlined,
-            label: 'Club drive to Purbachal',
-            value: 'Sat, 14 Dec · 24 going',
-            // Events come in Phase 5; for now, open the Club tab.
-            onTap: () => context.go('/club'),
-          ),
+          const _NextEventRow(),
         ],
       ),
     );
@@ -329,7 +326,7 @@ class _MembershipPanel extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.md),
                 FilledButton.icon(
-                  onPressed: () {}, // full-screen card + QR comes later
+                  onPressed: () => context.go('/home/card'),
                   icon: const Icon(Icons.qr_code_2),
                   label: const Text('Show card'),
                 ),
@@ -448,6 +445,25 @@ class _NextDocumentRow extends StatelessWidget {
       value: document.describe(today),
       highlight: DocumentRow.statusColor(context, document.status(today)),
       onTap: () => context.go('/garage/documents'),
+    );
+  }
+}
+
+/// "Coming up" row for the next club event (marks it if you're going).
+class _NextEventRow extends ConsumerWidget {
+  const _NextEventRow();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final event = ClubData.upcomingEvents().first;
+    final going = ref.watch(rsvpProvider).contains(event.id);
+
+    return _UpcomingRow(
+      icon: Icons.event_outlined,
+      label: going ? "${event.title} · you're going" : event.title,
+      value:
+          '${formatDayShort(event.startsAt)} · ${event.goingCount + (going ? 1 : 0)} going',
+      onTap: () => context.go('/club/event/${event.id}'),
     );
   }
 }

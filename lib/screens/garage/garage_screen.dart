@@ -7,7 +7,9 @@ import '../../providers/documents_provider.dart';
 import '../../theme/app_spacing.dart';
 import '../../utils/number_format.dart';
 import '../../widgets/glass_panel.dart';
+import '../../data/charging_stations.dart';
 import 'charging_log_screen.dart';
+import 'charging_map_screen.dart';
 
 /// Garage tab: a hub with one row per area, each showing a live summary.
 class GarageScreen extends ConsumerWidget {
@@ -52,10 +54,11 @@ class GarageScreen extends ConsumerWidget {
             onTap: () => context.go(ChargingLogScreen.path),
           ),
           const SizedBox(height: AppSpacing.sm),
-          const _HubRow(
+          _HubRow(
             icon: Icons.map_outlined,
             title: 'Charging map',
-            subtitle: 'Stations around Dhaka (coming next)',
+            subtitle: '${DhakaStations.all.length} stations around Dhaka',
+            onTap: () => context.go(ChargingMapScreen.path),
           ),
           const SizedBox(height: AppSpacing.sm),
           const _HubRow(

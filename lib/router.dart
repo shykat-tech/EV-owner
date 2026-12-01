@@ -3,15 +3,21 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import 'app_shell.dart';
+import 'data/club_data.dart';
 import 'providers/owner_provider.dart';
 import 'screens/club/club_screen.dart';
+import 'screens/club/event_details_screen.dart';
+import 'screens/club/event_ticket_screen.dart';
+import 'screens/club/privilege_details_screen.dart';
 import 'screens/concierge/concierge_screen.dart';
 import 'screens/garage/add_charging_session_screen.dart';
 import 'screens/garage/add_document_screen.dart';
 import 'screens/garage/charging_log_screen.dart';
+import 'screens/garage/charging_map_screen.dart';
 import 'screens/garage/documents_screen.dart';
 import 'screens/garage/garage_screen.dart';
 import 'screens/home/home_screen.dart';
+import 'screens/home/member_card_screen.dart';
 import 'screens/onboarding/car_select_screen.dart';
 import 'screens/onboarding/card_reveal_screen.dart';
 import 'screens/onboarding/otp_screen.dart';
@@ -84,6 +90,12 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/home',
                 builder: (context, state) => const HomeScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'card', // /home/card: full-screen card + QR
+                    builder: (context, state) => const MemberCardScreen(),
+                  ),
+                ],
               ),
             ],
           ),
@@ -105,6 +117,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                     ],
                   ),
                   GoRoute(
+                    path: 'map', // full path: /garage/map
+                    builder: (context, state) => const ChargingMapScreen(),
+                  ),
+                  GoRoute(
                     path: 'charging', // full path: /garage/charging
                     builder: (context, state) => const ChargingLogScreen(),
                     routes: [
@@ -124,6 +140,46 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/club',
                 builder: (context, state) => const ClubScreen(),
+                routes: [
+                  // `:eventId` is a path parameter: /club/event/sylhet-trip
+                  // gives eventId = 'sylhet-trip' (like React Router's :id).
+                  GoRoute(
+                    path: 'event/:eventId',
+                    builder: (context, state) => EventDetailsScreen(
+                      eventId: state.pathParameters['eventId']!,
+                    ),
+                    routes: [
+                      GoRoute(
+                        path: 'ticket',
+                        builder: (context, state) => EventTicketScreen(
+                          eventId: state.pathParameters['eventId']!,
+                        ),
+                      ),
+                    ],
+                  ),
+                  GoRoute(
+                    path: 'privilege/:privilegeId',
+                    builder: (context, state) => PrivilegeDetailsScreen(
+                      privilegeId: state.pathParameters['privilegeId']!,
+                    ),
+                    routes: [
+                      GoRoute(
+                        path: 'card',
+                        builder: (context, state) {
+                          final privilege = ClubData.privilegeById(
+                            state.pathParameters['privilegeId']!,
+                          );
+                          return MemberCardScreen(
+                            note: privilege == null
+                                ? null
+                                : 'Show this at ${privilege.partnerName}: '
+                                      '${privilege.offer}.',
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ],
               ),
             ],
           ),

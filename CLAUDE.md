@@ -101,7 +101,8 @@ plus a web panel (separate project, Next.js) for our team and car brands.
 | Haptics           | Built-in `HapticFeedback`                                                      |
 | Location          | `geolocator` (foreground service for screen-off trips, later)                  |
 | Maps              | `flutter_map` with OpenStreetMap (no API key)                                  |
-| QR                | `qr_flutter`                                                                   |
+| QR                | `qr_flutter` (wrapped in `QrBox`)                                              |
+| Share             | `share_plus` (installed, for the milestone screen)                             |
 | Calendar / phone  | `add_2_calendar`, `url_launcher` (`tel:999`)                                   |
 | Backend (Phase 8) | Firebase or Supabase (not decided)                                             |
 | Native (later)    | Kotlin platform channel for automatic driving detection                        |
@@ -114,7 +115,7 @@ Package name: `com.codesign.ev_club`.
 - Trips are manual in the prototype, so **no "Allow all the time" location** permission.
 - Xiaomi, Oppo, Vivo and Realme kill background apps: use a foreground service for live trips (later).
 - No direct SMS from the app; SOS SMS will go through the server (later).
-- `AndroidManifest.xml`: app label "EV Club", `RECEIVE_BOOT_COMPLETED` + the plugin's two scheduled-notification receivers.
+- `AndroidManifest.xml`: app label "EV Club", `RECEIVE_BOOT_COMPLETED` + the plugin's two scheduled-notification receivers, `INTERNET`, coarse + fine location (while in use only), and `<queries>` for https links, `tel:` dialler and calendar INSERT.
 - `android/app/build.gradle.kts`: `compileSdk = 37` and core library desugaring (`desugar_jdk_libs`) are set, both required by `flutter_local_notifications`. If a new package's build fails, run `flutter build apk --debug` in the terminal to see the real Gradle error.
 
 ---
@@ -151,6 +152,7 @@ lib/
   data/                  # car_catalog.dart (brands → models → colours, fake until Phase 8/9); repositories later
   providers/             # storage_provider (SharedPreferences, overridden in main), owner_provider, onboarding_provider, documents_provider
   services/              # notification_service.dart (+ notificationServiceProvider, overridden in main)
+  (providers also: charging_provider, rsvp_provider, location_provider)
   utils/                 # date_format.dart (formatDate, dateOnly), number_format.dart (formatNumber, formatTaka, formatKwh)
 ```
 
@@ -162,8 +164,8 @@ lib/
 - `VehicleDocument` (built): id, type (enum `DocumentType` with label + icon), expiryDate, photoPath. `status(today)` → valid / dueSoon (≤ 30 days) / expired; `describe(today)` → "Due in 12 days".
 - `ChargingSession` (built): id, date, stationName, kWh, costBdt. `ChargingSummary.of(sessions)` → totals. `ChargingStation` (in `data/charging_stations.dart`): name, area, lat/lng, powerKw.
 - `Trip`: startedAt, endedAt, distanceKm, route (list of lat/lng)
-- `Event`: title, dateTime, place, imageUrl, goingCount, isRsvped
-- `Privilege`: partnerName, offer, details
+- `ClubEvent` (built, `models/club_event.dart`): id, title, startsAt, duration, place, description, goingCount, icon (photo later). RSVP state lives in `rsvpProvider`, not the event.
+- `Privilege` (built, same file): id, partnerName, category, offer, details, icon.
 - `ConciergeRequest`: type, status (sent, inProgress, done), messages
 
 ---
@@ -186,15 +188,18 @@ Mark the current phase. Update this list as we go.
   Routes: `/splash` → `/onboarding` (Welcome) → `phone` (name + +880 number) → `otp` (any 6 digits) → `car` (brand/model/colour chips, live accent) → `card` (flip-in reveal, "Enter the club" saves the owner). `routerProvider` redirects to onboarding until an owner is saved (`refreshListenable`).
   Splash: `TweenAnimationBuilder`; card reveal: `AnimationController` + `Interval`s. Brand logos are text wordmarks (`BrandWordmark`) until real logo files exist. Profile has "Restart onboarding (demo)".
   Not yet: full-screen card with QR (needs `qr_flutter`), notification permission (Phase 4).
-- [ ] **Phase 4: Garage (current).** Documents (image picker, date picker, local notifications) and charging log.
+- [x] **Phase 4: Garage.** Documents (image picker, date picker, local notifications) and charging log.
   - [x] 4.1 Documents: `/garage/documents` list (soonest first, amber = due soon, red = expired, swipe to delete + Undo) and `/garage/documents/add` (type chips, `showDatePicker`, photo via `image_picker` camera/gallery). `documentsProvider` saves to shared_preferences. Home "Coming up" shows the next expiring document.
     Known gap: photos stay in image_picker's cache folder (Android may clear it); copy to app storage with `path_provider` later.
   - [x] 4.2 Expiry reminders: `NotificationService` (`lib/services/notification_service.dart`) wraps `flutter_local_notifications` + `timezone` (Asia/Dhaka). Adding a document schedules reminders 30 and 7 days before expiry at 9 AM (`reminderTimes()`, past ones skipped, inexact alarms); deleting cancels them. Permission is asked at "Enter the club" (end of onboarding). Profile → Notifications sends a test notification. Initialised in main.dart and injected via `notificationServiceProvider` (tests use `FakeNotificationService` in `test/fakes.dart`).
     Note: Xiaomi etc. may block background reminders unless the user allows autostart (dontkillmyapp.com).
   - [x] 4.3 Charging log: `/garage/charging` (this month's kWh / ৳ / sessions / avg ৳ per kWh, sessions newest first, swipe to delete) and `/garage/charging/add` (date, station text + quick-pick chips from `DhakaStations`, kWh + ৳ with live ৳/kWh hint). `chargingProvider` + derived `thisMonthChargingProvider`. Garage tab is now a hub (Documents, Charging log, map, trips). Home's kWh and ৳ stats are real (km and trips still fake until Phase 7).
-  - [ ] 4.4 Charging map: `flutter_map` + OpenStreetMap, `DhakaStations` markers, distance from you (`geolocator`), Directions → Google Maps (`url_launcher`).
-- [ ] **Phase 5: Club.** Events, QR ticket, calendar, privileges.
-- [ ] **Phase 6: Concierge.** Chat UI, keyboard handling, scripted replies.
+  - [x] 4.4 Charging map: `/garage/map`, `flutter_map` + OpenStreetMap tiles (darkened with `darkModeTileBuilder`, own `_MapCredit` attribution), `DhakaStations` markers, list sorted by distance from `currentLocationProvider` (FutureProvider, `geolocator`, null if no permission/GPS), station bottom sheet with Directions → Google Maps (`url_launcher`).
+- [x] **Home extra: full-screen card.** `/home/card` → `MemberCardScreen` (card + `QrBox` with `EVCLUB:<memberNumber>`), reused for privileges with a `note`.
+- [x] **Phase 5: Club.** Events, QR ticket, calendar, privileges.
+  Club tab lists `ClubData.upcomingEvents()` (dates relative to today) + `ClubData.privileges`. `/club/event/:eventId` (path parameter) → details + RSVP (`rsvpProvider`, a saved `Set<String>`) → `/club/event/:eventId/ticket` (QR + Add to calendar via `add_2_calendar`, imported `as calendar`). `/club/privilege/:privilegeId` → details → `/club/privilege/:privilegeId/card`. Home "Coming up" shows the next event (and whether you're going).
+- [ ] **Home extra: milestone screen** (1,000 km, 1 year, birthday) with Share (`share_plus`, installed). Needs trip km (Phase 7) and birthday.
+- [ ] **Phase 6: Concierge (current).** Chat UI, keyboard handling, scripted replies.
 - [ ] **Phase 7: Trips + SOS.** Location permission, GPS, map, long-press + haptics, countdown, `tel:` link.
 - [ ] **Phase 8: Backend.** Firebase or Supabase: auth, database, realtime chat/SOS, push.
 - [ ] **Phase 9: Web panel** (separate Next.js project). Includes brand management: enable/disable brands, upload logos; the app reads the enabled brands from the backend.
