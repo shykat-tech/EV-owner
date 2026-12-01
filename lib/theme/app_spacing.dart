@@ -13,12 +13,12 @@ class AppSpacing {
   static const double xxl = 48;
 
   /// Height the floating tab bar + SOS row takes at the bottom
-  /// (56 bar + 16 gap below + 16 breathing room above).
-  static const double navBar = 88;
+  /// (64 bar + 16 gap below + 16 breathing room above).
+  static const double navBar = 96;
 
   /// Extra space at the bottom of scrolling screens, so the floating
   /// tab bar and SOS row never cover the last item.
-  static const double bottomClearance = 112;
+  static const double bottomClearance = 120;
 }
 
 /// Corner radius scale. Used with continuous ("squircle") corners, see

@@ -15,6 +15,9 @@ class AppColors {
   static const Color surfaceHigh = Color(0xFF1C1C1E); // raised cards, snackbars
   static const Color surfaceHighest = Color(0xFF2C2C2E); // pressed, inputs
 
+  // The floating tab bar and SOS circle: a solid soft graphite.
+  static const Color navBar = Color(0xFF232325);
+
   // The "studio" grey behind car pictures.
   static const Color studioLight = Color(0xFF3A3A3C);
 

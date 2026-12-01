@@ -18,11 +18,31 @@ class AppShell extends StatelessWidget {
 
   // The tabs, in the same order as the branches in router.dart.
   static const List<PillNavItem> _tabs = [
-    PillNavItem(icon: AppIcons.home, label: 'Home'),
-    PillNavItem(icon: AppIcons.garage, label: 'Garage'),
-    PillNavItem(icon: AppIcons.club, label: 'Club'),
-    PillNavItem(icon: AppIcons.chat, label: 'Concierge'),
-    PillNavItem(icon: AppIcons.profile, label: 'Profile'),
+    PillNavItem(
+      icon: AppIcons.home,
+      selectedIcon: AppIcons.homeFill,
+      label: 'Home',
+    ),
+    PillNavItem(
+      icon: AppIcons.garage,
+      selectedIcon: AppIcons.garageFill,
+      label: 'Garage',
+    ),
+    PillNavItem(
+      icon: AppIcons.club,
+      selectedIcon: AppIcons.clubFill,
+      label: 'Club',
+    ),
+    PillNavItem(
+      icon: AppIcons.concierge,
+      selectedIcon: AppIcons.conciergeFill,
+      label: 'Concierge',
+    ),
+    PillNavItem(
+      icon: AppIcons.profile,
+      selectedIcon: AppIcons.profileFill,
+      label: 'Profile',
+    ),
   ];
 
   void _onTabSelected(int index) {

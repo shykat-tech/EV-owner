@@ -250,7 +250,7 @@ class _MessageBubble extends StatelessWidget {
   }
 }
 
-/// "Nadia is typing…" while you wait for a reply.
+/// "Ayesha is typing…" while you wait for a reply.
 /// Static text on purpose: an endless animation here would also never
 /// let `pumpAndSettle` in the tests finish.
 class _TypingBubble extends StatelessWidget {

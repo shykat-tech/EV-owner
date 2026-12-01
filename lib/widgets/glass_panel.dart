@@ -6,9 +6,8 @@ import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import 'motion.dart';
 
-/// A frosted-glass panel: blurs whatever is behind it, adds a faint fill
-/// (a touch brighter at the top, like light falling on glass) and a
-/// hairline edge. Continuous ("squircle") corners.
+/// A glass panel: a faint white fill, a hairline edge and continuous
+/// ("squircle") corners. With [blur], it also frosts what's behind it.
 ///
 /// Tappable if [onTap] is given: it sinks slightly while pressed.
 class GlassPanel extends StatelessWidget {
@@ -19,6 +18,7 @@ class GlassPanel extends StatelessWidget {
     this.radius = AppRadius.lg,
     this.onTap,
     this.borderColor,
+    this.blur = false,
   });
 
   final Widget child;
@@ -28,6 +28,11 @@ class GlassPanel extends StatelessWidget {
 
   /// Highlight edge (e.g. amber for "due soon"). Default: hairline white.
   final Color? borderColor;
+
+  /// Frost what's behind (only worth it over pictures or video, e.g. the
+  /// onboarding card). Over a plain black page it adds nothing but costs
+  /// a lot to draw, especially while screens animate.
+  final bool blur;
 
   @override
   Widget build(BuildContext context) {
@@ -40,29 +45,33 @@ class GlassPanel extends StatelessWidget {
       ),
     );
 
-    // 1. ClipRSuperellipse: cut everything to the continuous shape.
-    final panel = ClipRSuperellipse(
-      borderRadius: BorderRadius.circular(radius),
-      // 2. BackdropFilter: blur what is drawn *behind* this widget.
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-        // 3. The fill + hairline edge.
-        child: DecoratedBox(
-          decoration: ShapeDecoration(
-            shape: shape,
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                AppColors.glass.withValues(alpha: 0.09),
-                AppColors.glass.withValues(alpha: 0.04),
-              ],
-            ),
-          ),
-          child: Padding(padding: padding, child: child),
+    final fill = DecoratedBox(
+      decoration: ShapeDecoration(
+        shape: shape,
+        // A touch brighter at the top, like light falling on glass.
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            AppColors.glass.withValues(alpha: 0.09),
+            AppColors.glass.withValues(alpha: 0.04),
+          ],
         ),
       ),
+      child: Padding(padding: padding, child: child),
     );
+
+    final panel = blur
+        // ClipRSuperellipse + BackdropFilter: blur only what's behind
+        // this shape.
+        ? ClipRSuperellipse(
+            borderRadius: BorderRadius.circular(radius),
+            child: BackdropFilter(
+              filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+              child: fill,
+            ),
+          )
+        : fill;
 
     return Pressable(onTap: onTap, child: panel);
   }

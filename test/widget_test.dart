@@ -347,12 +347,12 @@ void main() {
       // and the concierge is "typing".
       expect(find.byType(PillNavBar), findsNothing);
       expect(find.text(RequestType.charging.firstMessage), findsOneWidget);
-      expect(find.text('Nadia is typing…'), findsOneWidget);
+      expect(find.text('Ayesha is typing…'), findsOneWidget);
 
       // Fast-forward the fake clock: the scripted reply arrives.
       await tester.pump(ConciergeNotifier.replyDelay);
       expect(find.textContaining('Hi Rahim'), findsOneWidget);
-      expect(find.text('Nadia is typing…'), findsNothing);
+      expect(find.text('Ayesha is typing…'), findsNothing);
 
       // Write our own message.
       await tester.enterText(find.byType(TextField), 'Thank you!');

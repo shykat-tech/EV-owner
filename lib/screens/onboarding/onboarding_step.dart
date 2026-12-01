@@ -45,6 +45,7 @@ class OnboardingStep extends StatelessWidget {
           SafeArea(
             top: false,
             child: GlassPanel(
+              blur: true, // frosted over the video
               radius: AppRadius.xl,
               padding: const EdgeInsets.all(AppSpacing.lg),
               child: Column(

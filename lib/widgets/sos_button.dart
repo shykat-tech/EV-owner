@@ -1,5 +1,3 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -82,7 +80,7 @@ class _SosButtonState extends State<SosButton>
         onTapDown: (_) => _onPressStart(),
         onTapUp: (_) => _onPressEnd(lifted: true),
         onTapCancel: () => _onPressEnd(lifted: false),
-        // At rest it matches the tab bar: the same dark glass circle with
+        // At rest it matches the tab bar: the same graphite circle with
         // a hairline edge and a small red "SOS". Red only takes over while
         // you hold it: the ring fills, then the circle floods red.
         child: AnimatedBuilder(
@@ -96,28 +94,31 @@ class _SosButtonState extends State<SosButton>
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  ClipOval(
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-                      child: Container(
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          // Glass → red as the hold progresses.
-                          color: Color.lerp(
-                            AppColors.surface.withValues(alpha: 0.85),
-                            colors.error,
-                            Curves.easeIn.transform(t),
-                          ),
-                          border: Border.all(
-                            color: Color.lerp(
-                              AppColors.glassBorder,
-                              colors.error,
-                              t,
-                            )!,
-                            width: 0.6,
-                          ),
-                        ),
+                  // Solid (no blur): crisp and identical on every phone.
+                  Container(
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      // Graphite → red as the hold progresses.
+                      color: Color.lerp(
+                        AppColors.navBar,
+                        colors.error,
+                        Curves.easeIn.transform(t),
                       ),
+                      border: Border.all(
+                        color: Color.lerp(
+                          AppColors.glassBorder,
+                          colors.error,
+                          t,
+                        )!,
+                        width: 0.5,
+                      ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: AppColors.shadow,
+                          blurRadius: 24,
+                          offset: Offset(0, 8),
+                        ),
+                      ],
                     ),
                   ),
                   // The ring that fills up over 3 seconds (hidden at rest).

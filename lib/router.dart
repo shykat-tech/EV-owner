@@ -139,6 +139,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
         branches: [
           StatefulShellBranch(
+            // Built at app start (hidden), so the first switch to this
+            // tab is instant instead of building a screen mid-animation.
+            preload: true,
             routes: [
               GoRoute(
                 path: '/home',
@@ -153,6 +156,9 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
+            // Built at app start (hidden), so the first switch to this
+            // tab is instant instead of building a screen mid-animation.
+            preload: true,
             routes: [
               GoRoute(
                 path: '/garage',
@@ -207,6 +213,9 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
+            // Built at app start (hidden), so the first switch to this
+            // tab is instant instead of building a screen mid-animation.
+            preload: true,
             routes: [
               GoRoute(
                 path: '/club',
@@ -255,6 +264,9 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
+            // Built at app start (hidden), so the first switch to this
+            // tab is instant instead of building a screen mid-animation.
+            preload: true,
             routes: [
               GoRoute(
                 path: '/concierge',
@@ -277,6 +289,9 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
           StatefulShellBranch(
+            // Built at app start (hidden), so the first switch to this
+            // tab is instant instead of building a screen mid-animation.
+            preload: true,
             routes: [
               GoRoute(
                 path: '/profile',

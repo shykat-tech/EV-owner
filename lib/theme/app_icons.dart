@@ -15,32 +15,57 @@ abstract final class AppIcons {
   // Each icon is a `const`: Flutter keeps only the glyphs we use
   // ("icon tree shaking"), so the font adds almost nothing to the app.
 
-  // --- Tabs ---------------------------------------------------------------
+  // --- Tabs (outline, and filled for the selected tab) ------------------
   static const home = IconData(
     0xf447,
     fontFamily: _font,
     fontPackage: _package,
   ); // house
-  static const garage = IconData(
-    0xf2c1,
+  static const homeFill = IconData(
+    0xf6ca,
     fontFamily: _font,
     fontPackage: _package,
-  ); // car, detailed
+  ); // house, filled
+  static const garage = IconData(
+    0xf686,
+    fontFamily: _font,
+    fontPackage: _package,
+  ); // gauge: the car's dashboard
+  static const garageFill = IconData(
+    0xf686,
+    fontFamily: _font,
+    fontPackage: _package,
+  ); // same glyph (there is no filled gauge)
   static const club = IconData(
     0xf740,
     fontFamily: _font,
     fontPackage: _package,
   ); // two people
+  static const clubFill = IconData(
+    0xf741,
+    fontFamily: _font,
+    fontPackage: _package,
+  ); // two people, filled
   static const concierge = IconData(
     0xf8bc,
     fontFamily: _font,
     fontPackage: _package,
   ); // two chat bubbles
-  static const profile = IconData(
-    0xf419,
+  static const conciergeFill = IconData(
+    0xf8bd,
     fontFamily: _font,
     fontPackage: _package,
-  ); // person in a circle
+  ); // two chat bubbles, filled
+  static const profile = IconData(
+    0xf47d,
+    fontFamily: _font,
+    fontPackage: _package,
+  ); // person
+  static const profileFill = IconData(
+    0xf47e,
+    fontFamily: _font,
+    fontPackage: _package,
+  ); // person, filled
 
   // --- Navigation & actions ----------------------------------------------
   static const chevronRight = IconData(

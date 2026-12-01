@@ -1,25 +1,29 @@
-import 'dart:ui' show ImageFilter;
-
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 
-/// One tab in the [PillNavBar].
+/// One tab in the [PillNavBar]: an outline icon, and a filled one for
+/// when it's selected (like iOS tab bars).
 class PillNavItem {
-  const PillNavItem({required this.icon, required this.label});
+  const PillNavItem({
+    required this.icon,
+    required this.selectedIcon,
+    required this.label,
+  });
 
-  /// A thin outline icon (the same one selected or not).
   final IconData icon;
+  final IconData selectedIcon;
+
+  /// Not shown on screen; used for the tooltip and screen readers.
   final String label;
 }
 
-/// The bottom bar: a dark glass capsule with the tabs and, in the same
-/// row, a [trailing] widget (the SOS button).
+/// The bottom bar: a solid dark capsule with equal slots. A white circle
+/// sits behind the selected tab and SLIDES to the tab you tap; the
+/// selected icon turns filled and dark. Other icons are thin outlines.
 ///
-/// The selected tab is a white pill with icon + name; the others are
-/// just outline icons. Every tab has a tooltip with its name (long-press,
-/// screen readers, tests).
+/// [trailing] (the SOS button) sits in the same row, same height.
 class PillNavBar extends StatelessWidget {
   const PillNavBar({
     super.key,
@@ -35,11 +39,18 @@ class PillNavBar extends StatelessWidget {
   final Widget? trailing;
 
   /// Height of the capsule (and of the SOS circle next to it).
-  static const double height = 56;
+  static const double height = 64;
+
+  /// Inner padding of the capsule, and the white circle's size.
+  static const double _inset = 6;
+  static const double _circle = height - _inset * 2;
+
+  /// The slide: long and gently decelerating, so it glides.
+  static const _slide = Duration(milliseconds: 420);
+  static const Curve _slideCurve = Curves.easeOutQuint;
 
   @override
   Widget build(BuildContext context) {
-    const shape = BorderRadius.all(Radius.circular(AppRadius.pill));
     final extra = trailing;
 
     // SafeArea keeps it above the phone's gesture bar.
@@ -52,46 +63,76 @@ class PillNavBar extends StatelessWidget {
         AppSpacing.md,
         AppSpacing.md,
       ),
-      child: Row(
-        children: [
-          Expanded(
-            child: ClipRRect(
-              borderRadius: shape,
-              child: BackdropFilter(
-                filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
-                child: Container(
-                  height: height,
-                  padding: const EdgeInsets.all(AppSpacing.xs + 2),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface.withValues(alpha: 0.85),
-                    borderRadius: shape,
-                    border: Border.all(color: AppColors.glassBorder),
+      // RepaintBoundary: the bar paints on its own layer, so page
+      // animations behind it don't make it repaint (and vice versa).
+      child: RepaintBoundary(
+        child: Row(
+          children: [
+            Expanded(
+              child: Container(
+                height: height,
+                padding: const EdgeInsets.all(_inset),
+                // Solid fill (no blur): crisp, cheap to draw, and the same
+                // colour on every phone.
+                decoration: const ShapeDecoration(
+                  color: AppColors.navBar,
+                  shape: StadiumBorder(
+                    side: BorderSide(color: AppColors.glassBorder, width: 0.5),
                   ),
-                  // LayoutBuilder: gives us the capsule's width, so we can
-                  // compute each tab's width (selected = 3 parts, others 1).
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final part = constraints.maxWidth / (items.length + 2);
-                      return Row(
-                        children: [
-                          for (var i = 0; i < items.length; i++)
-                            _NavButton(
-                              item: items[i],
-                              selected: i == currentIndex,
-                              width: i == currentIndex ? part * 3 : part,
-                              selectedWidth: part * 3,
-                              onTap: () => onSelected(i),
+                  shadows: [
+                    BoxShadow(
+                      color: AppColors.shadow,
+                      blurRadius: 24,
+                      offset: Offset(0, 8),
+                    ),
+                  ],
+                ),
+                // LayoutBuilder: gives the capsule's width, so we know
+                // where each slot is and where the circle should go.
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final slot = constraints.maxWidth / items.length;
+                    return Stack(
+                      // Fill the capsule, and never clip the circle.
+                      fit: StackFit.expand,
+                      clipBehavior: Clip.none,
+                      children: [
+                        // The white circle, gliding to the selected slot.
+                        AnimatedPositioned(
+                          duration: _slide,
+                          curve: _slideCurve,
+                          left: slot * currentIndex + (slot - _circle) / 2,
+                          top: 0,
+                          width: _circle,
+                          height: _circle,
+                          child: const DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: AppColors.pill,
+                              shape: BoxShape.circle,
                             ),
-                        ],
-                      );
-                    },
-                  ),
+                          ),
+                        ),
+                        Row(
+                          children: [
+                            for (var i = 0; i < items.length; i++)
+                              Expanded(
+                                child: _NavButton(
+                                  item: items[i],
+                                  selected: i == currentIndex,
+                                  onTap: () => onSelected(i),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
                 ),
               ),
             ),
-          ),
-          if (extra != null) ...[const SizedBox(width: AppSpacing.sm), extra],
-        ],
+            if (extra != null) ...[const SizedBox(width: AppSpacing.sm), extra],
+          ],
+        ),
       ),
     );
   }
@@ -101,86 +142,37 @@ class _NavButton extends StatelessWidget {
   const _NavButton({
     required this.item,
     required this.selected,
-    required this.width,
-    required this.selectedWidth,
     required this.onTap,
   });
 
   final PillNavItem item;
   final bool selected;
-  final double width;
-
-  /// The full width of a selected tab (the content is laid out for it).
-  final double selectedWidth;
   final VoidCallback onTap;
-
-  static const _duration = Duration(milliseconds: 320);
-  static const _curve = Curves.easeOutCubic;
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-    final iconColor = selected ? AppColors.onPill : colors.onSurfaceVariant;
-
     // Tooltip: the tab's name on long-press (and for screen readers).
     return Tooltip(
       message: item.label,
       child: Semantics(
         selected: selected,
         button: true,
+        label: item.label,
         child: GestureDetector(
           onTap: onTap,
           behavior: HitTestBehavior.opaque,
-          // AnimatedContainer animates width AND colour together: the new
-          // tab grows into a white pill while the old one shrinks back.
-          child: AnimatedContainer(
-            duration: _duration,
-            curve: _curve,
-            width: width,
-            height: double.infinity,
-            decoration: BoxDecoration(
-              color: selected ? AppColors.pill : AppColors.pill.withAlpha(0),
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-            ),
-            // The content is always laid out at full pill width
-            // (OverflowBox) and clipped to the animating width (ClipRect),
-            // so the name is *revealed* as the pill grows, never squashed.
-            child: ClipRect(
-              child: OverflowBox(
-                minWidth: 0,
-                maxWidth: selected ? selectedWidth : width,
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    // TweenAnimationBuilder: the icon colour fades too.
-                    TweenAnimationBuilder<Color?>(
-                      tween: ColorTween(end: iconColor),
-                      duration: _duration,
-                      builder: (context, color, _) =>
-                          Icon(item.icon, size: 20, color: color),
-                    ),
-                    if (selected) ...[
-                      const SizedBox(width: AppSpacing.xs),
-                      // Flexible + FittedBox: "Concierge" shrinks a little on
-                      // narrow phones instead of overflowing.
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            item.label,
-                            maxLines: 1,
-                            style: textTheme.labelLarge?.copyWith(
-                              color: AppColors.onPill,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                    ],
-                  ],
-                ),
+          child: Center(
+            // AnimatedSwitcher: outline ↔ filled icon cross-fade while the
+            // circle slides in underneath.
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 220),
+              switchInCurve: Curves.easeOut,
+              switchOutCurve: Curves.easeIn,
+              child: Icon(
+                selected ? item.selectedIcon : item.icon,
+                key: ValueKey(selected),
+                size: 24,
+                color: selected ? AppColors.onPill : AppColors.textSecondary,
               ),
             ),
           ),
