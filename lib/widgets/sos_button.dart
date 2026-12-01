@@ -1,6 +1,9 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_colors.dart';
 import 'pill_nav_bar.dart';
 
 /// The red SOS button. You must **hold it for 3 seconds** (a ring fills
@@ -79,56 +82,70 @@ class _SosButtonState extends State<SosButton>
         onTapDown: (_) => _onPressStart(),
         onTapUp: (_) => _onPressEnd(lifted: true),
         onTapCancel: () => _onPressEnd(lifted: false),
+        // At rest it matches the tab bar: the same dark glass circle with
+        // a hairline edge and a small red "SOS". Red only takes over while
+        // you hold it: the ring fills, then the circle floods red.
         child: AnimatedBuilder(
           animation: _hold,
-          builder: (context, child) {
+          builder: (context, _) {
+            final t = _hold.value; // 0 → 1 over the 3-second hold
+            final textTheme = Theme.of(context).textTheme;
             return SizedBox(
               width: PillNavBar.height,
               height: PillNavBar.height,
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  // Grows a little while held.
-                  Transform.scale(
-                    scale: 1 + _hold.value * 0.12,
-                    child: Container(
-                      width: PillNavBar.height - 4,
-                      height: PillNavBar.height - 4,
-                      decoration: BoxDecoration(
-                        color: colors.error,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: colors.error.withValues(
-                              alpha: 0.3 + _hold.value * 0.4,
-                            ),
-                            blurRadius: 12 + _hold.value * 20,
+                  ClipOval(
+                    child: BackdropFilter(
+                      filter: ImageFilter.blur(sigmaX: 20, sigmaY: 20),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          // Glass → red as the hold progresses.
+                          color: Color.lerp(
+                            AppColors.surface.withValues(alpha: 0.85),
+                            colors.error,
+                            Curves.easeIn.transform(t),
                           ),
-                        ],
+                          border: Border.all(
+                            color: Color.lerp(
+                              AppColors.glassBorder,
+                              colors.error,
+                              t,
+                            )!,
+                            width: 0.6,
+                          ),
+                        ),
                       ),
-                      alignment: Alignment.center,
-                      child: child,
                     ),
                   ),
-                  // The ring that fills up over 3 seconds.
-                  SizedBox.expand(
-                    child: CircularProgressIndicator(
-                      value: _hold.value,
-                      strokeWidth: 4,
-                      color: colors.onError,
-                      backgroundColor: Colors.transparent,
+                  // The ring that fills up over 3 seconds (hidden at rest).
+                  if (t > 0)
+                    Padding(
+                      padding: const EdgeInsets.all(3),
+                      child: SizedBox.expand(
+                        child: CircularProgressIndicator(
+                          value: t,
+                          strokeWidth: 2.5,
+                          strokeCap: StrokeCap.round,
+                          color: Color.lerp(colors.error, colors.onError, t),
+                          backgroundColor: Colors.transparent,
+                        ),
+                      ),
+                    ),
+                  Text(
+                    'SOS',
+                    style: textTheme.labelMedium?.copyWith(
+                      color: Color.lerp(colors.error, colors.onError, t),
+                      fontWeight: FontWeight.w600,
+                      letterSpacing: 1.2,
                     ),
                   ),
                 ],
               ),
             );
           },
-          // `child` is built once and passed into builder (cheaper).
-          child: Text(
-            'SOS',
-            style: Theme.of(context).textTheme.labelLarge
-                ?.copyWith(color: colors.onError, fontWeight: FontWeight.w700),
-          ),
         ),
       ),
     );
