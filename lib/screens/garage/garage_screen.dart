@@ -132,7 +132,10 @@ class GarageScreen extends ConsumerWidget {
                         _BigNumber(
                           formatNumber(
                             live?.distanceKm ?? tripTotals.km,
-                            decimals: 1,
+                            // One decimal only for short distances.
+                            decimals: (live?.distanceKm ?? tripTotals.km) < 100
+                                ? 1
+                                : 0,
                           ),
                           unit: 'km',
                         ),
@@ -198,10 +201,11 @@ class _Tile extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Material(
-      color: Colors.transparent,
+      // Filled, no border: tiles stand out by tone, not by lines.
+      color: colors.surfaceContainerHigh,
       shape: RoundedSuperellipseBorder(
         borderRadius: BorderRadius.circular(AppRadius.md),
-        side: BorderSide(color: highlight ?? colors.outline),
+        // No border, ever: a highlight only brightens the label.
       ),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
@@ -366,7 +370,7 @@ class _CarTile extends StatelessWidget {
     return Container(
       height: 180,
       decoration: BoxDecoration(
-        border: Border.all(color: colors.outline),
+        color: colors.surfaceContainerHigh, // filled, no border
         borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       clipBehavior: Clip.antiAlias,

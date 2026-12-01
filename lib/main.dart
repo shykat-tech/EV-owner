@@ -41,7 +41,7 @@ class EvClubApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'EV Club',
       debugShowCheckedModeBanner: false,
-      // One theme, one accent (Champagne) for every owner.
+      // One monochrome theme for every owner.
       theme: AppTheme.dark(),
       // Bouncy, glow-free scrolling everywhere (iOS feel).
       scrollBehavior: const AppScrollBehavior(),

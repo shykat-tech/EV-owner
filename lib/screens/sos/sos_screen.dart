@@ -14,6 +14,7 @@ import '../../theme/app_spacing.dart';
 import '../concierge/concierge_screen.dart';
 import '../../theme/app_icons.dart';
 import '../../widgets/motion.dart';
+import '../../theme/app_colors.dart';
 
 /// SOS, step 2 and 3: a 5-second countdown you can cancel, then the
 /// Help screen (location, Call 999, tow, concierge, "I am safe").
@@ -109,14 +110,14 @@ class _CountdownView extends StatelessWidget {
                     builder: (context, value, _) => CircularProgressIndicator(
                       value: value,
                       strokeWidth: 8,
-                      color: colors.error,
+                      color: AppColors.sos,
                       backgroundColor: colors.outline,
                     ),
                   ),
                 ),
                 Text(
                   '$secondsLeft',
-                  style: textTheme.displayLarge?.copyWith(color: colors.error),
+                  style: textTheme.displayLarge?.copyWith(color: AppColors.sos),
                 ),
               ],
             ),
@@ -200,13 +201,13 @@ class _HelpView extends ConsumerWidget {
                     height: AppSpacing.xxl,
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: colors.error,
+                      color: AppColors.sos,
                       borderRadius: BorderRadius.circular(AppRadius.md),
                     ),
                     child: Text(
                       'SOS',
                       style: textTheme.labelLarge?.copyWith(
-                        color: colors.onError,
+                        color: AppColors.onSos,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -304,13 +305,13 @@ class _HelpAction extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
-    final foreground = emergency ? colors.onError : colors.onSurface;
+    final foreground = emergency ? AppColors.onSos : colors.onSurface;
     final muted = emergency
-        ? colors.onError.withValues(alpha: 0.85)
+        ? AppColors.onSos.withValues(alpha: 0.85)
         : colors.onSurfaceVariant;
 
     return Material(
-      color: emergency ? colors.error : colors.surfaceContainer,
+      color: emergency ? AppColors.sos : colors.surfaceContainer,
       borderRadius: BorderRadius.circular(AppRadius.lg),
       clipBehavior: Clip.antiAlias,
       child: InkWell(

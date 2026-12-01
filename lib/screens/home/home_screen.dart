@@ -1,4 +1,4 @@
-import 'dart:ui' show ImageFilter, TileMode;
+import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -6,13 +6,16 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/club_data.dart';
+import '../../models/club_event.dart';
 import '../../models/owner.dart';
 import '../../models/vehicle_document.dart';
 import '../../providers/charging_provider.dart';
+import '../../providers/concierge_provider.dart';
 import '../../providers/documents_provider.dart';
 import '../../providers/owner_provider.dart';
 import '../../providers/rsvp_provider.dart';
 import '../../providers/trips_provider.dart';
+import '../../theme/app_accent.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/app_spacing.dart';
@@ -24,19 +27,15 @@ import '../../widgets/member_card.dart';
 import '../../widgets/motion.dart';
 import '../garage/documents_screen.dart';
 
-/// Home tab, in layers (bottom → top): a misty studio photo (fixed), the
-/// owner's car (pinned), then the content, which scrolls UP OVER the car:
-/// frosted-glass tiles blur whatever passes behind them. Greeting, the car, stats, the next document (with a
-/// countdown bar), membership, and the next club event.
+/// Home tab (Shykat's gauge reference, option A): avatar and bell, a
+/// two-tone welcome, a sideways row of gauge cards (each with a faded
+/// crop of the car), the car running off the right edge, then upcoming
+/// club events, the concierge, and the membership card.
 ///
-/// Only our own data: no access to the car's systems (no battery, range
-/// or temperature), see CLAUDE.md.
+/// Monochrome, no card borders. Only our own data: no access to the
+/// car's systems (no battery, range or temperature), see CLAUDE.md.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
-
-  /// Greeting row height, and the pinned car's height below it.
-  static const double _greetingHeight = 76;
-  static const double _carHeight = 200;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -44,169 +43,76 @@ class HomeScreen extends ConsumerWidget {
     // The router only shows Home after onboarding, so owner is set.
     if (owner == null) return const SizedBox.shrink();
 
-    final trips = ref.watch(tripTotalsProvider);
-    final thisMonth = ref.watch(thisMonthChargingProvider);
-    // Documents are sorted soonest-expiry first, so the first is "next".
-    final documents = ref.watch(documentsProvider);
-    final nextDocument = documents.isEmpty ? null : documents.first;
+    final events = ClubData.upcomingEvents();
 
     // Light status-bar icons (clock, battery), since the page is dark.
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        body: Stack(
-          children: [
-            // 1. The studio photo: fixed, never scrolls.
-            const Positioned.fill(child: _StudioBackdrop()),
-            // 2. The car: pinned under the greeting.
-            Positioned(
-              top:
-                  MediaQuery.paddingOf(context).top +
-                  AppSpacing.sm +
-                  _greetingHeight,
-              left: 0,
-              right: 0,
-              height: _carHeight,
-              child: _PinnedCar(owner: owner),
-            ),
-            // 3. The content, scrolling over the car. BackdropGroup lets all
-            //    the glass tiles share ONE backdrop capture (much cheaper
-            //    than one per tile).
-            BackdropGroup(
-              child: ListView(
-                padding: EdgeInsets.fromLTRB(
-                  AppSpacing.md,
-                  MediaQuery.paddingOf(context).top + AppSpacing.sm,
-                  AppSpacing.md,
-                  AppSpacing.bottomClearance,
-                ),
-                children: staggered([
-                  SizedBox(
-                    height: _greetingHeight,
-                    child: _TopBar(firstName: owner.firstName),
-                  ),
-                  // Empty space where the pinned car shows through.
-                  const SizedBox(height: _carHeight),
-                  _CarNameRow(owner: owner),
-                  _TilePair(
-                    left: _StatTile(
-                      icon: AppIcons.speed,
-                      label: 'Driven',
-                      value: formatNumber(
-                        trips.km,
-                        decimals: trips.km < 100 ? 1 : 0,
-                      ),
-                      unit: 'km',
-                      onTap: () => context.go('/garage/trips'),
-                    ),
-                    right: _StatTile(
-                      icon: AppIcons.charging,
-                      label: 'This month',
-                      value: formatNumber(thisMonth.kWh),
-                      unit: 'kWh',
-                      onTap: () => context.go('/garage/charging'),
-                    ),
-                  ),
-                  _DocumentTile(document: nextDocument),
-                  _TilePair(
-                    left: _StatTile(
-                      icon: AppIcons.money,
-                      label: 'Charging spend',
-                      value: formatTaka(thisMonth.costBdt),
-                      onTap: () => context.go('/garage/charging'),
-                    ),
-                    right: _StatTile(
-                      icon: AppIcons.route,
-                      label: 'Trips',
-                      value: '${trips.trips}',
-                      onTap: () => context.go('/garage/trips'),
-                    ),
-                  ),
-                  _MembershipCard(owner: owner),
-                  const _SectionTitle('Coming up'),
-                  const _EventTile(),
-                ]),
+        body: ListView(
+          padding: EdgeInsets.only(
+            top: MediaQuery.paddingOf(context).top + AppSpacing.sm,
+            bottom: AppSpacing.bottomClearance,
+          ),
+          children: staggered([
+            _Header(owner: owner),
+            _Welcome(owner: owner),
+            _GaugeRow(owner: owner),
+            _CarStage(owner: owner),
+            // "If any event comes, show it on the homepage."
+            if (events.isNotEmpty) ...[
+              _SectionHeader(
+                title: 'Coming up',
+                action: 'See all',
+                onAction: () => context.go('/home/club'),
               ),
-            ),
-          ],
+              for (final event in events.take(2)) _EventCard(event: event),
+            ],
+            const _SectionHeader(title: 'Concierge'),
+            const _ConciergeCard(),
+            _MembershipCard(owner: owner),
+          ]),
         ),
       ),
     );
   }
 }
 
-/// The page background: a frame from the onboarding film (the car in
-/// fog), pre-blurred and stored small in the app, so drawing it costs
-/// almost nothing. Shown dimmed, darker towards the bottom.
-class _StudioBackdrop extends StatelessWidget {
-  const _StudioBackdrop();
+/// Avatar (opens Profile) on the left, notifications on the right.
+class _Header extends StatelessWidget {
+  const _Header({required this.owner});
 
-  static const path = 'assets/images/home_backdrop.webp';
+  final Owner owner;
 
   @override
   Widget build(BuildContext context) {
-    // RepaintBoundary: painted once, reused while the content scrolls.
-    return RepaintBoundary(
-      child: Stack(
-        fit: StackFit.expand,
+    final accent = AppAccent.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      child: Row(
         children: [
-          const ColoredBox(color: AppColors.background),
-          Image.asset(
-            path,
-            fit: BoxFit.cover,
-            opacity: const AlwaysStoppedAnimation(0.55),
-            // If the file is missing, just stay black.
-            errorBuilder: (_, _, _) => const SizedBox.shrink(),
-          ),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: [
-                  AppColors.background.withValues(alpha: 0.2),
-                  AppColors.background.withValues(alpha: 0.45),
-                  AppColors.background.withValues(alpha: 0.8),
-                ],
-                stops: const [0, 0.5, 1],
+          Pressable(
+            onTap: () => context.go('/profile'),
+            child: Semantics(
+              button: true,
+              label: 'Profile',
+              child: Container(
+                width: 44,
+                height: 44,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: accent.gradient, // silver
+                ),
+                child: Text(
+                  owner.firstName.isEmpty ? '' : owner.firstName[0],
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(color: accent.onAccent),
+                ),
               ),
             ),
           ),
-        ],
-      ),
-    );
-  }
-}
-
-/// Greeting on the left, notifications button on the right.
-class _TopBar extends StatelessWidget {
-  const _TopBar({required this.firstName});
-
-  final String firstName;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Welcome back,',
-                  style: textTheme.bodyMedium?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-                Text(firstName, style: textTheme.displaySmall),
-              ],
-            ),
-          ),
+          const Spacer(),
           GlassIconButton(
             icon: AppIcons.bell,
             tooltip: 'Notifications',
@@ -218,223 +124,249 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-/// The car in the owner's colour, pinned in place: the page scrolls
-/// over it, and the glass tiles blur it as they pass.
-class _PinnedCar extends StatelessWidget {
-  const _PinnedCar({required this.owner});
+/// Two-tone welcome: a grey line, then a white line, large and light.
+class _Welcome extends StatelessWidget {
+  const _Welcome({required this.owner});
 
   final Owner owner;
 
   @override
   Widget build(BuildContext context) {
-    final car = owner.car;
-    return IgnorePointer(
-      child: Center(
-        child: FractionallySizedBox(
-          widthFactor: 0.88,
-          child: CarImage(
-            imagePath: car.imagePath,
-            colour: car.colour,
-            colourName: car.colourName,
-          ),
-        ),
-      ),
+    final style = Theme.of(context).textTheme.headlineMedium?.copyWith(
+      fontWeight: FontWeight.w400,
+      letterSpacing: -0.9,
+      height: 1.18,
     );
-  }
-}
-
-/// The car's name and body type, with its colour chip.
-class _CarNameRow extends StatelessWidget {
-  const _CarNameRow({required this.owner});
-
-  final Owner owner;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
-    final car = owner.car;
-
     return Padding(
       padding: const EdgeInsets.fromLTRB(
-        AppSpacing.xs,
-        0,
-        AppSpacing.xs,
         AppSpacing.md,
+        AppSpacing.lg,
+        AppSpacing.md,
+        AppSpacing.lg,
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(car.displayName, style: textTheme.titleLarge),
-                Text(
-                  car.bodyType,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
+          Text(
+            'Welcome back, ${owner.firstName}.',
+            style: style?.copyWith(color: AppColors.textSecondary),
           ),
-          // Colour chip: a dot in the car's colour + its name.
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md - AppSpacing.xs,
-              vertical: AppSpacing.sm,
-            ),
-            decoration: const ShapeDecoration(
-              color: AppColors.glass,
-              shape: StadiumBorder(
-                side: BorderSide(color: AppColors.glassBorder, width: 0.5),
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    color: car.colour,
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.hairline),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.sm),
-                Text(car.colourName, style: textTheme.labelMedium),
-              ],
-            ),
-          ),
+          Text('Your ${owner.car.displayName}, at a glance.', style: style),
         ],
       ),
     );
   }
 }
 
-/// The tile surface used by every Home tile: real frosted glass. It
-/// blurs whatever scrolls behind it (the car, the misty photo), with a
-/// faint fill that is a touch brighter at the top, a hairline edge and
-/// continuous corners. Sinks when pressed.
-class _Tile extends StatelessWidget {
-  const _Tile({required this.child, this.onTap, this.height});
+// --- Gauges -----------------------------------------------------------------
 
-  final Widget child;
+/// The sideways row of gauge cards (swipe it).
+class _GaugeRow extends ConsumerWidget {
+  const _GaugeRow({required this.owner});
+
+  final Owner owner;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final documents = ref.watch(documentsProvider);
+    final sessions = ref.watch(chargingProvider);
+    final thisMonth = ref.watch(thisMonthChargingProvider);
+    final trips = ref.watch(tripTotalsProvider);
+    final today = DateTime.now();
+    final carImage = owner.car.imagePath;
+
+    // 1. Next document: the tick arc fills over the last 30 days.
+    final VehicleDocument? next = documents.isEmpty ? null : documents.first;
+    final days = next?.daysLeft(today);
+    const window = VehicleDocument.dueSoonDays;
+    final docProgress = days == null
+        ? 0.0
+        : (1 - days / window).clamp(0.0, 1.0).toDouble();
+
+    // 2. Charging price this month, on a 0–25 ৳/kWh dial.
+    final price = thisMonth.averageCostPerKwh;
+
+    // 4. Driven: the dial shows progress to the next 1,000 km milestone.
+    final toMilestone = (trips.km % 1000) / 1000;
+
+    final cards = [
+      _GaugeCard(
+        label: next?.type.label ?? 'Documents',
+        graphic: _TickArc(progress: docProgress),
+        value: days == null ? 'Add' : '${math.max(days, 0)}',
+        unit: days == null
+            ? 'reminders'
+            : (days == 1 ? 'day left' : 'days left'),
+        carImage: carImage,
+        carAlignment: const Alignment(-1, 0.2), // the front
+        onTap: () => context.go(
+          next == null ? DocumentsScreen.addPath : '/garage/documents',
+        ),
+      ),
+      _GaugeCard(
+        label: 'Charging price',
+        graphic: _Dial(progress: price == null ? 0 : price / 25),
+        value: price == null ? '–' : '৳${formatNumber(price, decimals: 1)}',
+        unit: 'per kWh',
+        carImage: carImage,
+        carAlignment: const Alignment(-0.35, 1), // front wheel
+        onTap: () => context.go('/garage/charging'),
+      ),
+      _GaugeCard(
+        label: 'This month',
+        graphic: _MiniBars(
+          values: [for (final s in sessions.take(7).toList().reversed) s.kWh],
+        ),
+        value: formatNumber(thisMonth.kWh),
+        unit: 'kWh',
+        carImage: carImage,
+        carAlignment: const Alignment(1, 0.2), // the rear
+        onTap: () => context.go('/garage/charging'),
+      ),
+      _GaugeCard(
+        label: 'Driven',
+        graphic: _Dial(progress: toMilestone),
+        value: formatNumber(trips.km, decimals: trips.km < 100 ? 1 : 0),
+        unit: 'km',
+        carImage: carImage,
+        carAlignment: const Alignment(0.4, -0.6), // the roof line
+        onTap: () => context.go('/garage/trips'),
+      ),
+    ];
+
+    return SizedBox(
+      height: 172,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+        itemCount: cards.length,
+        separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm + 2),
+        itemBuilder: (context, index) => cards[index],
+      ),
+    );
+  }
+}
+
+/// One gauge card: label, a graphic, then a big value with its unit.
+/// A faded, grey crop of the owner's car sits behind (a different part of
+/// the car on each card). No border.
+class _GaugeCard extends StatelessWidget {
+  const _GaugeCard({
+    required this.label,
+    required this.graphic,
+    required this.value,
+    required this.unit,
+    required this.carImage,
+    required this.carAlignment,
+    this.onTap,
+  });
+
+  final String label;
+  final Widget graphic;
+  final String value;
+  final String unit;
+  final String? carImage;
+
+  /// Which part of the car shows through (-1 = left/front … 1 = right).
+  final Alignment carAlignment;
   final VoidCallback? onTap;
-  final double? height;
 
-  static const double _radius = AppRadius.lg - 2;
+  /// Greyscale (luminance) matrix: the car crop stays monochrome.
+  static const List<double> _greyscale = [
+    0.2126, 0.7152, 0.0722, 0, 0, //
+    0.2126, 0.7152, 0.0722, 0, 0, //
+    0.2126, 0.7152, 0.0722, 0, 0, //
+    0, 0, 0, 1, 0,
+  ];
 
   @override
   Widget build(BuildContext context) {
-    // Light glass: a little white over a little graphite.
-    final top = Color.alphaBlend(
-      AppColors.pill.withValues(alpha: 0.10),
-      AppColors.surfaceHigh.withValues(alpha: 0.35),
-    );
-    final bottom = Color.alphaBlend(
-      AppColors.pill.withValues(alpha: 0.04),
-      AppColors.surfaceHigh.withValues(alpha: 0.35),
-    );
+    final textTheme = Theme.of(context).textTheme;
+    final image = carImage;
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm + 2),
-      child: Pressable(
-        onTap: onTap,
-        child: ClipRSuperellipse(
-          borderRadius: BorderRadius.circular(_radius),
-          // .grouped: shares the BackdropGroup's single capture.
-          // TileMode.mirror: at the screen's edges the blur reflects the
-          // picture instead of reading outside it (no odd colours).
-          child: BackdropFilter.grouped(
-            filter: ImageFilter.blur(
-              sigmaX: 22,
-              sigmaY: 22,
-              tileMode: TileMode.mirror,
-            ),
-            child: Container(
-              height: height,
-              padding: const EdgeInsets.all(AppSpacing.md + 2),
-              decoration: ShapeDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: [top, bottom],
-                ),
-                shape: AppShapes.continuous(
-                  _radius,
-                  side: BorderSide(
-                    color: AppColors.pill.withValues(alpha: 0.16),
-                    width: 0.5,
+    return Pressable(
+      onTap: onTap,
+      child: Container(
+        width: 136,
+        decoration: ShapeDecoration(
+          color: AppColors.surfaceHigh,
+          shape: AppShapes.continuous(AppRadius.lg - 4),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Stack(
+          children: [
+            // The car crop: the whole car drawn 3× the card's width, so
+            // only one part of it is inside the card.
+            if (image != null)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: Opacity(
+                    opacity: 0.22,
+                    child: OverflowBox(
+                      maxWidth: 420,
+                      alignment: carAlignment,
+                      child: ColorFiltered(
+                        colorFilter: const ColorFilter.matrix(_greyscale),
+                        child: Image.asset(image, width: 420),
+                      ),
+                    ),
                   ),
                 ),
               ),
-              child: child,
+            Padding(
+              padding: const EdgeInsets.all(AppSpacing.md - 2),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.labelMedium?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  Expanded(child: Center(child: graphic)),
+                  _Value(value: value, unit: unit),
+                ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// Two tiles side by side.
-class _TilePair extends StatelessWidget {
-  const _TilePair({required this.left, required this.right});
-
-  final Widget left;
-  final Widget right;
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Expanded(child: left),
-        const SizedBox(width: AppSpacing.sm + 2),
-        Expanded(child: right),
-      ],
-    );
-  }
-}
-
-/// A big number with a small unit after it, as ONE text ("1.1 km"), so
-/// screen readers (and tests) read it naturally.
-class _BigValue extends StatelessWidget {
-  const _BigValue({required this.value, this.unit, this.size});
+/// "12 days left": the value large and light, the unit small and grey,
+/// as one text (so it reads naturally: "1.1 km").
+class _Value extends StatelessWidget {
+  const _Value({required this.value, required this.unit});
 
   final String value;
-  final String? unit;
-  final double? size;
+  final String unit;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
-    final u = unit;
-
-    // Text.rich: one text, differently styled parts (like nested <span>s).
     return FittedBox(
       fit: BoxFit.scaleDown,
       alignment: Alignment.centerLeft,
       child: Text.rich(
         TextSpan(
           text: value,
-          // Big and light, like the reference.
-          style: textTheme.headlineLarge?.copyWith(
-            fontSize: size,
+          style: textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.w400,
-            letterSpacing: -1,
+            letterSpacing: -0.6,
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
           children: [
-            if (u != null)
-              TextSpan(
-                text: ' $u',
-                style: textTheme.bodyMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
+            TextSpan(
+              text: ' $unit',
+              style: textTheme.labelMedium?.copyWith(
+                color: AppColors.textSecondary,
               ),
+            ),
           ],
         ),
         maxLines: 1,
@@ -443,149 +375,390 @@ class _BigValue extends StatelessWidget {
   }
 }
 
-/// Small square-ish tile: icon top-left, then label and big value.
-class _StatTile extends StatelessWidget {
-  const _StatTile({
-    required this.icon,
-    required this.label,
-    required this.value,
-    this.unit,
-    this.onTap,
-  });
+/// The reference's battery gauge: 25 ticks on an arc; the first
+/// [progress] share bright, the rest dim, a dot at the current tick.
+class _TickArc extends StatelessWidget {
+  const _TickArc({required this.progress});
 
-  final IconData icon;
-  final String label;
-  final String value;
-  final String? unit;
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) {
+    // Grows in from 0 when the card appears.
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: progress),
+      duration: AppMotion.slow * 2,
+      curve: AppMotion.ease,
+      builder: (context, t, _) =>
+          CustomPaint(size: const Size(104, 48), painter: _TickArcPainter(t)),
+    );
+  }
+}
+
+class _TickArcPainter extends CustomPainter {
+  _TickArcPainter(this.progress);
+
+  final double progress;
+
+  static const _ticks = 25;
+  static const _from = 190 * math.pi / 180; // left, a bit below centre
+  static const _to = 350 * math.pi / 180; // right
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final centre = Offset(size.width / 2, size.height + 4);
+    const inner = 36.0, outer = 46.0;
+    final lit = (progress * (_ticks - 1)).round();
+
+    for (var i = 0; i < _ticks; i++) {
+      final a = _from + (_to - _from) * i / (_ticks - 1);
+      final dir = Offset(math.cos(a), math.sin(a));
+      canvas.drawLine(
+        centre + dir * inner,
+        centre + dir * outer,
+        Paint()
+          ..color = i <= lit && progress > 0
+              ? AppColors.textPrimary
+              : AppColors.textPrimary.withValues(alpha: 0.16)
+          ..strokeWidth = i == lit && progress > 0 ? 2.4 : 1.6
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+    if (progress > 0) {
+      final a = _from + (_to - _from) * lit / (_ticks - 1);
+      canvas.drawCircle(
+        centre + Offset(math.cos(a), math.sin(a)) * 29,
+        2.6,
+        Paint()..color = AppColors.textPrimary,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TickArcPainter old) => old.progress != progress;
+}
+
+/// The reference's range gauge: a round 270° dial with a bright arc.
+class _Dial extends StatelessWidget {
+  const _Dial({required this.progress});
+
+  final double progress;
+
+  @override
+  Widget build(BuildContext context) {
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: progress.clamp(0.0, 1.0)),
+      duration: AppMotion.slow * 2,
+      curve: AppMotion.ease,
+      builder: (context, t, _) =>
+          CustomPaint(size: const Size(64, 64), painter: _DialPainter(t)),
+    );
+  }
+}
+
+class _DialPainter extends CustomPainter {
+  _DialPainter(this.progress);
+
+  final double progress;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final arc = (Offset.zero & size).deflate(5);
+    const start = 135 * math.pi / 180; // bottom-left
+    const sweep = 270 * math.pi / 180;
+    Paint stroke(Color c) => Paint()
+      ..color = c
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4.5
+      ..strokeCap = StrokeCap.round;
+
+    canvas.drawArc(
+      arc,
+      start,
+      sweep,
+      false,
+      stroke(AppColors.textPrimary.withValues(alpha: 0.12)),
+    );
+    if (progress > 0) {
+      canvas.drawArc(
+        arc,
+        start,
+        sweep * progress,
+        false,
+        stroke(AppColors.textPrimary),
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DialPainter old) => old.progress != progress;
+}
+
+/// Small bars: the last charges' kWh, oldest → newest (newest bright).
+class _MiniBars extends StatelessWidget {
+  const _MiniBars({required this.values});
+
+  final List<double> values;
+
+  static const double _height = 44;
+  static const int _slots = 7;
+
+  @override
+  Widget build(BuildContext context) {
+    final max = values.isEmpty ? 1.0 : values.reduce(math.max);
+    return SizedBox(
+      height: _height,
+      width: 96,
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          for (var i = 0; i < _slots; i++) ...[
+            if (i > 0) const SizedBox(width: 5),
+            Expanded(
+              child: Container(
+                height: i < values.length
+                    ? 6 + (_height - 6) * values[i] / math.max(max, 1)
+                    : 6,
+                decoration: BoxDecoration(
+                  color: i == values.length - 1
+                      ? AppColors.textPrimary
+                      : AppColors.textPrimary.withValues(alpha: 0.18),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+// --- The car ----------------------------------------------------------------
+
+/// The car, large, running off the right edge (like the reference),
+/// with a soft floor shadow and its name and colour.
+class _CarStage extends StatelessWidget {
+  const _CarStage({required this.owner});
+
+  final Owner owner;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final car = owner.car;
+    final width = MediaQuery.sizeOf(context).width;
+
+    return SizedBox(
+      height: 230,
+      child: Stack(
+        clipBehavior: Clip.hardEdge,
+        children: [
+          // A faint white light under the car (monochrome studio).
+          Positioned.fill(
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: RadialGradient(
+                  center: const Alignment(0.5, 0.5),
+                  radius: 0.8,
+                  colors: [
+                    AppColors.textPrimary.withValues(alpha: 0.07),
+                    AppColors.textPrimary.withValues(alpha: 0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          // Floor shadow.
+          Positioned(
+            left: width * 0.12,
+            right: -width * 0.2,
+            bottom: 22,
+            height: 22,
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                borderRadius: const BorderRadius.all(
+                  Radius.elliptical(400, 22),
+                ),
+                gradient: RadialGradient(
+                  colors: [
+                    AppColors.shadow,
+                    AppColors.shadow.withValues(alpha: 0),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          // The car, 1.35× the screen width, starting at 14%: its rear
+          // runs off the right edge.
+          Positioned(
+            left: width * 0.14,
+            bottom: 28,
+            width: width * 1.35,
+            child: IgnorePointer(
+              child: CarImage(
+                imagePath: car.imagePath,
+                colour: car.colour,
+                colourName: car.colourName,
+              ),
+            ),
+          ),
+          Positioned(
+            left: AppSpacing.md,
+            bottom: 28,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(car.displayName, style: textTheme.titleMedium),
+                Row(
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: BoxDecoration(
+                        color: car.colour,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: AppColors.hairline),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.xs + 2),
+                    Text(
+                      car.colourName,
+                      style: textTheme.labelMedium?.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// --- Lower sections ---------------------------------------------------------
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title, this.action, this.onAction});
+
+  final String title;
+  final String? action;
+  final VoidCallback? onAction;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final label = action;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md + AppSpacing.xs,
+        AppSpacing.md,
+        AppSpacing.sm,
+        AppSpacing.xs,
+      ),
+      child: Row(
+        children: [
+          Expanded(child: Text(title, style: textTheme.titleMedium)),
+          if (label != null)
+            TextButton(onPressed: onAction, child: Text(label)),
+        ],
+      ),
+    );
+  }
+}
+
+/// A borderless card surface used by the lower sections.
+class _Card extends StatelessWidget {
+  const _Card({required this.child, this.onTap});
+
+  final Widget child;
   final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
-
-    return _Tile(
-      height: 150,
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, size: 24, color: colors.onSurface),
-          const Spacer(),
-          Text(
-            label,
-            style: textTheme.bodyMedium?.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 2),
-          _BigValue(value: value, unit: unit),
-        ],
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        0,
+        AppSpacing.md,
+        AppSpacing.sm,
       ),
-    );
-  }
-}
-
-/// The wide tile: the next document's countdown, with a bar that fills
-/// as the expiry comes closer (30 days → due). Amber when due soon, red
-/// when expired; no documents yet → a prompt to add one.
-class _DocumentTile extends StatelessWidget {
-  const _DocumentTile({required this.document});
-
-  final VehicleDocument? document;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
-    final doc = document;
-
-    if (doc == null) {
-      return _Tile(
-        onTap: () => context.go(DocumentsScreen.addPath),
-        child: Row(
-          children: [
-            Icon(AppIcons.document, size: 24, color: colors.onSurface),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Expiry reminders', style: textTheme.titleSmall),
-                  Text(
-                    'Add your tax token, insurance and more',
-                    style: textTheme.bodySmall?.copyWith(
-                      color: colors.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(AppIcons.add, color: colors.primary),
-          ],
+      child: Pressable(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          decoration: ShapeDecoration(
+            color: AppColors.surfaceHigh,
+            shape: AppShapes.continuous(AppRadius.lg - 4),
+          ),
+          child: child,
         ),
-      );
-    }
+      ),
+    );
+  }
+}
 
-    final today = DateTime.now();
-    final days = doc.daysLeft(today);
-    final status = doc.status(today);
-    // Bar: empty 30+ days before expiry, full on the day.
-    final window = VehicleDocument.dueSoonDays;
-    final progress = (1 - days / window).clamp(0.0, 1.0);
-    final barColour =
-        DocumentRow.statusColor(context, status) ?? colors.primary;
+/// An upcoming club event: date, title, time and who's going.
+class _EventCard extends ConsumerWidget {
+  const _EventCard({required this.event});
 
-    return _Tile(
-      onTap: () => context.go('/garage/documents'),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  final ClubEvent event;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final textTheme = Theme.of(context).textTheme;
+    final going = ref.watch(rsvpProvider).contains(event.id);
+
+    return _Card(
+      onTap: () => context.go('/home/club/event/${event.id}'),
+      child: Row(
         children: [
-          Icon(doc.type.icon, size: 24, color: colors.onSurface),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      doc.type.label,
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                    Text(doc.describe(today), style: textTheme.titleSmall),
-                  ],
+          SizedBox(
+            width: AppSpacing.xxl,
+            child: Column(
+              children: [
+                Text(
+                  '${event.startsAt.day}',
+                  style: textTheme.headlineMedium?.copyWith(
+                    fontWeight: FontWeight.w400,
+                  ),
                 ),
-              ),
-              _BigValue(
-                value: days < 0 ? '0' : '$days',
-                unit: days == 1 ? 'day' : 'days',
-                size: 44,
-              ),
-            ],
+                Text(
+                  formatMonthShort(event.startsAt).toUpperCase(),
+                  style: textTheme.labelSmall?.copyWith(
+                    color: AppColors.textSecondary,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: AppSpacing.md),
-          _ProgressBar(value: progress, colour: barColour),
-          const SizedBox(height: AppSpacing.sm),
-          Row(
-            children: [
-              Text(
-                '$window days',
-                style: textTheme.labelSmall?.copyWith(
-                  color: AppColors.textTertiary,
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(event.title, style: textTheme.titleSmall),
+                Text(
+                  '${formatDayShort(event.startsAt)} · '
+                  '${formatTime(event.startsAt)} · '
+                  '${going ? "You're going" : '${event.goingCount} going'}',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: going
+                        ? AppColors.textPrimary
+                        : AppColors.textSecondary,
+                  ),
                 ),
-              ),
-              const Spacer(),
-              Text(
-                'Expiry',
-                style: textTheme.labelSmall?.copyWith(
-                  color: AppColors.textTertiary,
-                ),
-              ),
-            ],
+              ],
+            ),
+          ),
+          const Icon(
+            AppIcons.chevronRight,
+            size: 18,
+            color: AppColors.textSecondary,
           ),
         ],
       ),
@@ -593,51 +766,49 @@ class _DocumentTile extends StatelessWidget {
   }
 }
 
-/// A thin rounded bar; the filled part glows softly in its colour.
-/// Grows from 0 when it first appears.
-class _ProgressBar extends StatelessWidget {
-  const _ProgressBar({required this.value, required this.colour});
-
-  final double value; // 0 → 1
-  final Color colour;
+/// "Need anything?": opens the concierge (no longer a tab).
+class _ConciergeCard extends StatelessWidget {
+  const _ConciergeCard();
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      height: 4,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          return Stack(
-            children: [
-              // Track.
-              Container(
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceHighest,
-                  borderRadius: BorderRadius.circular(AppRadius.pill),
-                ),
-              ),
-              // Fill, animating its width in from 0.
-              TweenAnimationBuilder<double>(
-                tween: Tween(begin: 0, end: value),
-                duration: AppMotion.slow * 2,
-                curve: AppMotion.ease,
-                builder: (context, t, _) => Container(
-                  width: constraints.maxWidth * t,
-                  decoration: BoxDecoration(
-                    color: colour,
-                    borderRadius: BorderRadius.circular(AppRadius.pill),
-                    boxShadow: [
-                      BoxShadow(
-                        color: colour.withValues(alpha: 0.5),
-                        blurRadius: 10,
-                      ),
-                    ],
+    final textTheme = Theme.of(context).textTheme;
+    return _Card(
+      onTap: () => context.go('/home/concierge'),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              color: AppColors.surfaceHighest,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(AppIcons.concierge, size: 22),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Need anything?', style: textTheme.titleSmall),
+                Text(
+                  'Ask ${ConciergeNotifier.agentName}: charging, service, '
+                  'tow, paperwork',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: AppColors.textSecondary,
                   ),
                 ),
-              ),
-            ],
-          );
-        },
+              ],
+            ),
+          ),
+          const Icon(
+            AppIcons.chevronRight,
+            size: 18,
+            color: AppColors.textSecondary,
+          ),
+        ],
       ),
     );
   }
@@ -653,7 +824,6 @@ class _MembershipCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
 
     return Semantics(
       button: true,
@@ -662,7 +832,7 @@ class _MembershipCard extends StatelessWidget {
         onTap: () => context.go('/home/card'),
         pressedScale: 0.98,
         child: Padding(
-          padding: const EdgeInsets.only(bottom: AppSpacing.sm + 2),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
           child: Column(
             children: [
               Padding(
@@ -681,15 +851,19 @@ class _MembershipCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    Icon(AppIcons.qrCode, size: 16, color: colors.primary),
+                    const Icon(
+                      AppIcons.qrCode,
+                      size: 16,
+                      color: AppColors.textSecondary,
+                    ),
                     const SizedBox(width: AppSpacing.xs + 2),
-                    // Flexible: on big system font sizes it shortens with "…"
-                    // instead of overflowing.
+                    // Flexible: on big system font sizes it shortens with
+                    // "…" instead of overflowing.
                     Flexible(
                       child: Text(
                         'Tap to show QR',
                         style: textTheme.labelMedium?.copyWith(
-                          color: colors.primary,
+                          color: AppColors.textSecondary,
                         ),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -709,85 +883,6 @@ class _MembershipCard extends StatelessWidget {
             ],
           ),
         ),
-      ),
-    );
-  }
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
-
-  final String text;
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.xs,
-        AppSpacing.md,
-        0,
-        AppSpacing.sm,
-      ),
-      child: Text(text, style: Theme.of(context).textTheme.titleMedium),
-    );
-  }
-}
-
-/// The next club event: date block, title, who's going, chevron.
-class _EventTile extends ConsumerWidget {
-  const _EventTile();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
-    final event = ClubData.upcomingEvents().first;
-    final going = ref.watch(rsvpProvider).contains(event.id);
-
-    return _Tile(
-      onTap: () => context.go('/club/event/${event.id}'),
-      child: Row(
-        children: [
-          // Date block: day number over the month.
-          SizedBox(
-            width: AppSpacing.xxl,
-            child: Column(
-              children: [
-                Text(
-                  '${event.startsAt.day}',
-                  style: textTheme.headlineMedium?.copyWith(
-                    fontWeight: FontWeight.w400,
-                    color: colors.primary,
-                  ),
-                ),
-                Text(
-                  formatMonthShort(event.startsAt).toUpperCase(),
-                  style: textTheme.labelSmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                    letterSpacing: 1.2,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(event.title, style: textTheme.titleSmall),
-                Text(
-                  '${formatTime(event.startsAt)} · '
-                  '${going ? "You're going" : '${event.goingCount} going'}',
-                  style: textTheme.bodySmall?.copyWith(
-                    color: going ? colors.primary : colors.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Icon(AppIcons.chevronRight, size: 18, color: colors.onSurfaceVariant),
-        ],
       ),
     );
   }

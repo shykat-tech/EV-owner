@@ -30,7 +30,7 @@ class _ClubScreenState extends ConsumerState<ClubScreen> {
   /// The event on the poster. null = the next one.
   String? _selectedId;
 
-  static String _eventPath(ClubEvent event) => '/club/event/${event.id}';
+  static String _eventPath(ClubEvent event) => '/home/club/event/${event.id}';
 
   @override
   Widget build(BuildContext context) {
@@ -46,9 +46,11 @@ class _ClubScreenState extends ConsumerState<ClubScreen> {
     final others = events.where((e) => e.id != hero.id).toList();
 
     return Scaffold(
+      // Opened from Home now: a top bar with the back chevron.
+      appBar: AppBar(),
       body: ListView(
         padding: EdgeInsets.only(
-          top: MediaQuery.paddingOf(context).top + AppSpacing.md,
+          top: AppSpacing.xs,
           bottom: AppSpacing.bottomClearance,
         ),
         children: staggered([
@@ -101,7 +103,7 @@ class _ClubScreenState extends ConsumerState<ClubScreen> {
             _SlimRow(
               title: privilege.partnerName,
               subtitle: privilege.offer,
-              onTap: () => context.go('/club/privilege/${privilege.id}'),
+              onTap: () => context.go('/home/club/privilege/${privilege.id}'),
             ),
         ]),
       ),
@@ -234,7 +236,7 @@ class _EventPoster extends ConsumerWidget {
           height: 340,
           child: Stack(
             children: [
-              // Champagne glow, bottom-left.
+              // Soft silver glow, bottom-left.
               Positioned.fill(
                 child: DecoratedBox(
                   decoration: BoxDecoration(

@@ -122,9 +122,9 @@ class AppTheme {
     ),
   );
 
-  /// The dark theme, with the Champagne accent.
+  /// The dark theme: monochrome, with silver as the accent.
   static ThemeData dark() {
-    const accent = AppAccent.champagne;
+    const accent = AppAccent.mono;
 
     final colorScheme = ColorScheme.dark(
       primary: accent.base,
@@ -142,8 +142,10 @@ class AppTheme {
       surfaceContainerHighest: AppColors.surfaceHighest,
       outline: AppColors.glassBorder,
       outlineVariant: AppColors.hairline,
-      error: AppColors.sos,
-      onError: AppColors.onSos,
+      // "error" is monochrome too (form errors, delete swipes, expired):
+      // bright white on dark. SOS uses AppColors.sos directly.
+      error: AppColors.textPrimary,
+      onError: AppColors.onPill,
     );
 
     // Same text styles, plus: one family, default text colour, and the
@@ -228,7 +230,7 @@ class AppTheme {
         ),
       ),
 
-      // Text buttons: champagne text, no background.
+      // Text buttons: bright text, no background.
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
           foregroundColor: accent.base,
@@ -241,10 +243,7 @@ class AppTheme {
         color: AppColors.surfaceHigh,
         elevation: 0,
         margin: EdgeInsets.zero,
-        shape: AppShapes.continuous(
-          AppRadius.lg,
-          side: const BorderSide(color: AppColors.glassBorder, width: 0.6),
-        ),
+        shape: AppShapes.continuous(AppRadius.lg), // no border
       ),
 
       bottomSheetTheme: BottomSheetThemeData(
@@ -281,7 +280,7 @@ class AppTheme {
         space: 0.5,
       ),
 
-      // Text fields: a soft filled box, champagne edge when focused.
+      // Text fields: a soft filled box, a white edge when focused.
       inputDecorationTheme: InputDecorationThemeData(
         filled: true,
         fillColor: AppColors.surfaceHigh,
@@ -299,12 +298,12 @@ class AppTheme {
         border: _inputBorder(AppColors.glassBorder),
         enabledBorder: _inputBorder(AppColors.glassBorder),
         focusedBorder: _inputBorder(accent.base, width: 1.2),
-        errorBorder: _inputBorder(AppColors.sos),
-        focusedErrorBorder: _inputBorder(AppColors.sos, width: 1.2),
+        errorBorder: _inputBorder(AppColors.textPrimary),
+        focusedErrorBorder: _inputBorder(AppColors.textPrimary, width: 1.2),
       ),
 
       // Chips (brand pickers, suggestions): quiet capsules; the selected
-      // one gets a champagne edge and tint.
+      // one gets a white edge and a light tint.
       chipTheme: ChipThemeData(
         backgroundColor: AppColors.surfaceHigh,
         selectedColor: accent.base.withValues(alpha: 0.16),

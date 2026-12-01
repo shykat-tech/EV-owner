@@ -152,6 +152,70 @@ final routerProvider = Provider<GoRouter>((ref) {
                     builder: (context, state) =>
                         const MemberCardScreen(heroTag: MemberCard.homeHeroTag),
                   ),
+                  // Club and Concierge open from Home (3 tabs: Home, Garage,
+                  // Profile), so Back returns to Home.
+                  GoRoute(
+                    path: 'club', // /home/club: events + privileges
+                    builder: (context, state) => const ClubScreen(),
+                    routes: [
+                      // `:eventId` is a path parameter: /home/club/event/sylhet-trip
+                      // gives eventId = 'sylhet-trip' (like React Router's :id).
+                      GoRoute(
+                        path: 'event/:eventId',
+                        builder: (context, state) => EventDetailsScreen(
+                          eventId: state.pathParameters['eventId']!,
+                        ),
+                        routes: [
+                          GoRoute(
+                            path: 'ticket',
+                            builder: (context, state) => EventTicketScreen(
+                              eventId: state.pathParameters['eventId']!,
+                            ),
+                          ),
+                        ],
+                      ),
+                      GoRoute(
+                        path: 'privilege/:privilegeId',
+                        builder: (context, state) => PrivilegeDetailsScreen(
+                          privilegeId: state.pathParameters['privilegeId']!,
+                        ),
+                        routes: [
+                          GoRoute(
+                            path: 'card',
+                            builder: (context, state) {
+                              final privilege = ClubData.privilegeById(
+                                state.pathParameters['privilegeId']!,
+                              );
+                              return MemberCardScreen(
+                                note: privilege == null
+                                    ? null
+                                    : 'Show this at ${privilege.partnerName}: '
+                                          '${privilege.offer}.',
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  GoRoute(
+                    path: 'concierge', // /home/concierge
+                    builder: (context, state) => const ConciergeScreen(),
+                    routes: [
+                      GoRoute(
+                        path: 'request/:requestId',
+                        // Full screen over the tabs: the chat needs the room
+                        // (keyboard + message box), and Back returns to the tab.
+                        parentNavigatorKey: rootNavigatorKey,
+                        builder: (context, state) => RequestChatScreen(
+                          requestId: state.pathParameters['requestId']!,
+                          // ?focus=1 → keyboard up (query parameter, like
+                          // useSearchParams in React Router).
+                          autofocus: state.uri.queryParameters['focus'] == '1',
+                        ),
+                      ),
+                    ],
+                  ),
                 ],
               ),
             ],
@@ -208,82 +272,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                             const AddChargingSessionScreen(),
                       ),
                     ],
-                  ),
-                ],
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            // Built at app start (hidden), so the first switch to this
-            // tab is instant instead of building a screen mid-animation.
-            preload: true,
-            routes: [
-              GoRoute(
-                path: '/club',
-                builder: (context, state) => const ClubScreen(),
-                routes: [
-                  // `:eventId` is a path parameter: /club/event/sylhet-trip
-                  // gives eventId = 'sylhet-trip' (like React Router's :id).
-                  GoRoute(
-                    path: 'event/:eventId',
-                    builder: (context, state) => EventDetailsScreen(
-                      eventId: state.pathParameters['eventId']!,
-                    ),
-                    routes: [
-                      GoRoute(
-                        path: 'ticket',
-                        builder: (context, state) => EventTicketScreen(
-                          eventId: state.pathParameters['eventId']!,
-                        ),
-                      ),
-                    ],
-                  ),
-                  GoRoute(
-                    path: 'privilege/:privilegeId',
-                    builder: (context, state) => PrivilegeDetailsScreen(
-                      privilegeId: state.pathParameters['privilegeId']!,
-                    ),
-                    routes: [
-                      GoRoute(
-                        path: 'card',
-                        builder: (context, state) {
-                          final privilege = ClubData.privilegeById(
-                            state.pathParameters['privilegeId']!,
-                          );
-                          return MemberCardScreen(
-                            note: privilege == null
-                                ? null
-                                : 'Show this at ${privilege.partnerName}: '
-                                      '${privilege.offer}.',
-                          );
-                        },
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            // Built at app start (hidden), so the first switch to this
-            // tab is instant instead of building a screen mid-animation.
-            preload: true,
-            routes: [
-              GoRoute(
-                path: '/concierge',
-                builder: (context, state) => const ConciergeScreen(),
-                routes: [
-                  GoRoute(
-                    path: 'request/:requestId',
-                    // Full screen over the tabs: the chat needs the room
-                    // (keyboard + message box), and Back returns to the tab.
-                    parentNavigatorKey: rootNavigatorKey,
-                    builder: (context, state) => RequestChatScreen(
-                      requestId: state.pathParameters['requestId']!,
-                      // ?focus=1 → keyboard up (query parameter, like
-                      // useSearchParams in React Router).
-                      autofocus: state.uri.queryParameters['focus'] == '1',
-                    ),
                   ),
                 ],
               ),

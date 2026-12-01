@@ -2,7 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_colors.dart';
 
-/// The app's accent: one colour, Champagne, for every owner.
+/// The app's accent: monochrome (white → silver → grey), for every owner.
 ///
 /// [base] is used for highlights (selected states, key icons, numbers);
 /// [light] → [base] → [dark] for gradients (member card, glows).
@@ -18,12 +18,12 @@ class AppAccent extends ThemeExtension<AppAccent> {
     required this.onAccent,
   });
 
-  /// The one accent of EV Club.
-  static const champagne = AppAccent(
-    base: AppColors.champagne,
-    light: AppColors.champagneLight,
-    dark: AppColors.champagneDeep,
-    onAccent: AppColors.onChampagne,
+  /// The one accent of EV Club: silver tones.
+  static const mono = AppAccent(
+    base: AppColors.accent,
+    light: AppColors.accentLight,
+    dark: AppColors.accentDeep,
+    onAccent: AppColors.onAccent,
   );
 
   final Color base;

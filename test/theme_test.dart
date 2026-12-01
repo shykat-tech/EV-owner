@@ -7,19 +7,25 @@ import 'package:ev_club/theme/app_theme.dart';
 import 'package:ev_club/widgets/member_card.dart';
 
 void main() {
-  test('One accent for everyone: Champagne', () {
+  test('Monochrome: the accent is silver for everyone', () {
     final theme = AppTheme.dark();
 
     expect(theme.brightness, Brightness.dark);
-    expect(theme.colorScheme.primary, AppColors.champagne);
-    expect(theme.extension<AppAccent>(), AppAccent.champagne);
+    expect(theme.colorScheme.primary, AppColors.accent);
+    expect(theme.extension<AppAccent>(), AppAccent.mono);
     expect(theme.scaffoldBackgroundColor, AppColors.background);
   });
 
-  test('SOS red is never the accent', () {
-    final theme = AppTheme.dark();
-    expect(theme.colorScheme.error, AppColors.sos);
-    expect(theme.colorScheme.primary, isNot(AppColors.sos));
+  test('Red is only for SOS: no theme colour is red', () {
+    final scheme = AppTheme.dark().colorScheme;
+    for (final colour in [
+      scheme.primary,
+      scheme.secondary,
+      scheme.tertiary,
+      scheme.error,
+    ]) {
+      expect(colour, isNot(AppColors.sos));
+    }
   });
 
   test('One typeface (Inter), tight tracking on big titles', () {

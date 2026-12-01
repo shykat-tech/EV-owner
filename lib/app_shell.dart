@@ -2,12 +2,10 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'screens/sos/sos_screen.dart';
 import 'widgets/pill_nav_bar.dart';
-import 'widgets/sos_button.dart';
 import 'theme/app_icons.dart';
 
-/// The main frame of the app: 5 bottom tabs plus the SOS button.
+/// The main frame of the app: 3 bottom tabs (Home, Garage, Profile).
 ///
 /// go_router builds this and passes in [navigationShell], which knows
 /// the current tab and shows that tab's screen.
@@ -27,16 +25,6 @@ class AppShell extends StatelessWidget {
       icon: AppIcons.garage,
       selectedIcon: AppIcons.garageFill,
       label: 'Garage',
-    ),
-    PillNavItem(
-      icon: AppIcons.club,
-      selectedIcon: AppIcons.clubFill,
-      label: 'Club',
-    ),
-    PillNavItem(
-      icon: AppIcons.concierge,
-      selectedIcon: AppIcons.conciergeFill,
-      label: 'Concierge',
     ),
     PillNavItem(
       icon: AppIcons.profile,
@@ -61,13 +49,11 @@ class AppShell extends StatelessWidget {
       // so the glass blur has something to blur.
       extendBody: true,
       body: navigationShell,
-      // Tabs and SOS in one row. Hold SOS 3 s → the countdown opens
-      // over everything.
+      // Three tabs: Home, Garage, Profile. (SOS lives on Profile.)
       bottomNavigationBar: PillNavBar(
         items: _tabs,
         currentIndex: navigationShell.currentIndex,
         onSelected: _onTabSelected,
-        trailing: SosButton(onTriggered: () => context.push(SosScreen.path)),
       ),
     );
   }

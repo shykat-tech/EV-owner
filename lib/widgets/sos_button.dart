@@ -69,8 +69,6 @@ class _SosButtonState extends State<SosButton>
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-
     return Semantics(
       button: true,
       label: 'SOS. Hold for 3 seconds to call for help.',
@@ -101,16 +99,8 @@ class _SosButtonState extends State<SosButton>
                       // Graphite → red as the hold progresses.
                       color: Color.lerp(
                         AppColors.navBar,
-                        colors.error,
+                        AppColors.sos,
                         Curves.easeIn.transform(t),
-                      ),
-                      border: Border.all(
-                        color: Color.lerp(
-                          AppColors.glassBorder,
-                          colors.error,
-                          t,
-                        )!,
-                        width: 0.5,
                       ),
                       boxShadow: const [
                         BoxShadow(
@@ -130,7 +120,7 @@ class _SosButtonState extends State<SosButton>
                           value: t,
                           strokeWidth: 2.5,
                           strokeCap: StrokeCap.round,
-                          color: Color.lerp(colors.error, colors.onError, t),
+                          color: Color.lerp(AppColors.sos, AppColors.onSos, t),
                           backgroundColor: Colors.transparent,
                         ),
                       ),
@@ -138,7 +128,7 @@ class _SosButtonState extends State<SosButton>
                   Text(
                     'SOS',
                     style: textTheme.labelMedium?.copyWith(
-                      color: Color.lerp(colors.error, colors.onError, t),
+                      color: Color.lerp(AppColors.sos, AppColors.onSos, t),
                       fontWeight: FontWeight.w600,
                       letterSpacing: 1.2,
                     ),

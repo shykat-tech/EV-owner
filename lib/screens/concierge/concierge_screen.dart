@@ -17,7 +17,8 @@ import '../../widgets/motion.dart';
 class ConciergeScreen extends ConsumerWidget {
   const ConciergeScreen({super.key});
 
-  static String chatPath(String requestId) => '/concierge/request/$requestId';
+  static String chatPath(String requestId) =>
+      '/home/concierge/request/$requestId';
 
   void _start(BuildContext context, WidgetRef ref, RequestType type) {
     HapticFeedback.selectionClick();
@@ -38,13 +39,15 @@ class ConciergeScreen extends ConsumerWidget {
     // Chat-first (Cinematic direction): a big question, suggestions,
     // recent requests, and a message box at the bottom.
     return Scaffold(
+      // Opened from Home now: a top bar with the back chevron.
+      appBar: AppBar(),
       body: Column(
         children: [
           Expanded(
             child: ListView(
               padding: EdgeInsets.fromLTRB(
                 AppSpacing.lg,
-                MediaQuery.paddingOf(context).top + AppSpacing.xl,
+                AppSpacing.sm,
                 AppSpacing.lg,
                 AppSpacing.lg,
               ),

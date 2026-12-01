@@ -77,12 +77,27 @@ Future<SharedPreferences> startApp(WidgetTester tester, {Owner? owner}) async {
   return prefs;
 }
 
-/// Presses and holds the SOS button until it fires.
+/// Opens Profile (where SOS lives now) and scrolls to the SOS button.
+Future<void> openSos(WidgetTester tester) async {
+  await tapOn(tester, find.byTooltip('Profile'));
+  await tester.scrollUntilVisible(
+    find.byType(SosButton),
+    200,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Presses and holds the SOS button (on Profile) until it fires.
 Future<void> holdSos(WidgetTester tester) async {
+  await openSos(tester);
   final gesture = await tester.startGesture(
     tester.getCenter(find.byType(SosButton)),
   );
-  // The first frame starts the animation's clock; then jump 3 s ahead.
+  // In a scrolling page, a press only counts as a press after ~0.1 s (until
+  // then it could still become a scroll). Then the first frame starts the
+  // animation's clock, and we jump 3 s ahead.
+  await tester.pump(const Duration(milliseconds: 150));
   await tester.pump();
   await tester.pump(SosButton.holdDuration);
   await tester.pump(const Duration(milliseconds: 100));
@@ -165,8 +180,7 @@ void main() {
       await tapOn(tester, find.text('Enter the club'));
 
       // Home, with the new owner.
-      expect(find.text('Welcome back,'), findsOneWidget);
-      expect(find.text('Nadia'), findsOneWidget);
+      expect(find.text('Welcome back, Nadia.'), findsOneWidget);
       expect(find.byType(PillNavBar), findsOneWidget);
 
       // Saved on the phone.
@@ -186,8 +200,7 @@ void main() {
     testWidgets('Splash goes straight to Home', (tester) async {
       await startApp(tester, owner: testOwner);
 
-      expect(find.text('Welcome back,'), findsOneWidget);
-      expect(find.text('Rahim'), findsOneWidget);
+      expect(find.text('Welcome back, Rahim.'), findsOneWidget);
       // Title + the mini member card both show it.
       expect(find.text('BYD Seal'), findsWidgets);
     });
@@ -197,7 +210,7 @@ void main() {
       expect(tester.takeException(), isNull);
 
       // Scroll down: the rest of the sheet must fit too.
-      await tester.drag(find.byType(ListView), const Offset(0, -600));
+      await tester.drag(find.byType(ListView).first, const Offset(0, -600));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(find.text('Coming up'), findsOneWidget);
@@ -209,7 +222,7 @@ void main() {
       await tapOn(tester, find.byTooltip('Garage'));
 
       expect(find.text('Charging log'), findsOneWidget);
-      expect(find.text('Welcome back,'), findsNothing);
+      expect(find.text('Welcome back, Rahim.'), findsNothing);
     });
 
     testWidgets('Documents opens on top of Garage, tabs stay visible', (
@@ -305,7 +318,7 @@ void main() {
     testWidgets('Club: RSVP to an event, then see the ticket', (tester) async {
       final prefs = await startApp(tester, owner: testOwner);
       final event = ClubData.upcomingEvents().first;
-      await tapOn(tester, find.byTooltip('Club'));
+      await tapOn(tester, find.text('See all')); // Home → Club
 
       await tapOn(tester, find.text(event.title));
       await tapOn(tester, find.text("I'm going"));
@@ -322,7 +335,7 @@ void main() {
     testWidgets('Club: privilege → Show my card', (tester) async {
       await startApp(tester, owner: testOwner);
       final privilege = ClubData.privileges.first;
-      await tapOn(tester, find.byTooltip('Club'));
+      await tapOn(tester, find.text('See all')); // Home → Club
 
       await tapOn(tester, find.text(privilege.partnerName));
       await tapOn(tester, find.text('Show my card'));
@@ -338,7 +351,7 @@ void main() {
       tester,
     ) async {
       final prefs = await startApp(tester, owner: testOwner);
-      await tapOn(tester, find.byTooltip('Concierge'));
+      await tapOn(tester, find.text('Need anything?')); // Home → Concierge
       expect(find.text('How can we help, Rahim?'), findsOneWidget);
 
       await tapOn(tester, find.text('Charging help'));
@@ -402,6 +415,12 @@ void main() {
 
       // Home's "Driven" and "Trips" stats are real now.
       await tapOn(tester, find.byTooltip('Home'));
+      // "Driven" is the 4th gauge card: swipe the sideways row to it.
+      await tester.scrollUntilVisible(
+        find.text('1.1 km'),
+        100,
+        scrollable: find.byType(Scrollable).at(1),
+      );
       expect(find.text('1.1 km'), findsOneWidget);
     });
 
@@ -424,6 +443,7 @@ void main() {
     testWidgets('SOS: a short tap only shows a hint', (tester) async {
       await startApp(tester, owner: testOwner);
 
+      await openSos(tester);
       await tester.tap(find.byType(SosButton));
       await tester.pumpAndSettle();
 
@@ -498,7 +518,7 @@ void main() {
     ) async {
       await startApp(tester, owner: testOwner);
       final second = ClubData.upcomingEvents()[1];
-      await tapOn(tester, find.byTooltip('Club'));
+      await tapOn(tester, find.text('See all')); // Home → Club
       final day = second.startsAt;
       expect(find.text('${second.goingCount} members going'), findsNothing);
 

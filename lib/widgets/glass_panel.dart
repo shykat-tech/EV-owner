@@ -6,8 +6,8 @@ import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import 'motion.dart';
 
-/// A glass panel: a faint white fill, a hairline edge and continuous
-/// ("squircle") corners. With [blur], it also frosts what's behind it.
+/// A glass panel: a faint white fill and continuous ("squircle") corners,
+/// no border. With [blur], it also frosts what's behind it.
 ///
 /// Tappable if [onTap] is given: it sinks slightly while pressed.
 class GlassPanel extends StatelessWidget {
@@ -26,7 +26,7 @@ class GlassPanel extends StatelessWidget {
   final double radius;
   final VoidCallback? onTap; // `?` = optional, can be null
 
-  /// Highlight edge (e.g. amber for "due soon"). Default: hairline white.
+  /// Highlight edge (e.g. white for "due soon"). Default: no edge.
   final Color? borderColor;
 
   /// Frost what's behind (only worth it over pictures or video, e.g. the
@@ -37,12 +37,11 @@ class GlassPanel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final edge = borderColor;
+    // No border: cards are separated by their fill and spacing alone.
+    // Only an explicit highlight (e.g. "due soon") draws an edge.
     final shape = AppShapes.continuous(
       radius,
-      side: BorderSide(
-        color: edge ?? AppColors.glassBorder,
-        width: edge == null ? 0.6 : 1,
-      ),
+      side: edge == null ? BorderSide.none : BorderSide(color: edge),
     );
 
     final fill = DecoratedBox(

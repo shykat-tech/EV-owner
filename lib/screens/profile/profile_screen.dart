@@ -11,11 +11,14 @@ import '../../providers/rsvp_provider.dart';
 import '../../providers/trips_provider.dart';
 import '../../services/notification_service.dart';
 import '../../theme/app_accent.dart';
+import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../utils/date_format.dart';
 import '../../widgets/member_card.dart';
 import '../../theme/app_icons.dart';
 import '../../widgets/motion.dart';
+import '../../widgets/sos_button.dart';
+import '../sos/sos_screen.dart';
 
 /// Profile tab: membership card and the owner's details.
 /// Emergency contacts and language come later.
@@ -67,7 +70,7 @@ class ProfileScreen extends ConsumerWidget {
 
     return Scaffold(
       body: DecoratedBox(
-        // A soft champagne glow behind the card, like a product shot.
+        // A soft silver glow behind the card, like a product shot.
         decoration: BoxDecoration(
           gradient: RadialGradient(
             center: const Alignment(0, -0.55),
@@ -127,6 +130,9 @@ class ProfileScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.xl),
+            // Emergency SOS: hold the red button for 3 seconds.
+            const _SosPanel(),
+            const SizedBox(height: AppSpacing.lg),
             // A quiet list with hairlines between rows (no panels).
             _ListRow(label: 'Mobile', value: owner.phone),
             _ListRow(label: 'Car colour', value: owner.car.colourName),
@@ -150,6 +156,48 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ]),
         ),
+      ),
+    );
+  }
+}
+
+/// The emergency panel: the SOS button (hold 3 s) and what it does.
+/// The only red in the whole app.
+class _SosPanel extends StatelessWidget {
+  const _SosPanel();
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: ShapeDecoration(
+        color: AppColors.surfaceHigh,
+        shape: AppShapes.continuous(AppRadius.lg),
+      ),
+      child: Row(
+        children: [
+          SosButton(onTriggered: () => context.push(SosScreen.path)),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Emergency SOS', style: textTheme.titleMedium),
+                const SizedBox(height: 2),
+                Text(
+                  'Hold for 3 seconds. We share your location and help you '
+                  'call 999 or a flatbed tow.',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -14,7 +14,7 @@ import '../../theme/app_icons.dart';
 
 /// Onboarding step 4: brand → swipe through its models (big pictures) →
 /// colour. The car picture takes the colour live; the app's accent stays
-/// Champagne for everyone.
+/// monochrome for everyone.
 class CarSelectScreen extends ConsumerWidget {
   const CarSelectScreen({super.key});
 
@@ -32,7 +32,7 @@ class CarSelectScreen extends ConsumerWidget {
       appBar: AppBar(backgroundColor: Colors.transparent),
       extendBodyBehindAppBar: true,
       body: DecoratedBox(
-        // Studio light (with a warm champagne tint), behind the car.
+        // Studio light (a soft silver tint), behind the car.
         decoration: BoxDecoration(
           gradient: RadialGradient(
             center: const Alignment(0, -0.35),

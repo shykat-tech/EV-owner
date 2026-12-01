@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 ///
 /// The palette follows Apple's dark appearance: true black for OLED
 /// screens, a few carefully stepped greys for raised surfaces, hairline
-/// borders, and ONE accent colour: Champagne.
+/// borders, and no colour at all except SOS red: a monochrome app.
 class AppColors {
   AppColors._();
 
@@ -34,33 +34,35 @@ class AppColors {
   static const Color pill = Color(0xFFF5F5F7);
   static const Color onPill = Color(0xFF1D1D1F);
 
-  // THE accent: Champagne. One colour for the whole app, whatever car the
-  // owner drives: warm metal, like a fine watch case. Light → base → deep
-  // make the gradients (member card, highlights).
-  static const Color champagneLight = Color(0xFFEAD7AE);
-  static const Color champagne = Color(0xFFC9A96E);
-  static const Color champagneDeep = Color(0xFF8A6D3B);
-  static const Color onChampagne = Color(0xFF1A140A); // text on champagne
+  // THE accent: monochrome. EV Club uses only black, white and greys;
+  // "accent" means the brightest tone (white), with a silver gradient
+  // (white → light grey → mid grey) for the member card and highlights.
+  static const Color accentLight = Color(0xFFFFFFFF);
+  static const Color accent = Color(0xFFE5E5EA);
+  static const Color accentDeep = Color(0xFF8E8E93);
+  static const Color onAccent = Color(0xFF111113); // text on the accent
 
   // Text (Apple's label colours on black).
   static const Color textPrimary = Color(0xFFF5F5F7);
   static const Color textSecondary = Color(0xFF98989D); // labels, captions
   static const Color textTertiary = Color(0xFF636366); // hints, disabled
 
-  // "Due soon" warnings (amber), e.g. a document expiring this month.
-  static const Color warning = Color(0xFFFFB340);
+  // "Due soon" emphasis: monochrome, so it's the brightest white (the
+  // text says what's wrong). Only SOS is ever red.
+  static const Color warning = Color(0xFFFFFFFF);
 
   // Metallic member card: brushed platinum, warmed a little toward the
-  // champagne in MemberCard, a gold chip, dark text.
+  // the accent in MemberCard, a silver chip, dark text.
   static const Color silverLight = Color(0xFFE3E3E6);
   static const Color silverMid = Color(0xFF9A9AA0);
   static const Color silverDark = Color(0xFF55555B);
   static const Color metalSheen = Color(0x66FFFFFF);
   static const Color onMetal = Color(0xFF141416);
-  static const Color chipGoldLight = Color(0xFFEFDFB5);
-  static const Color chipGoldDark = Color(0xFFB8955A);
+  static const Color chipLight = Color(0xFFE8E8EC); // silver card chip
+  static const Color chipDark = Color(0xFF8E8E93);
 
-  // SOS / errors: Apple's system red. Never used for anything else.
+  // SOS: Apple's system red, the ONLY colour in the app. Used directly
+  // (AppColors.sos) by the SOS button and screens, never for anything else.
   static const Color sos = Color(0xFFFF453A);
   static const Color onSos = Color(0xFFFFFFFF);
 }

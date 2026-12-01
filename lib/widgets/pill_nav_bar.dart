@@ -45,6 +45,9 @@ class PillNavBar extends StatelessWidget {
   static const double _inset = 6;
   static const double _circle = height - _inset * 2;
 
+  /// Width of the compact (centred) capsule: one 76 px slot per tab.
+  double get _compactWidth => items.length * 76.0 + _inset * 2;
+
   /// The slide: long and gently decelerating, so it glides.
   static const _slide = Duration(milliseconds: 420);
   static const Curve _slideCurve = Curves.easeOutQuint;
@@ -67,18 +70,20 @@ class PillNavBar extends StatelessWidget {
       // animations behind it don't make it repaint (and vice versa).
       child: RepaintBoundary(
         child: Row(
+          // Without a trailing button the capsule hugs its tabs, centred.
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Expanded(
+            _maybeExpanded(
+              expand: extra != null,
               child: Container(
+                width: extra != null ? null : _compactWidth,
                 height: height,
                 padding: const EdgeInsets.all(_inset),
                 // Solid fill (no blur): crisp, cheap to draw, and the same
                 // colour on every phone.
                 decoration: const ShapeDecoration(
                   color: AppColors.navBar,
-                  shape: StadiumBorder(
-                    side: BorderSide(color: AppColors.glassBorder, width: 0.5),
-                  ),
+                  shape: StadiumBorder(),
                   shadows: [
                     BoxShadow(
                       color: AppColors.shadow,
@@ -187,3 +192,7 @@ class _NavButton extends StatelessWidget {
     );
   }
 }
+
+/// Expanded when [expand], otherwise the child as it is.
+Widget _maybeExpanded({required bool expand, required Widget child}) =>
+    expand ? Expanded(child: child) : child;

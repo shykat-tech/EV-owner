@@ -77,7 +77,6 @@ flutter:
   #   - images/a_dot_ham.jpeg
   assets:
     - assets/cars/ # side-view car images (transparent WebP), one per model
-    - assets/images/ # home_backdrop.webp (pre-blurred studio photo)
     - assets/video/ # onboarding_loop.mp4 + onboarding_poster.webp (optional)
 
   # An image asset can refer to one or more resolution-specific "variants", see

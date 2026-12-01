@@ -20,7 +20,7 @@ class RequestChatScreen extends ConsumerWidget {
     this.autofocus = false,
   });
 
-  /// From the path: `/concierge/request/:requestId`
+  /// From the path: `/home/concierge/request/:requestId`
   final String requestId;
 
   /// Open with the keyboard up (from `?focus=1`, a free-text request).

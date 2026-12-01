@@ -66,7 +66,8 @@ class PrivilegeDetailsScreen extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xl),
           FilledButton.icon(
-            onPressed: () => context.go('/club/privilege/${privilege.id}/card'),
+            onPressed: () =>
+                context.go('/home/club/privilege/${privilege.id}/card'),
             icon: const Icon(AppIcons.qrCode),
             label: const Text('Show my card'),
           ),

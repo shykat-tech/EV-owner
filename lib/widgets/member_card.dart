@@ -10,8 +10,8 @@ enum MemberCardStyle {
   /// Gradient in the owner's accent colour (Home, card reveal).
   accent,
 
-  /// Brushed silver with a light sheen and a gold chip, tinted a little
-  /// toward the champagne accent (Profile: the "Wallet" direction).
+  /// Brushed silver with a light sheen and a silver chip, tinted a little
+  /// toward the accent (Profile: the "Wallet" direction).
   metallic,
 }
 
@@ -55,7 +55,7 @@ class MemberCard extends StatelessWidget {
     final decoration = metallic
         ? BoxDecoration(
             borderRadius: BorderRadius.circular(AppRadius.lg),
-            // Platinum bands, each warmed 20–30% toward champagne.
+            // Platinum bands, each nudged 20–30% toward the silver accent.
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
@@ -68,7 +68,6 @@ class MemberCard extends StatelessWidget {
               ],
               stops: const [0, 0.25, 0.5, 0.72, 1],
             ),
-            border: Border.all(color: AppColors.metalSheen),
             boxShadow: const [
               BoxShadow(
                 color: AppColors.shadow,
@@ -81,8 +80,6 @@ class MemberCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadius.lg),
             // Light → base → dark accent, diagonally: looks like brushed metal.
             gradient: accent.gradient,
-            // Thin bright edge, like light catching the card's rim.
-            border: Border.all(color: accent.light.withValues(alpha: 0.7)),
             boxShadow: [
               BoxShadow(
                 color: accent.base.withValues(alpha: 0.3),
@@ -127,7 +124,7 @@ class MemberCard extends StatelessWidget {
                   Row(
                     children: [
                       if (metallic) ...[
-                        const _GoldChip(),
+                        const _CardChip(),
                         const SizedBox(width: AppSpacing.sm),
                       ],
                       Text(
@@ -194,9 +191,9 @@ class MemberCard extends StatelessWidget {
   }
 }
 
-/// The small gold "chip" of a bank card.
-class _GoldChip extends StatelessWidget {
-  const _GoldChip();
+/// The small silver "chip" of a bank card.
+class _CardChip extends StatelessWidget {
+  const _CardChip();
 
   @override
   Widget build(BuildContext context) {
@@ -206,7 +203,7 @@ class _GoldChip extends StatelessWidget {
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(AppRadius.sm / 2),
         gradient: const LinearGradient(
-          colors: [AppColors.chipGoldLight, AppColors.chipGoldDark],
+          colors: [AppColors.chipLight, AppColors.chipDark],
         ),
       ),
     );

@@ -17,7 +17,7 @@ import '../../widgets/motion.dart';
 class EventDetailsScreen extends ConsumerWidget {
   const EventDetailsScreen({super.key, required this.eventId});
 
-  /// From the path: `/club/event/:eventId`
+  /// From the path: `/home/club/event/:eventId`
   final String eventId;
 
   @override
@@ -83,7 +83,8 @@ class EventDetailsScreen extends ConsumerWidget {
           // Actions first, so they're visible without scrolling.
           if (going) ...[
             FilledButton.icon(
-              onPressed: () => context.go('/club/event/${event.id}/ticket'),
+              onPressed: () =>
+                  context.go('/home/club/event/${event.id}/ticket'),
               icon: const Icon(AppIcons.qrCode),
               label: const Text('View ticket'),
             ),
