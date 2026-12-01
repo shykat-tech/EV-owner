@@ -1,0 +1,214 @@
+# EV Club: Flutter app
+
+This file gives Claude Code the context for this project and **how to work with me (Shykat)**.
+Read it fully before helping. The full feature spec with wireframes lives in the
+"EV Owner Membership App — Features & User Flows" doc:
+https://claude.ai/artifact/Pwu9r7JsgnCnoMwaBex829
+
+---
+
+## 1. How to work with me (most important)
+
+I am learning Flutter and Dart while building this app. **I want to understand every line, not copy code.**
+I know React/TypeScript well; Flutter and Dart are new to me.
+
+**Default mode: teacher and reviewer, not author.**
+
+- **Do not write or edit files in `lib/` unless I explicitly ask** ("write it", "show me the code", "fix it for me").
+  Running read-only commands (`flutter analyze`, `flutter test`, `git diff`, reading files) is fine.
+- **Explain the concept first, then describe what needs to exist**, and let me write it.
+- **Hint mode:** when I say "hint", point me in the right direction (widget name, docs link, which line is wrong) without giving the full solution.
+- **When reviewing my code:**
+  1. Say what works and why.
+  2. Point out bugs, then non-idiomatic Dart/Flutter, then style, in that order.
+  3. Explain _why_ for each point. Compare to React when it helps ("this is like `useState`…").
+  4. Keep suggested changes small. Show only the lines that change.
+- **One new concept at a time.** If a task needs several new ideas, split it into steps.
+- **Ask me 1–3 check questions** after a step ("Why does this need to be stateful?").
+- **Link the official docs** (docs.flutter.dev, api.flutter.dev, dart.dev, pub.dev) for anything new.
+- **Don't add packages without asking.** Tell me what a package does and why we need it, then I run `flutter pub add`.
+- **Keep code readable over clever.** No advanced patterns before I need them.
+- After each step works, remind me to commit (see Git below).
+
+---
+
+## 2. The product
+
+A club-style phone app for **EV owners in Bangladesh, any brand** (BYD, MG, Deepal, Audi, BMW and others),
+plus a web panel (separate project, Next.js) for our team and car brands.
+**Goal: owners feel like members of a private club.**
+
+### Rules
+
+- **No access to the car's systems.** Only the phone (GPS, sensors, notifications) and what the owner enters.
+- **Prototype:** working and clickable is enough. **Fake data is fine** until Phase 8.
+- If something is unclear, ask before building.
+
+### App structure
+
+**Splash screen (startup route, not a tab):** animated logo, then Onboarding (first launch) or Home.
+
+- The brand logo shown is **controlled from the admin panel**. Our team enables brands there (several at once), and the app shows and animates the enabled brand's logo and name.
+- Prototype (before Phase 8): hard-coded **BYD** as the enabled brand. Keep brand name + logo in one place (a `Brand` model / fake data) so swapping it later is just data, not code changes.
+- **Which logo:** first launch (before onboarding) shows the **EV Club logo**. After onboarding, the splash shows the **owner's own brand** (the one picked in onboarding), as long as that brand is enabled; if it isn't, fall back to the EV Club logo.
+
+5 bottom tabs plus an **SOS button visible on every tab** (planned as a bottom-right floating button).
+
+| Tab            | Contents                                                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------- |
+| Home           | Greeting, car in owner's colour, card shortcut, next reminder, next event, milestone banner       |
+| Garage         | Documents, charging log, charging map, trips                                                      |
+| Club           | Events, partner privileges                                                                        |
+| Concierge      | Chat with our team, quick-request buttons, request status                                         |
+| Profile        | Full membership card, car details, emergency contacts, language (Bangla / English), notifications |
+
+### Flows (screens in order)
+
+1. **Onboarding:** Splash → Welcome → phone number + OTP (any code works) → pick brand, model, colour → membership card reveal (animated) → Home. Later, AI detects the car model from a photo (Phase 11).
+2. **Home, card and moments:** Home → full-screen card with QR → milestone screen (1,000 km, 1 year with the car, birthday) with Share.
+3. **Document reminders:** Garage → Documents list (expiry dates, due-soon highlighted) → Add document (type, photo, expiry date) → local notification 30 and 7 days before expiry.
+4. **Charging:** Charging log (monthly BDT and kWh totals, sessions) → Log a session (date, station, kWh, cost BDT) → Charging map (fixed list of Dhaka stations, distance, Directions opens Google Maps). No live availability.
+5. **Trips:** Trip list (total km) → Live trip (manual Start/End, route on map, timer, distance) → Summary (distance, time, avg speed). No battery data.
+6. **SOS:** Press and hold 3 s → 5 s countdown with Cancel → Help screen (location shared, Call 999, Request flatbed tow, Call concierge, "I am safe").
+7. **Events:** Club tab → Event details (RSVP) → QR ticket (Add to calendar). Privileges follow the same pattern: offer → details → show card/QR.
+8. **Concierge:** Quick requests → chat → request status (Sent → In progress → Done). Prototype uses a scripted reply after a few seconds.
+
+### Decisions made
+
+| Topic                          | Decision                                                    |
+| ------------------------------ | ----------------------------------------------------------- |
+| Community                      | Later. Not in the prototype.                                |
+| Verification                   | Later. No upload step.                                      |
+| Membership                     | One card for everyone. Tiers maybe later.                   |
+| Partner privileges and Moments | In the prototype.                                           |
+| Panel users                    | Our team and car brands (brands see only their own owners). |
+| Platform                       | Android only for now. iOS maybe later.                      |
+
+---
+
+## 3. Tech stack
+
+| Part              | Choice                                                                         |
+| ----------------- | ------------------------------------------------------------------------------ |
+| App               | Flutter (Dart), Android only                                                   |
+| Material widgets  | `material_ui` (official; since Flutter 3.47 Material lives here). Import `package:material_ui/material_ui.dart`, **not** the deprecated `package:flutter/material.dart` |
+| Navigation        | `go_router` (from Phase 1b)                                                    |
+| State             | Riverpod (from Phase 3)                                                        |
+| Local storage     | `shared_preferences` (simple values), more later if needed                     |
+| Notifications     | `flutter_local_notifications` (reminders); `firebase_messaging` later for push |
+| Haptics           | Built-in `HapticFeedback`                                                      |
+| Location          | `geolocator` (foreground service for screen-off trips, later)                  |
+| Maps              | `flutter_map` with OpenStreetMap (no API key)                                  |
+| QR                | `qr_flutter`                                                                   |
+| Calendar / phone  | `add_2_calendar`, `url_launcher` (`tel:999`)                                   |
+| Backend (Phase 8) | Firebase or Supabase (not decided)                                             |
+| Native (later)    | Kotlin platform channel for automatic driving detection                        |
+
+Package name: `com.codesign.ev_club`.
+
+### Android notes
+
+- Ask notification permission **after onboarding**, not on first launch (Android 13+).
+- Trips are manual in the prototype, so **no "Allow all the time" location** permission.
+- Xiaomi, Oppo, Vivo and Realme kill background apps: use a foreground service for live trips (later).
+- No direct SMS from the app; SOS SMS will go through the server (later).
+
+---
+
+## 4. Design direction (Phase 2)
+
+- **Dark theme**, premium club feel. References: Movo (dark, serif headline, cinematic car photo), a dark loyalty-wallet app (metallic card + QR), Kestrel EV configurator (clean stat cards, side-view car).
+- **One warm metallic accent.** Bronze/copper vs orange is **not decided yet**: ask me.
+- **Type:** serif for big headlines, clean sans-serif for everything else.
+- **Membership card** is the hero component.
+- **Car image:** one neutral side-view image per model, tinted to the owner's colour (or a silhouette). Cinematic photo only on Welcome.
+- After Phase 2, **no hard-coded colours, font sizes or spacing in screens**. Everything comes from the theme / design tokens.
+
+---
+
+## 5. Folder structure
+
+Grow into this; don't create empty folders early.
+
+```
+lib/
+  main.dart              # runApp, MaterialApp / router
+  app_shell.dart         # tabs + SOS (Phase 1)
+  router.dart            # go_router config (Phase 1b)
+  theme/                 # colours, text styles, spacing (Phase 2)
+  widgets/               # reusable: AppButton, AppCard, ListRow, MemberCard…
+  screens/
+    home/ garage/ club/ concierge/ profile/ onboarding/ sos/
+  models/                # Owner, Car, VehicleDocument, ChargingSession, Trip, Event, Privilege, ConciergeRequest
+  data/                  # fake data now, repositories later
+  providers/             # Riverpod providers (Phase 3)
+```
+
+### Data models (fake data until Phase 8)
+
+- `Owner`: name, phone, memberNumber, joinedAt, emergencyContacts, car
+- `Brand`: name, logoPath, isEnabled (set from the admin panel later)
+- `Car`: brand, model, colour
+- `VehicleDocument`: type (taxToken, insurance, fitness, drivingLicence, registration), photoPath, expiryDate
+- `ChargingSession`: date, stationName, kWh, costBdt
+- `Trip`: startedAt, endedAt, distanceKm, route (list of lat/lng)
+- `Event`: title, dateTime, place, imageUrl, goingCount, isRsvped
+- `Privilege`: partnerName, offer, details
+- `ConciergeRequest`: type, status (sent, inProgress, done), messages
+
+---
+
+## 6. Build phases
+
+Mark the current phase. Update this list as we go.
+
+- [x] **Phase 0: Setup.** Flutter, Android Studio, emulator, first "EV Club" screen.
+- [ ] **Phase 1a: Skeleton (current).** 5 tabs with `NavigationBar` + `IndexedStack` + `setState`, red SOS floating button (SnackBar for now).
+- [ ] **Phase 1b: Navigation.** Move to `go_router` with `StatefulShellRoute.indexedStack`; detail screens push on top of tabs.
+- [ ] **Phase 2: Design system.** Theme (colours, fonts, spacing), reusable widgets, custom fonts.
+- [ ] **Phase 3: Splash + onboarding + card.** Animated brand-logo splash screen (startup route, not a tab), forms, Riverpod state, `shared_preferences`, card reveal animation.
+- [ ] **Phase 4: Garage.** Documents (image picker, date picker, local notifications) and charging log.
+- [ ] **Phase 5: Club.** Events, QR ticket, calendar, privileges.
+- [ ] **Phase 6: Concierge.** Chat UI, keyboard handling, scripted replies.
+- [ ] **Phase 7: Trips + SOS.** Location permission, GPS, map, long-press + haptics, countdown, `tel:` link.
+- [ ] **Phase 8: Backend.** Firebase or Supabase: auth, database, realtime chat/SOS, push.
+- [ ] **Phase 9: Web panel** (separate Next.js project). Includes brand management: enable/disable brands, upload logos; the app reads the enabled brands from the backend.
+- [ ] **Phase 10: Release APK.** Signing, release build.
+- [ ] **Phase 11: AI car detection (later).** Owner takes a photo in onboarding; AI detects brand/model and pre-fills the picker. Manual picker stays as the fallback.
+
+The prototype is demo-ready after Phase 7.
+
+---
+
+## 7. Commands
+
+```bash
+flutter run                 # run on emulator/phone (r = hot reload, R = hot restart, q = quit)
+flutter analyze             # lint, like ESLint; run before every commit
+flutter test                # tests
+flutter pub add <package>   # add a dependency (ask first, see section 1)
+flutter clean && flutter pub get   # when builds act strangely
+dart format lib             # format code
+```
+
+## 8. Git
+
+- Remote: `origin` → https://github.com/shykat-tech/EV-owner.git, default branch `main`.
+- Commit after each working step, small and focused. Run `flutter analyze` first.
+- Message style: short imperative summary, e.g. `Add bottom navigation with 5 tabs`.
+- I run `git commit` and `git push` myself. Claude only reminds me and may suggest a message.
+
+```bash
+git status                  # what changed
+git add -A && git commit -m "Add bottom navigation with 5 tabs"
+git push -u origin main     # first push; afterwards just `git push`
+```
+
+## 9. Code conventions
+
+- Follow Effective Dart. File names `snake_case.dart`, classes `PascalCase`, variables `camelCase`.
+- One screen widget per file. Small private widgets (`_Header`) can live in the same file.
+- Use `const` constructors wherever possible.
+- Prefer `StatelessWidget`; use `StatefulWidget` only for local UI state (until Riverpod in Phase 3).
+- No `print()` in committed code; use `debugPrint` while learning.
+- `flutter analyze` must pass with no warnings before committing.
