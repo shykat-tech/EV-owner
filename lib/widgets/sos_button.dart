@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'pill_nav_bar.dart';
+
 /// The red SOS button. You must **hold it for 3 seconds** (a ring fills
 /// up around it) so it can't go off by accident in a pocket.
 /// A short tap only shows a hint.
@@ -81,8 +83,8 @@ class _SosButtonState extends State<SosButton>
           animation: _hold,
           builder: (context, child) {
             return SizedBox(
-              width: 64,
-              height: 64,
+              width: PillNavBar.height,
+              height: PillNavBar.height,
               child: Stack(
                 alignment: Alignment.center,
                 children: [
@@ -90,8 +92,8 @@ class _SosButtonState extends State<SosButton>
                   Transform.scale(
                     scale: 1 + _hold.value * 0.12,
                     child: Container(
-                      width: 56,
-                      height: 56,
+                      width: PillNavBar.height - 4,
+                      height: PillNavBar.height - 4,
                       decoration: BoxDecoration(
                         color: colors.error,
                         shape: BoxShape.circle,

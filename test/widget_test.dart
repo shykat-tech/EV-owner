@@ -191,7 +191,7 @@ void main() {
     testWidgets('Tapping a tab shows that screen', (tester) async {
       await startApp(tester, owner: testOwner);
 
-      await tapOn(tester, find.text('Garage').last);
+      await tapOn(tester, find.byTooltip('Garage'));
 
       expect(find.text('Charging log'), findsOneWidget);
       expect(find.text('Welcome back,'), findsNothing);
@@ -201,7 +201,7 @@ void main() {
       tester,
     ) async {
       await startApp(tester, owner: testOwner);
-      await tapOn(tester, find.text('Garage').last);
+      await tapOn(tester, find.byTooltip('Garage'));
       await tapOn(tester, find.text('Documents'));
 
       expect(find.text('No documents yet'), findsOneWidget);
@@ -215,7 +215,7 @@ void main() {
       tester,
     ) async {
       final prefs = await startApp(tester, owner: testOwner);
-      await tapOn(tester, find.text('Garage').last);
+      await tapOn(tester, find.byTooltip('Garage'));
       await tapOn(tester, find.text('Documents'));
       await tapOn(tester, find.text('Add document'));
 
@@ -239,7 +239,7 @@ void main() {
 
     testWidgets('Log a charging session; totals update', (tester) async {
       await startApp(tester, owner: testOwner);
-      await tapOn(tester, find.text('Garage').last);
+      await tapOn(tester, find.byTooltip('Garage'));
       await tapOn(tester, find.text('Charging log'));
       expect(find.text('No charging sessions yet'), findsOneWidget);
 
@@ -253,8 +253,8 @@ void main() {
 
       // Back on the log: the session and this month's totals.
       expect(find.text('Gulshan Avenue Fast Charge'), findsOneWidget);
-      expect(find.text('৳450'), findsWidgets);
-      expect(find.text('30.0 kWh'), findsOneWidget);
+      expect(find.text('৳450'), findsWidgets); // big headline + row
+      expect(find.textContaining('30.0 kWh'), findsWidgets);
     });
 
     testWidgets('Home "Show card" opens the card with a QR code', (
@@ -269,7 +269,7 @@ void main() {
 
     testWidgets('Charging map lists the Dhaka stations', (tester) async {
       await startApp(tester, owner: testOwner);
-      await tapOn(tester, find.text('Garage').last);
+      await tapOn(tester, find.byTooltip('Garage'));
       await tapOn(tester, find.text('Charging map'));
 
       // The fake GPS puts us in Gulshan: distances are shown.
@@ -280,7 +280,7 @@ void main() {
     testWidgets('Charging map without location shows a hint', (tester) async {
       await startApp(tester, owner: testOwner);
       location.permissionGranted = false;
-      await tapOn(tester, find.text('Garage').last);
+      await tapOn(tester, find.byTooltip('Garage'));
       await tapOn(tester, find.text('Charging map'));
 
       expect(find.text('Turn on location to see distances.'), findsOneWidget);
@@ -290,7 +290,7 @@ void main() {
     testWidgets('Club: RSVP to an event, then see the ticket', (tester) async {
       final prefs = await startApp(tester, owner: testOwner);
       final event = ClubData.upcomingEvents().first;
-      await tapOn(tester, find.text('Club').last);
+      await tapOn(tester, find.byTooltip('Club'));
 
       await tapOn(tester, find.text(event.title));
       await tapOn(tester, find.text("I'm going"));
@@ -307,7 +307,7 @@ void main() {
     testWidgets('Club: privilege → Show my card', (tester) async {
       await startApp(tester, owner: testOwner);
       final privilege = ClubData.privileges.first;
-      await tapOn(tester, find.text('Club').last);
+      await tapOn(tester, find.byTooltip('Club'));
 
       await tapOn(tester, find.text(privilege.partnerName));
       await tapOn(tester, find.text('Show my card'));
@@ -323,8 +323,8 @@ void main() {
       tester,
     ) async {
       final prefs = await startApp(tester, owner: testOwner);
-      await tapOn(tester, find.text('Concierge').last);
-      expect(find.textContaining('No requests yet'), findsOneWidget);
+      await tapOn(tester, find.byTooltip('Concierge'));
+      expect(find.text('How can we help, Rahim?'), findsOneWidget);
 
       await tapOn(tester, find.text('Charging help'));
 
@@ -353,6 +353,12 @@ void main() {
       // Back on the tab, the request shows its status.
       await tapOn(tester, find.byTooltip('Back'));
       expect(find.byType(PillNavBar), findsOneWidget);
+      // "Recent" is below the suggestions: scroll down to it.
+      await tester.scrollUntilVisible(
+        find.text('Done'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(find.text('Done'), findsOneWidget);
     });
 
@@ -360,27 +366,27 @@ void main() {
       tester,
     ) async {
       await startApp(tester, owner: testOwner);
-      await tapOn(tester, find.text('Garage').last);
+      await tapOn(tester, find.byTooltip('Garage'));
       await tapOn(tester, find.text('Trips'));
       await tapOn(tester, find.text('Start a trip'));
 
       expect(find.text('Live trip'), findsOneWidget);
-      expect(find.text('Waiting for GPS…'), findsOneWidget);
+      expect(find.text('● WAITING FOR GPS…'), findsOneWidget);
 
       // Two GPS points 0.01° of latitude apart ≈ 1.1 km.
       location.moveTo(const LatLng(23.7800, 90.4000));
       await tester.pump();
       location.moveTo(const LatLng(23.7900, 90.4000));
       await tester.pump();
-      expect(find.text('1.1 km'), findsOneWidget);
+      expect(find.text('1.1'), findsOneWidget); // big serif "1.1" + "KM"
 
-      await tapOn(tester, find.text('End trip'));
+      await tapOn(tester, find.byTooltip('End trip'));
 
       expect(find.text('Trip summary'), findsOneWidget);
       expect(find.text('1.1 km'), findsOneWidget);
 
       // Home's "Driven" and "Trips" stats are real now.
-      await tapOn(tester, find.text('Home').last);
+      await tapOn(tester, find.byTooltip('Home'));
       expect(find.text('1.1 km'), findsOneWidget);
     });
 
@@ -389,7 +395,7 @@ void main() {
     ) async {
       await startApp(tester, owner: testOwner);
       location.permissionGranted = false;
-      await tapOn(tester, find.text('Garage').last);
+      await tapOn(tester, find.byTooltip('Garage'));
       await tapOn(tester, find.text('Trips'));
       await tapOn(tester, find.text('Start a trip'));
 
@@ -463,9 +469,40 @@ void main() {
       await tester.pump(ConciergeNotifier.doneDelay);
     });
 
+    testWidgets('Profile: metallic card → Show my QR', (tester) async {
+      await startApp(tester, owner: testOwner);
+      await tapOn(tester, find.byTooltip('Profile'));
+      expect(find.text('Rahim Ahmed'), findsWidgets); // card + name
+
+      await tapOn(tester, find.text('Show my QR'));
+      expect(find.byType(QrImageView), findsOneWidget);
+    });
+
+    testWidgets('Club: tapping a day in the date strip changes the poster', (
+      tester,
+    ) async {
+      await startApp(tester, owner: testOwner);
+      final second = ClubData.upcomingEvents()[1];
+      await tapOn(tester, find.byTooltip('Club'));
+      final day = second.startsAt;
+      expect(find.text('${second.goingCount} members going'), findsNothing);
+
+      final chip = find.byKey(ValueKey('day-${day.month}-${day.day}'));
+      // The date strip scrolls sideways: it's the 2nd Scrollable on screen.
+      await tester.scrollUntilVisible(
+        chip,
+        100,
+        scrollable: find.byType(Scrollable).at(1),
+      );
+      await tapOn(tester, chip);
+
+      // Only the poster shows "N members going".
+      expect(find.text('${second.goingCount} members going'), findsOneWidget);
+    });
+
     testWidgets('Restart onboarding from Profile', (tester) async {
       final prefs = await startApp(tester, owner: testOwner);
-      await tapOn(tester, find.text('Profile').last);
+      await tapOn(tester, find.byTooltip('Profile'));
 
       await tapOn(tester, find.text('Restart onboarding (demo)'));
 

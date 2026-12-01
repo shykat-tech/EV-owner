@@ -29,6 +29,7 @@ import 'screens/onboarding/phone_screen.dart';
 import 'screens/onboarding/welcome_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/sos/sos_screen.dart';
+import 'widgets/member_card.dart';
 import 'screens/splash/splash_screen.dart';
 
 /// The app's router: every screen and its path, plus the rule that
@@ -231,6 +232,9 @@ final routerProvider = Provider<GoRouter>((ref) {
                     parentNavigatorKey: rootNavigatorKey,
                     builder: (context, state) => RequestChatScreen(
                       requestId: state.pathParameters['requestId']!,
+                      // ?focus=1 → keyboard up (query parameter, like
+                      // useSearchParams in React Router).
+                      autofocus: state.uri.queryParameters['focus'] == '1',
                     ),
                   ),
                 ],
@@ -242,6 +246,13 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/profile',
                 builder: (context, state) => const ProfileScreen(),
+                routes: [
+                  GoRoute(
+                    path: 'card', // /profile/card: metallic card + QR
+                    builder: (context, state) =>
+                        const MemberCardScreen(style: MemberCardStyle.metallic),
+                  ),
+                ],
               ),
             ],
           ),

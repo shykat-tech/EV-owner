@@ -13,10 +13,17 @@ import 'concierge_screen.dart';
 ///
 /// Opens full screen (over the tabs), so the keyboard has room.
 class RequestChatScreen extends ConsumerWidget {
-  const RequestChatScreen({super.key, required this.requestId});
+  const RequestChatScreen({
+    super.key,
+    required this.requestId,
+    this.autofocus = false,
+  });
 
   /// From the path: `/concierge/request/:requestId`
   final String requestId;
+
+  /// Open with the keyboard up (from `?focus=1`, a free-text request).
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -80,6 +87,7 @@ class RequestChatScreen extends ConsumerWidget {
             ),
           ),
           _Composer(
+            autofocus: autofocus,
             onSend: (text) =>
                 ref.read(conciergeProvider.notifier).send(request.id, text),
           ),
@@ -268,9 +276,10 @@ class _TypingBubble extends StatelessWidget {
 /// The message box + send button. Stateful because it owns the
 /// TextEditingController (which must be disposed).
 class _Composer extends StatefulWidget {
-  const _Composer({required this.onSend});
+  const _Composer({required this.onSend, this.autofocus = false});
 
   final void Function(String text) onSend;
+  final bool autofocus;
 
   @override
   State<_Composer> createState() => _ComposerState();
@@ -311,6 +320,7 @@ class _ComposerState extends State<_Composer> {
             Expanded(
               child: TextField(
                 controller: _controller,
+                autofocus: widget.autofocus,
                 textCapitalization: TextCapitalization.sentences,
                 minLines: 1,
                 maxLines: 4, // grows up to 4 lines, then scrolls

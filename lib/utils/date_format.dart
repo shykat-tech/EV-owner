@@ -55,3 +55,24 @@ String formatDuration(Duration duration) {
   if (duration.inHours == 0) return '$minutes min';
   return '${duration.inHours} h ${minutes.toString().padLeft(2, '0')} min';
 }
+
+const _monthsLong = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+];
+
+/// "December"
+String formatMonthLong(DateTime date) => _monthsLong[date.month - 1];
+
+/// "Mon"
+String formatWeekdayShort(DateTime date) => _weekdays[date.weekday - 1];

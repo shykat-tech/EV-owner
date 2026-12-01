@@ -11,7 +11,6 @@ import '../../models/concierge_request.dart';
 import '../../providers/concierge_provider.dart';
 import '../../providers/location_provider.dart';
 import '../../theme/app_spacing.dart';
-import '../../widgets/glass_panel.dart';
 import '../concierge/concierge_screen.dart';
 
 /// SOS, step 2 and 3: a 5-second countdown you can cancel, then the
@@ -185,120 +184,164 @@ class _HelpView extends ConsumerWidget {
                 '${point.longitude.toStringAsFixed(5)}',
     );
 
-    return ListView(
-      padding: const EdgeInsets.all(AppSpacing.lg),
+    return Column(
       children: [
-        Icon(Icons.sos, size: 64, color: colors.error),
-        const SizedBox(height: AppSpacing.md),
-        Text(
-          'Help is on the way',
-          textAlign: TextAlign.center,
-          style: textTheme.headlineMedium,
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        Text(
-          'Our team has been alerted. Stay with your car if it is safe.',
-          textAlign: TextAlign.center,
-          style: textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        GlassPanel(
-          borderColor: colors.error,
-          child: Row(
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(AppSpacing.lg),
             children: [
-              Icon(Icons.my_location, color: colors.error),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Location shared', style: textTheme.titleSmall),
-                    Text(
-                      locationText,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
+              // Header: red SOS tile + what is happening.
+              Row(
+                children: [
+                  Container(
+                    width: AppSpacing.xxl,
+                    height: AppSpacing.xxl,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: colors.error,
+                      borderRadius: BorderRadius.circular(AppRadius.md),
+                    ),
+                    child: Text(
+                      'SOS',
+                      style: textTheme.labelLarge?.copyWith(
+                        color: colors.onError,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: AppSpacing.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Help is on the way', style: textTheme.titleLarge),
+                        Text(
+                          'Our team has your location. Stay with your car '
+                          'if it is safe.',
+                          style: textTheme.bodySmall?.copyWith(
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.lg),
+              // The most important action, biggest and red.
+              _HelpAction(
+                icon: Icons.call,
+                title: 'Call 999',
+                subtitle: 'Police · fire · ambulance',
+                emergency: true,
+                onTap: () => _call(context, EmergencyNumbers.nationalEmergency),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              _HelpAction(
+                icon: Icons.local_shipping_outlined,
+                title: 'Request flatbed tow',
+                subtitle: 'Nearest truck, sent by our concierge',
+                onTap: () => _requestTow(context, ref),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              _HelpAction(
+                icon: Icons.support_agent,
+                title: 'Call concierge',
+                subtitle: 'Talk to the EV Club team',
+                onTap: () => _call(context, EmergencyNumbers.concierge),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              _HelpAction(
+                icon: Icons.my_location,
+                title: 'Location shared',
+                subtitle: locationText,
               ),
             ],
           ),
         ),
-        const SizedBox(height: AppSpacing.lg),
-        // Red, not the accent: emergencies are always red.
-        FilledButton.icon(
-          style: FilledButton.styleFrom(
-            backgroundColor: colors.error,
-            foregroundColor: colors.onError,
+        // "I am safe" pinned at the bottom, always reachable.
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            0,
+            AppSpacing.lg,
+            AppSpacing.lg,
           ),
-          onPressed: () => _call(context, EmergencyNumbers.nationalEmergency),
-          icon: const Icon(Icons.call),
-          label: const Text('Call 999'),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        _HelpAction(
-          icon: Icons.local_shipping_outlined,
-          title: 'Request flatbed tow',
-          subtitle: 'Our concierge sends the nearest truck',
-          onTap: () => _requestTow(context, ref),
-        ),
-        const SizedBox(height: AppSpacing.sm),
-        _HelpAction(
-          icon: Icons.support_agent,
-          title: 'Call concierge',
-          subtitle: 'Talk to the EV Club team',
-          onTap: () => _call(context, EmergencyNumbers.concierge),
-        ),
-        const SizedBox(height: AppSpacing.xl),
-        OutlinedButton(
-          onPressed: () => _imSafe(context),
-          child: const Text('I am safe'),
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              onPressed: () => _imSafe(context),
+              icon: const Icon(Icons.check),
+              label: const Text('I am safe'),
+            ),
+          ),
         ),
       ],
     );
   }
 }
 
+/// One help option as a card. [emergency]: big and red (Call 999).
+/// Without [onTap] it's information only (no chevron).
 class _HelpAction extends StatelessWidget {
   const _HelpAction({
     required this.icon,
     required this.title,
     required this.subtitle,
-    required this.onTap,
+    this.onTap,
+    this.emergency = false,
   });
 
   final IconData icon;
   final String title;
   final String subtitle;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
+  final bool emergency;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
-    return GlassPanel(
-      onTap: onTap,
-      child: Row(
-        children: [
-          Icon(icon, color: colors.onSurface),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: textTheme.titleSmall),
-                Text(
-                  subtitle,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
+    final foreground = emergency ? colors.onError : colors.onSurface;
+    final muted = emergency
+        ? colors.onError.withValues(alpha: 0.85)
+        : colors.onSurfaceVariant;
+
+    return Material(
+      color: emergency ? colors.error : colors.surfaceContainer,
+      borderRadius: BorderRadius.circular(AppRadius.lg),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: EdgeInsets.all(emergency ? AppSpacing.lg : AppSpacing.md),
+          child: Row(
+            children: [
+              Icon(icon, color: foreground, size: emergency ? 32 : 24),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style:
+                          (emergency
+                                  ? textTheme.titleLarge
+                                  : textTheme.titleSmall)
+                              ?.copyWith(color: foreground),
+                    ),
+                    Text(
+                      subtitle,
+                      style: textTheme.bodySmall?.copyWith(color: muted),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+              if (onTap != null) Icon(Icons.chevron_right, color: muted),
+            ],
           ),
-          Icon(Icons.chevron_right, color: colors.onSurfaceVariant),
-        ],
+        ),
       ),
     );
   }

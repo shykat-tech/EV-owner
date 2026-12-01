@@ -6,11 +6,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../models/trip.dart';
 import '../../providers/trips_provider.dart';
 import '../../theme/app_spacing.dart';
+import '../../utils/date_format.dart';
+import '../../utils/number_format.dart';
 import '../../widgets/route_map.dart';
-import 'trip_summary_screen.dart';
 import 'trips_screen.dart';
 
 /// Garage → Trips → live trip: map following you, a running clock,
@@ -64,87 +64,158 @@ class _LiveTripScreenState extends ConsumerState<LiveTripScreen> {
       );
     }
 
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
+    final topInset = MediaQuery.paddingOf(context).top + kToolbarHeight;
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Live trip')),
-      body: Padding(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md,
-          0,
-          AppSpacing.md,
-          AppSpacing.bottomClearance,
-        ),
-        child: Column(
-          children: [
-            // Expanded: the map takes all the height that's left.
-            Expanded(
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                child: _LiveMap(live: live, controller: _mapController),
+      // Cinematic: the map fills the whole screen, even behind the app bar.
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(
+        title: const Text('Live trip'),
+        backgroundColor: Colors.transparent,
+      ),
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: RouteMap(route: live.route, controller: _mapController),
+          ),
+          // Dark fades at the top and bottom so the text stays readable.
+          // IgnorePointer: touches pass through to the map below.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      colors.surface.withValues(alpha: 0.9),
+                      colors.surface.withValues(alpha: 0),
+                      colors.surface.withValues(alpha: 0),
+                      colors.surface.withValues(alpha: 0.95),
+                    ],
+                    stops: const [0, 0.35, 0.55, 0.85],
+                  ),
+                ),
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
-            _LiveStats(live: live),
-            const SizedBox(height: AppSpacing.md),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton.icon(
-                onPressed: _ending ? null : _endTrip,
-                icon: const Icon(Icons.stop),
-                label: const Text('End trip'),
+          ),
+          // Top: "● RECORDING" and the big serif clock.
+          Positioned(
+            top: topInset,
+            left: AppSpacing.lg,
+            right: AppSpacing.lg,
+            child: IgnorePointer(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    live.route.isEmpty ? '● WAITING FOR GPS…' : '● RECORDING',
+                    style: textTheme.labelSmall?.copyWith(
+                      color: colors.primary,
+                      letterSpacing: 2,
+                    ),
+                  ),
+                  _EverySecond(
+                    builder: (context) => Text(
+                      formatClock(DateTime.now().difference(live.startedAt)),
+                      style: textTheme.displayLarge,
+                    ),
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+          // Bottom: distance, average speed, and the End button.
+          Positioned(
+            left: AppSpacing.lg,
+            right: AppSpacing.lg,
+            bottom: AppSpacing.bottomClearance,
+            child: Row(
+              children: [
+                _BigStat(
+                  value: formatNumber(live.distanceKm, decimals: 1),
+                  label: 'km',
+                ),
+                const SizedBox(width: AppSpacing.xl),
+                _EverySecond(
+                  builder: (context) {
+                    final hours =
+                        DateTime.now().difference(live.startedAt).inSeconds /
+                        3600;
+                    final speed = hours == 0 ? 0 : live.distanceKm / hours;
+                    return _BigStat(
+                      value: formatNumber(speed),
+                      label: 'km/h avg',
+                    );
+                  },
+                ),
+                const Spacer(),
+                // White, not red: red is kept for SOS, which sits nearby.
+                IconButton.filled(
+                  tooltip: 'End trip',
+                  onPressed: _ending ? null : _endTrip,
+                  iconSize: AppSpacing.xl,
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  style: IconButton.styleFrom(
+                    backgroundColor: colors.onSurface,
+                    foregroundColor: colors.surface,
+                  ),
+                  icon: const Icon(Icons.stop_rounded),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-/// The live map, plus "Waiting for GPS…" until the first point arrives.
-class _LiveMap extends StatelessWidget {
-  const _LiveMap({required this.live, required this.controller});
+/// A serif number with a small label under it ("12.4" / "km").
+class _BigStat extends StatelessWidget {
+  const _BigStat({required this.value, required this.label});
 
-  final LiveTrip live;
-  final MapController controller;
+  final String value;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
-    return Stack(
+    final textTheme = Theme.of(context).textTheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
       children: [
-        RouteMap(route: live.route, controller: controller),
-        if (live.route.isEmpty)
-          Align(
-            alignment: Alignment.topCenter,
-            child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              child: Chip(
-                avatar: const Icon(Icons.gps_not_fixed, size: 18),
-                label: const Text('Waiting for GPS…'),
-              ),
-            ),
+        Text(value, style: textTheme.headlineMedium),
+        Text(
+          label.toUpperCase(),
+          style: textTheme.labelSmall?.copyWith(
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+            letterSpacing: 1.5,
           ),
+        ),
       ],
     );
   }
 }
 
-/// Distance / clock / speed. The clock ticks every second by itself.
-class _LiveStats extends StatefulWidget {
-  const _LiveStats({required this.live});
+/// Rebuilds [builder] once a second, so clocks move (like setInterval).
+class _EverySecond extends StatefulWidget {
+  const _EverySecond({required this.builder});
 
-  final LiveTrip live;
+  final WidgetBuilder builder;
 
   @override
-  State<_LiveStats> createState() => _LiveStatsState();
+  State<_EverySecond> createState() => _EverySecondState();
 }
 
-class _LiveStatsState extends State<_LiveStats> {
+class _EverySecondState extends State<_EverySecond> {
   late final Timer _timer;
 
   @override
   void initState() {
     super.initState();
-    // Rebuild once a second so the clock moves (like setInterval).
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => setState(() {}));
   }
 
@@ -155,13 +226,5 @@ class _LiveStatsState extends State<_LiveStats> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final elapsed = DateTime.now().difference(widget.live.startedAt);
-    final hours = elapsed.inSeconds / 3600;
-    return TripStatsPanel(
-      distanceKm: widget.live.distanceKm,
-      clock: elapsed,
-      averageSpeedKmh: hours == 0 ? 0 : widget.live.distanceKm / hours,
-    );
-  }
+  Widget build(BuildContext context) => widget.builder(context);
 }

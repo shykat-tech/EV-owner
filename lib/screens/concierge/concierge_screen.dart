@@ -5,114 +5,158 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/concierge_request.dart';
 import '../../providers/concierge_provider.dart';
+import '../../providers/owner_provider.dart';
 import '../../theme/app_accent.dart';
 import '../../theme/app_spacing.dart';
 import '../../utils/date_format.dart';
-import '../../widgets/glass_panel.dart';
-import '../../widgets/section_label.dart';
 
-/// Concierge tab: who answers, quick-request buttons, and your requests
-/// with their status. Tapping a request opens its chat.
+/// Concierge tab, chat-first: "How can we help?", quick-request chips,
+/// recent requests with their status, and a message box.
 class ConciergeScreen extends ConsumerWidget {
   const ConciergeScreen({super.key});
 
   static String chatPath(String requestId) => '/concierge/request/$requestId';
 
+  void _start(BuildContext context, WidgetRef ref, RequestType type) {
+    HapticFeedback.selectionClick();
+    final id = ref.read(conciergeProvider.notifier).start(type);
+    // A free-text request opens with the keyboard ready (?focus=1).
+    context.go(
+      type == RequestType.other ? '${chatPath(id)}?focus=1' : chatPath(id),
+    );
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final requests = ref.watch(conciergeProvider);
+    final firstName = ref.watch(ownerProvider)?.firstName ?? 'there';
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
 
+    // Chat-first (Cinematic direction): a big question, suggestions,
+    // recent requests, and a message box at the bottom.
     return Scaffold(
-      appBar: AppBar(title: const Text('Concierge')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md,
-          AppSpacing.sm,
-          AppSpacing.md,
-          AppSpacing.bottomClearance,
-        ),
+      body: Column(
         children: [
-          const _AgentPanel(),
-          const SizedBox(height: AppSpacing.lg),
-          const SectionLabel('Quick requests'),
-          // A grid inside a list: shrinkWrap = only as tall as its tiles,
-          // and no scrolling of its own (the ListView scrolls).
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: AppSpacing.sm,
-            crossAxisSpacing: AppSpacing.sm,
-            childAspectRatio: 1.6,
-            children: [
-              for (final type in RequestType.values)
-                _QuickRequestTile(
-                  type: type,
-                  onTap: () {
-                    HapticFeedback.selectionClick();
-                    final id = ref.read(conciergeProvider.notifier).start(type);
-                    context.go(chatPath(id));
-                  },
+          Expanded(
+            child: ListView(
+              padding: EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                MediaQuery.paddingOf(context).top + AppSpacing.xl,
+                AppSpacing.lg,
+                AppSpacing.lg,
+              ),
+              children: [
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: AgentAvatar(),
                 ),
-            ],
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  'How can we help, $firstName?',
+                  style: textTheme.displaySmall,
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Text(
+                  '${ConciergeNotifier.agentName} and the team are online · '
+                  'replies in minutes',
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.lg),
+                // Wrap: chips flow onto the next line when the row is full
+                // (like flex-wrap: wrap).
+                Wrap(
+                  spacing: AppSpacing.sm,
+                  runSpacing: AppSpacing.sm,
+                  children: [
+                    for (final type in RequestType.values)
+                      if (type != RequestType.other)
+                        ActionChip(
+                          avatar: Icon(type.icon, size: 18),
+                          label: Text(type.label),
+                          onPressed: () => _start(context, ref, type),
+                        ),
+                  ],
+                ),
+                if (requests.isNotEmpty) ...[
+                  const SizedBox(height: AppSpacing.xl),
+                  Text(
+                    'RECENT',
+                    style: textTheme.labelSmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      letterSpacing: 2,
+                    ),
+                  ),
+                  for (final request in requests)
+                    _RequestRow(
+                      request: request,
+                      onTap: () => context.go(chatPath(request.id)),
+                    ),
+                ],
+              ],
+            ),
           ),
-          const SizedBox(height: AppSpacing.lg),
-          const SectionLabel('Your requests'),
-          if (requests.isEmpty)
-            Text(
-              'No requests yet. Tap a button above and we take it from there.',
-              style: textTheme.bodyMedium?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
+          // The "message box": opens a new free-text request.
+          Padding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.md,
+              0,
+              AppSpacing.md,
+              AppSpacing.navBar, // sits just above the tab bar
             ),
-          for (final request in requests)
-            Padding(
-              padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-              child: _RequestRow(
-                request: request,
-                onTap: () => context.go(chatPath(request.id)),
-              ),
+            child: _MessageBoxButton(
+              hint: 'Message ${ConciergeNotifier.agentName}…',
+              onTap: () => _start(context, ref, RequestType.other),
             ),
+          ),
         ],
       ),
     );
   }
 }
 
-/// "Nadia · EV Club Concierge": the person who answers.
-class _AgentPanel extends StatelessWidget {
-  const _AgentPanel();
+/// Looks like a text field; tapping it starts a chat with the keyboard up.
+class _MessageBoxButton extends StatelessWidget {
+  const _MessageBoxButton({required this.hint, required this.onTap});
+
+  final String hint;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
-
-    return GlassPanel(
-      child: Row(
-        children: [
-          const AgentAvatar(),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${ConciergeNotifier.agentName} · EV Club Concierge',
-                  style: textTheme.titleSmall,
-                ),
-                Text(
-                  'Ask for anything. We usually reply within minutes.',
-                  style: textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-              ],
-            ),
+    return Material(
+      color: colors.surfaceContainer,
+      shape: StadiumBorder(side: BorderSide(color: colors.outline)),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            AppSpacing.xs,
+            AppSpacing.xs,
+            AppSpacing.xs,
           ),
-        ],
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  hint,
+                  style: Theme.of(context).textTheme.bodyLarge
+                      ?.copyWith(color: colors.onSurfaceVariant),
+                ),
+              ),
+              IconButton.filled(
+                tooltip: 'New message',
+                onPressed: onTap,
+                icon: const Icon(Icons.arrow_upward),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -145,34 +189,6 @@ class AgentAvatar extends StatelessWidget {
   }
 }
 
-class _QuickRequestTile extends StatelessWidget {
-  const _QuickRequestTile({required this.type, required this.onTap});
-
-  final RequestType type;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
-    return GlassPanel(
-      onTap: onTap,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Icon(type.icon, color: colors.primary),
-          Text(
-            type.label,
-            style: Theme.of(context).textTheme.titleSmall,
-            maxLines: 2,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ],
-      ),
-    );
-  }
-}
-
 class _RequestRow extends StatelessWidget {
   const _RequestRow({required this.request, required this.onTap});
 
@@ -184,37 +200,36 @@ class _RequestRow extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
 
-    return GlassPanel(
+    return InkWell(
       onTap: onTap,
-      child: Row(
-        children: [
-          Icon(request.type.icon, color: colors.primary),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(request.type.label, style: textTheme.titleSmall),
-                Text(
-                  request.lastMessage?.text ?? '',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis, // "…" if too long
-                  style: textTheme.bodySmall?.copyWith(
-                    color: colors.onSurfaceVariant,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: colors.outline)),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(request.type.label, style: textTheme.titleSmall),
+                  Text(
+                    '${formatDayShort(request.createdAt)} · '
+                    '${request.lastMessage?.text ?? ''}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis, // "…" if too long
+                    style: textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
                   ),
-                ),
-                Text(
-                  formatDayShort(request.createdAt),
-                  style: textTheme.labelSmall?.copyWith(
-                    color: colors.onSurfaceVariant,
-                  ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          StatusChip(status: request.status),
-        ],
+            const SizedBox(width: AppSpacing.sm),
+            StatusChip(status: request.status),
+          ],
+        ),
       ),
     );
   }

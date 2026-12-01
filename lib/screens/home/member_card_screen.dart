@@ -9,7 +9,14 @@ import '../../widgets/qr_box.dart';
 /// Full-screen membership card with a QR code to show at events and
 /// partner venues. Used from Home ("Show card") and from privileges.
 class MemberCardScreen extends ConsumerWidget {
-  const MemberCardScreen({super.key, this.note});
+  const MemberCardScreen({
+    super.key,
+    this.note,
+    this.style = MemberCardStyle.accent,
+  });
+
+  /// Accent (from Home) or metallic (from Profile).
+  final MemberCardStyle style;
 
   /// Optional line under the QR, e.g. "Show this at Café Mango: 15% off".
   final String? note;
@@ -33,6 +40,7 @@ class MemberCardScreen extends ConsumerWidget {
         ),
         children: [
           MemberCard(
+            style: style,
             memberName: owner.name,
             memberNumber: owner.memberNumber,
             carName: owner.car.displayName,

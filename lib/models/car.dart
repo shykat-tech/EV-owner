@@ -22,6 +22,11 @@ class Car {
 
   String get displayName => '$brand $model';
 
+  /// A second photo from another angle (three-quarter front), next to the
+  /// side view: byd_seal.webp → byd_seal_3q.webp. May not exist yet;
+  /// screens fall back to the side view.
+  String? get angleImagePath => imagePath?.replaceFirst('.webp', '_3q.webp');
+
   /// Car → Map, so it can be saved as JSON text on the phone.
   Map<String, Object?> toJson() => {
     'brand': brand,

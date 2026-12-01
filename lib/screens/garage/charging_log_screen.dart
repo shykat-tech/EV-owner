@@ -7,8 +7,6 @@ import '../../providers/charging_provider.dart';
 import '../../theme/app_spacing.dart';
 import '../../utils/date_format.dart';
 import '../../utils/number_format.dart';
-import '../../widgets/glass_panel.dart';
-import '../../widgets/section_label.dart';
 
 /// Garage → Charging log: this month's totals, then every session.
 class ChargingLogScreen extends ConsumerWidget {
@@ -35,23 +33,27 @@ class ChargingLogScreen extends ConsumerWidget {
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
+          AppSpacing.lg,
           AppSpacing.md,
-          AppSpacing.sm,
-          AppSpacing.md,
+          AppSpacing.lg,
           AppSpacing.bottomClearance,
         ),
         children: [
-          _MonthSummary(summary: thisMonth),
+          _MonthHeadline(summary: thisMonth),
           const SizedBox(height: AppSpacing.lg),
           if (sessions.isEmpty)
             const _EmptyState()
           else ...[
-            const SectionLabel('Sessions'),
-            for (final session in sessions)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: _SessionRow(session: session),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.icon(
+                onPressed: () => context.go(addPath),
+                icon: const Icon(Icons.add),
+                label: const Text('Log a charge'),
               ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            for (final session in sessions) _SessionRow(session: session),
           ],
         ],
       ),
@@ -59,9 +61,10 @@ class ChargingLogScreen extends ConsumerWidget {
   }
 }
 
-/// "December 2026": total kWh, total taka, number of sessions, average.
-class _MonthSummary extends StatelessWidget {
-  const _MonthSummary({required this.summary});
+/// The month in one giant number (Cinematic direction):
+/// "DECEMBER · 7 SESSIONS", "৳2,350", "spent on 186.0 kWh · ৳12.6 per kWh".
+class _MonthHeadline extends StatelessWidget {
+  const _MonthHeadline({required this.summary});
 
   final ChargingSummary summary;
 
@@ -71,75 +74,45 @@ class _MonthSummary extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final now = DateTime.now();
     final average = summary.averageCostPerKwh;
+    final sessions = summary.sessions == 1
+        ? '1 session'
+        : '${summary.sessions} sessions';
 
-    return GlassPanel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            // "1 Dec 2026" → "Dec 2026": formatDate, minus the day.
-            'This month · ${formatDate(now).split(' ').skip(1).join(' ')}',
-            style: textTheme.bodySmall?.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          '${formatMonthLong(now)} · $sessions'.toUpperCase(),
+          style: textTheme.labelSmall?.copyWith(
+            color: colors.onSurfaceVariant,
+            letterSpacing: 2,
           ),
-          const SizedBox(height: AppSpacing.md),
-          Row(
-            children: [
-              _Total(value: formatKwh(summary.kWh), label: 'Energy'),
-              _Total(value: formatTaka(summary.costBdt), label: 'Spent'),
-              _Total(value: '${summary.sessions}', label: 'Sessions'),
-            ],
+        ),
+        const SizedBox(height: AppSpacing.sm),
+        // FittedBox: a big amount shrinks instead of overflowing.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: Alignment.centerLeft,
+          child: Text(
+            formatTaka(summary.costBdt),
+            style: textTheme.displayLarge,
           ),
-          if (average != null) ...[
-            const SizedBox(height: AppSpacing.md),
-            Text(
-              'Average ${formatTaka(average)} per kWh',
-              style: textTheme.bodySmall?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
-            ),
-          ],
-        ],
-      ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        Text(
+          [
+            'spent on ${formatKwh(summary.kWh)}',
+            if (average != null) '${formatTaka(average)} per kWh',
+          ].join(' · '),
+          style: textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+        ),
+      ],
     );
   }
 }
 
-class _Total extends StatelessWidget {
-  const _Total({required this.value, required this.label});
-
-  final String value;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
-
-    return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // FittedBox: a long number shrinks instead of overflowing.
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(value, style: textTheme.titleLarge),
-          ),
-          Text(
-            label,
-            style: textTheme.labelSmall?.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// One session; swipe left to delete (with Undo).
+/// One session in a quiet list: serif station name, date · kWh, cost.
+/// Swipe left to delete (with Undo).
 class _SessionRow extends ConsumerWidget {
   const _SessionRow({required this.session});
 
@@ -157,10 +130,7 @@ class _SessionRow extends ConsumerWidget {
       background: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: AppSpacing.lg),
-        decoration: BoxDecoration(
-          color: colors.error,
-          borderRadius: BorderRadius.circular(AppRadius.lg),
-        ),
+        color: colors.error,
         child: Icon(Icons.delete_outline, color: colors.onError),
       ),
       onDismissed: (_) {
@@ -175,20 +145,26 @@ class _SessionRow extends ConsumerWidget {
           ),
         );
       },
-      child: GlassPanel(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        decoration: BoxDecoration(
+          // Hairline between rows instead of panels.
+          border: Border(top: BorderSide(color: colors.outline)),
+        ),
         child: Row(
           children: [
-            Icon(Icons.bolt, color: colors.primary),
-            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     session.stationName,
-                    style: textTheme.titleSmall,
+                    // Serif title (Playfair, from the theme's headline*).
+                    style: textTheme.headlineSmall?.copyWith(
+                      fontSize: textTheme.titleMedium?.fontSize,
+                    ),
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis, // "Gulshan Ave…"
+                    overflow: TextOverflow.ellipsis,
                   ),
                   Text(
                     '${formatDate(session.date)} · ${formatKwh(session.kWh)}',

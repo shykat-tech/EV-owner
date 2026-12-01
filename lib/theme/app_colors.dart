@@ -40,6 +40,16 @@ class AppColors {
   // "Due soon" warnings (amber), e.g. a document expiring this month.
   static const Color warning = Color(0xFFF2A93B);
 
+  // Metallic member card (Wallet style): brushed silver, tinted a little
+  // toward the car colour in MemberCard, a gold chip, dark text.
+  static const Color silverLight = Color(0xFFD9DEE5);
+  static const Color silverMid = Color(0xFF8E9AAA);
+  static const Color silverDark = Color(0xFF4D5A6B);
+  static const Color metalSheen = Color(0x66FFFFFF);
+  static const Color onMetal = Color(0xFF12161C);
+  static const Color chipGoldLight = Color(0xFFE8D8A8);
+  static const Color chipGoldDark = Color(0xFFB89A5A);
+
   // SOS / errors.
   static const Color sos = Color(0xFFE53935);
   static const Color onSos = Color(0xFFFFFFFF);

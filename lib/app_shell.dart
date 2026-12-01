@@ -16,31 +16,11 @@ class AppShell extends StatelessWidget {
 
   // The tabs, in the same order as the branches in router.dart.
   static const List<PillNavItem> _tabs = [
-    PillNavItem(
-      icon: Icons.home_outlined,
-      selectedIcon: Icons.home,
-      label: 'Home',
-    ),
-    PillNavItem(
-      icon: Icons.garage_outlined,
-      selectedIcon: Icons.garage,
-      label: 'Garage',
-    ),
-    PillNavItem(
-      icon: Icons.groups_outlined,
-      selectedIcon: Icons.groups,
-      label: 'Club',
-    ),
-    PillNavItem(
-      icon: Icons.support_agent_outlined,
-      selectedIcon: Icons.support_agent,
-      label: 'Concierge',
-    ),
-    PillNavItem(
-      icon: Icons.person_outline,
-      selectedIcon: Icons.person,
-      label: 'Profile',
-    ),
+    PillNavItem(icon: Icons.home_outlined, label: 'Home'),
+    PillNavItem(icon: Icons.warehouse_outlined, label: 'Garage'),
+    PillNavItem(icon: Icons.people_outline, label: 'Club'),
+    PillNavItem(icon: Icons.chat_bubble_outline, label: 'Concierge'),
+    PillNavItem(icon: Icons.person_outline, label: 'Profile'),
   ];
 
   void _onTabSelected(int index) {
@@ -58,14 +38,13 @@ class AppShell extends StatelessWidget {
       // so the glass blur has something to blur.
       extendBody: true,
       body: navigationShell,
-      // Hold 3 s → the SOS countdown opens over everything.
-      floatingActionButton: SosButton(
-        onTriggered: () => context.push(SosScreen.path),
-      ),
+      // Tabs and SOS in one row. Hold SOS 3 s → the countdown opens
+      // over everything.
       bottomNavigationBar: PillNavBar(
         items: _tabs,
         currentIndex: navigationShell.currentIndex,
         onSelected: _onTabSelected,
+        trailing: SosButton(onTriggered: () => context.push(SosScreen.path)),
       ),
     );
   }

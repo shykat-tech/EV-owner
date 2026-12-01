@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../providers/charging_provider.dart';
@@ -9,8 +10,9 @@ import '../../providers/owner_provider.dart';
 import '../../providers/rsvp_provider.dart';
 import '../../providers/trips_provider.dart';
 import '../../services/notification_service.dart';
+import '../../theme/app_accent.dart';
 import '../../theme/app_spacing.dart';
-import '../../widgets/glass_panel.dart';
+import '../../utils/date_format.dart';
 import '../../widgets/member_card.dart';
 
 /// Profile tab: membership card and the owner's details.
@@ -59,106 +61,133 @@ class ProfileScreen extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
 
+    final accent = AppAccent.of(context);
+
     return Scaffold(
-      appBar: AppBar(title: const Text('Profile')),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md,
-          AppSpacing.sm,
-          AppSpacing.md,
-          AppSpacing.bottomClearance,
+      body: DecoratedBox(
+        // A soft glow in the car colour behind the card, like a product shot.
+        decoration: BoxDecoration(
+          gradient: RadialGradient(
+            center: const Alignment(0, -0.55),
+            radius: 0.9,
+            colors: [
+              accent.base.withValues(alpha: 0.35),
+              colors.surface.withValues(alpha: 0),
+            ],
+          ),
         ),
-        children: [
-          MemberCard(
-            memberName: owner.name,
-            memberNumber: owner.memberNumber,
-            carName: owner.car.displayName,
-            memberSince: owner.joinedAt.year.toString(),
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(
+            AppSpacing.lg,
+            MediaQuery.paddingOf(context).top + AppSpacing.xxl,
+            AppSpacing.lg,
+            AppSpacing.bottomClearance,
           ),
-          const SizedBox(height: AppSpacing.lg),
-          GlassPanel(
-            child: Column(
-              children: [
-                _DetailRow(label: 'Name', value: owner.name),
-                _DetailRow(label: 'Mobile', value: owner.phone),
-                _DetailRow(label: 'Car', value: owner.car.displayName),
-                _DetailRow(label: 'Colour', value: owner.car.colourName),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          GlassPanel(
-            onTap: () => _testNotification(context, ref),
-            child: Row(
-              children: [
-                Icon(Icons.notifications_outlined, color: colors.primary),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Notifications', style: textTheme.titleSmall),
-                      Text(
-                        'Reminders 30 and 7 days before documents expire. '
-                        'Tap to send a test.',
-                        style: textTheme.bodySmall?.copyWith(
-                          color: colors.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: AppSpacing.lg),
-          Center(
-            child: TextButton(
-              onPressed: () => _restartOnboarding(ref),
-              style: TextButton.styleFrom(
-                foregroundColor: colors.onSurfaceVariant,
-                textStyle: textTheme.labelLarge,
+          children: [
+            // The card, tilted in 3D: Matrix4 with a little perspective
+            // (setEntry(3, 2, …)), tipped back and turned a few degrees.
+            Transform(
+              alignment: Alignment.center,
+              transform: Matrix4.identity()
+                ..setEntry(3, 2, 0.0012)
+                ..rotateX(0.22)
+                ..rotateZ(-0.08),
+              child: MemberCard(
+                style: MemberCardStyle.metallic,
+                memberName: owner.name,
+                memberNumber: owner.memberNumber,
+                carName: owner.car.displayName,
+                memberSince: owner.joinedAt.year.toString(),
               ),
-              child: const Text('Restart onboarding (demo)'),
             ),
-          ),
-        ],
+            const SizedBox(height: AppSpacing.xl),
+            Text(
+              owner.name,
+              textAlign: TextAlign.center,
+              style: textTheme.headlineMedium,
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              'Member since ${formatMonthShort(owner.joinedAt)} '
+              '${owner.joinedAt.year} · ${owner.car.displayName}',
+              textAlign: TextAlign.center,
+              style: textTheme.bodyMedium?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            Center(
+              child: FilledButton.icon(
+                onPressed: () => context.go('/profile/card'),
+                icon: const Icon(Icons.qr_code_2),
+                label: const Text('Show my QR'),
+              ),
+            ),
+            const SizedBox(height: AppSpacing.xl),
+            // A quiet list with hairlines between rows (no panels).
+            _ListRow(label: 'Mobile', value: owner.phone),
+            _ListRow(label: 'Car colour', value: owner.car.colourName),
+            _ListRow(
+              label: 'Notifications',
+              value: 'Send a test',
+              onTap: () => _testNotification(context, ref),
+            ),
+            const _ListRow(label: 'Language', value: 'English'),
+            const _ListRow(label: 'Emergency contacts', value: 'Coming soon'),
+            const SizedBox(height: AppSpacing.lg),
+            Center(
+              child: TextButton(
+                onPressed: () => _restartOnboarding(ref),
+                style: TextButton.styleFrom(
+                  foregroundColor: colors.onSurfaceVariant,
+                  textStyle: textTheme.labelLarge,
+                ),
+                child: const Text('Restart onboarding (demo)'),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 }
 
-/// "Label ........ value" on one line.
-class _DetailRow extends StatelessWidget {
-  const _DetailRow({required this.label, required this.value});
+/// One row of the profile list: label left, value right, hairline below.
+/// With [onTap] it shows a chevron and is tappable.
+class _ListRow extends StatelessWidget {
+  const _ListRow({required this.label, required this.value, this.onTap});
 
   final String label;
   final String value;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-      child: Row(
-        children: [
-          Text(
-            label,
-            style: textTheme.bodyMedium?.copyWith(
-              color: colors.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Text(
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: colors.outline)),
+        ),
+        child: Row(
+          children: [
+            Expanded(child: Text(label, style: textTheme.bodyLarge)),
+            Text(
               value,
-              style: textTheme.bodyMedium,
-              textAlign: TextAlign.end,
+              style: textTheme.bodyMedium?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
             ),
-          ),
-        ],
+            if (onTap != null) ...[
+              const SizedBox(width: AppSpacing.xs),
+              Icon(Icons.chevron_right, color: colors.onSurfaceVariant),
+            ],
+          ],
+        ),
       ),
     );
   }
