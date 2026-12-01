@@ -6,6 +6,7 @@ import 'providers/onboarding_provider.dart';
 import 'providers/owner_provider.dart';
 import 'providers/storage_provider.dart';
 import 'router.dart';
+import 'services/notification_service.dart';
 import 'theme/app_colors.dart';
 import 'theme/app_theme.dart';
 
@@ -14,11 +15,16 @@ Future<void> main() async {
   // Needed before using plugins (like shared_preferences) in main().
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
+  final notifications = NotificationService();
+  await notifications.init();
 
   runApp(
     // ProviderScope: where all Riverpod state lives (like a React <Provider>).
     ProviderScope(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        notificationServiceProvider.overrideWithValue(notifications),
+      ],
       child: const EvClubApp(),
     ),
   );

@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/vehicle_document.dart';
+import '../services/notification_service.dart';
 import 'storage_provider.dart';
 
 /// The owner's car documents, soonest expiry first. Saved on the phone.
@@ -26,12 +27,30 @@ class DocumentsNotifier extends Notifier<List<VehicleDocument>> {
     return _sortedByExpiry(documents);
   }
 
-  Future<void> add(VehicleDocument document) => _save([...state, document]);
+  NotificationService get _notifications =>
+      ref.read(notificationServiceProvider);
 
-  Future<void> remove(String id) =>
-      _save(state.where((document) => document.id != id).toList());
+  /// Adds a document and schedules its expiry reminders.
+  Future<void> add(VehicleDocument document) async {
+    await _save([...state, document]);
+    await _notifications.scheduleDocumentReminders(document);
+  }
 
-  Future<void> clearAll() => _save(const []);
+  /// Deletes a document and cancels its reminders.
+  Future<void> remove(String id) async {
+    // .toList() runs the search NOW, before `state` is replaced below.
+    // (.where alone is lazy: it would search the NEW list later.)
+    final removed = state.where((document) => document.id == id).toList();
+    await _save(state.where((document) => document.id != id).toList());
+    for (final document in removed) {
+      await _notifications.cancelDocumentReminders(document);
+    }
+  }
+
+  Future<void> clearAll() async {
+    await _save(const []);
+    await _notifications.cancelAll();
+  }
 
   /// Sets the new list (UI updates at once), then writes it to the phone.
   Future<void> _save(List<VehicleDocument> documents) async {

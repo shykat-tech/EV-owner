@@ -9,7 +9,13 @@ import 'package:ev_club/main.dart';
 import 'package:ev_club/models/car.dart';
 import 'package:ev_club/models/owner.dart';
 import 'package:ev_club/providers/storage_provider.dart';
+import 'package:ev_club/services/notification_service.dart';
 import 'package:ev_club/widgets/pill_nav_bar.dart';
+
+import 'fakes.dart';
+
+/// The fake notification service of the current test (set by startApp).
+late FakeNotificationService notifications;
 
 /// An owner who already finished onboarding.
 final testOwner = Owner(
@@ -39,10 +45,14 @@ Future<SharedPreferences> startApp(WidgetTester tester, {Owner? owner}) async {
     if (owner != null) 'owner': jsonEncode(owner.toJson()),
   });
   final prefs = await SharedPreferences.getInstance();
+  notifications = FakeNotificationService();
 
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [sharedPreferencesProvider.overrideWithValue(prefs)],
+      overrides: [
+        sharedPreferencesProvider.overrideWithValue(prefs),
+        notificationServiceProvider.overrideWithValue(notifications),
+      ],
       child: const EvClubApp(),
     ),
   );
@@ -119,6 +129,9 @@ void main() {
       expect(saved.name, 'Nadia Islam');
       expect(saved.phone, '+8801812345678');
       expect(saved.car.displayName, 'MG MG4');
+
+      // Notification permission is asked once, at the end of onboarding.
+      expect(notifications.permissionRequests, 1);
     });
   });
 
@@ -193,6 +206,9 @@ void main() {
       expect(find.text('Insurance'), findsOneWidget);
       expect(find.text('No documents yet'), findsNothing);
       expect(prefs.getString('documents'), contains('insurance'));
+
+      // Its expiry reminders were scheduled.
+      expect(notifications.scheduled.single.type.label, 'Insurance');
     });
 
     testWidgets('SOS button shows a message', (tester) async {

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/owner.dart';
 import '../../providers/onboarding_provider.dart';
 import '../../providers/owner_provider.dart';
+import '../../services/notification_service.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/member_card.dart';
 
@@ -71,6 +72,9 @@ class _CardRevealScreenState extends ConsumerState<CardRevealScreen>
   }
 
   Future<void> _enterClub() async {
+    // Onboarding is done: now is the moment to ask for notification
+    // permission (not on first launch), for document reminders.
+    await ref.read(notificationServiceProvider).requestPermission();
     // Saving the owner makes the router's redirect send us to /home.
     await ref.read(ownerProvider.notifier).save(_owner);
   }

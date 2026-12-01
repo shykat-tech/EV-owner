@@ -25,12 +25,12 @@ I know React/TypeScript well; Flutter and Dart are new to me.
   2. Point out bugs, then non-idiomatic Dart/Flutter, then style, in that order.
   3. Explain _why_ for each point. Compare to React when it helps ("this is like `useState`…").
   4. Keep suggested changes small. Show only the lines that change.
-- **Introduce new concepts gradually.** If a task needs several new ideas, build and explain it in clear steps.
+- **Build in large chunks: a whole phase per turn** (Shykat's choice, Dec 2026). Explain the new concepts of the whole chunk afterwards, grouped by topic.
 - **Ask me 1–3 check questions** after a step ("Why does this need to be stateful?").
 - **Link the official docs** (docs.flutter.dev, api.flutter.dev, dart.dev, pub.dev) for anything new.
 - **Don't add packages without asking.** Tell me what a package does and why we need it, then I run `flutter pub add`.
 - **Keep code readable over clever.** No advanced patterns before I need them.
-- After each step works, remind me to commit (see Git below).
+- **Claude commits by itself** after each phase/step once `flutter analyze` and `flutter test` pass (see Git below).
 
 ---
 
@@ -114,6 +114,7 @@ Package name: `com.codesign.ev_club`.
 - Trips are manual in the prototype, so **no "Allow all the time" location** permission.
 - Xiaomi, Oppo, Vivo and Realme kill background apps: use a foreground service for live trips (later).
 - No direct SMS from the app; SOS SMS will go through the server (later).
+- `AndroidManifest.xml`: app label "EV Club", `RECEIVE_BOOT_COMPLETED` + the plugin's two scheduled-notification receivers.
 - `android/app/build.gradle.kts`: `compileSdk = 37` and core library desugaring (`desugar_jdk_libs`) are set, both required by `flutter_local_notifications`. If a new package's build fails, run `flutter build apk --debug` in the terminal to see the real Gradle error.
 
 ---
@@ -149,6 +150,7 @@ lib/
   models/                # owner.dart, car.dart (toJson/fromJson); later VehicleDocument, ChargingSession, Trip, Event…
   data/                  # car_catalog.dart (brands → models → colours, fake until Phase 8/9); repositories later
   providers/             # storage_provider (SharedPreferences, overridden in main), owner_provider, onboarding_provider, documents_provider
+  services/              # notification_service.dart (+ notificationServiceProvider, overridden in main)
   utils/                 # date_format.dart (formatDate, dateOnly)
 ```
 
@@ -187,7 +189,8 @@ Mark the current phase. Update this list as we go.
 - [ ] **Phase 4: Garage (current).** Documents (image picker, date picker, local notifications) and charging log.
   - [x] 4.1 Documents: `/garage/documents` list (soonest first, amber = due soon, red = expired, swipe to delete + Undo) and `/garage/documents/add` (type chips, `showDatePicker`, photo via `image_picker` camera/gallery). `documentsProvider` saves to shared_preferences. Home "Coming up" shows the next expiring document.
     Known gap: photos stay in image_picker's cache folder (Android may clear it); copy to app storage with `path_provider` later.
-  - [ ] 4.2 Expiry reminders: `flutter_local_notifications` + `timezone`, 30 and 7 days before; ask notification permission after onboarding.
+  - [x] 4.2 Expiry reminders: `NotificationService` (`lib/services/notification_service.dart`) wraps `flutter_local_notifications` + `timezone` (Asia/Dhaka). Adding a document schedules reminders 30 and 7 days before expiry at 9 AM (`reminderTimes()`, past ones skipped, inexact alarms); deleting cancels them. Permission is asked at "Enter the club" (end of onboarding). Profile → Notifications sends a test notification. Initialised in main.dart and injected via `notificationServiceProvider` (tests use `FakeNotificationService` in `test/fakes.dart`).
+    Note: Xiaomi etc. may block background reminders unless the user allows autostart (dontkillmyapp.com).
   - [ ] 4.3 Charging log: monthly kWh + BDT totals, log a session.
 - [ ] **Phase 5: Club.** Events, QR ticket, calendar, privileges.
 - [ ] **Phase 6: Concierge.** Chat UI, keyboard handling, scripted replies.
@@ -217,7 +220,7 @@ dart format lib             # format code
 - Remote: `origin` → https://github.com/shykat-tech/EV-owner.git, default branch `main`.
 - Commit after each working step, small and focused. Run `flutter analyze` first.
 - Message style: short imperative summary, e.g. `Add bottom navigation with 5 tabs`.
-- I run `git commit` and `git push` myself. Claude only reminds me and may suggest a message.
+- **Claude commits** (after analyze + tests pass). **Shykat pushes** (`git push`): Claude's shell has no GitHub login.
 
 ```bash
 git status                  # what changed
