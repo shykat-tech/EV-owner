@@ -161,10 +161,7 @@ void main() {
 
       await tapOn(tester, find.text('Garage').last);
 
-      expect(
-        find.text('Documents, charging log, charging map, trips'),
-        findsOneWidget,
-      );
+      expect(find.text('Charging log'), findsOneWidget);
       expect(find.text('Welcome back,'), findsNothing);
     });
 
@@ -173,16 +170,13 @@ void main() {
     ) async {
       await startApp(tester, owner: testOwner);
       await tapOn(tester, find.text('Garage').last);
-      await tapOn(tester, find.text('Open documents'));
+      await tapOn(tester, find.text('Documents'));
 
       expect(find.text('No documents yet'), findsOneWidget);
       expect(find.byType(PillNavBar), findsOneWidget);
 
       await tapOn(tester, find.byType(BackButton));
-      expect(
-        find.text('Documents, charging log, charging map, trips'),
-        findsOneWidget,
-      );
+      expect(find.text('Charging log'), findsOneWidget); // Garage hub
     });
 
     testWidgets('Add a document: type + expiry date, then it is listed', (
@@ -190,7 +184,7 @@ void main() {
     ) async {
       final prefs = await startApp(tester, owner: testOwner);
       await tapOn(tester, find.text('Garage').last);
-      await tapOn(tester, find.text('Open documents'));
+      await tapOn(tester, find.text('Documents'));
       await tapOn(tester, find.text('Add document'));
 
       // Save stays disabled until a type and a date are chosen.
@@ -209,6 +203,26 @@ void main() {
 
       // Its expiry reminders were scheduled.
       expect(notifications.scheduled.single.type.label, 'Insurance');
+    });
+
+    testWidgets('Log a charging session; totals update', (tester) async {
+      await startApp(tester, owner: testOwner);
+      await tapOn(tester, find.text('Garage').last);
+      await tapOn(tester, find.text('Charging log'));
+      expect(find.text('No charging sessions yet'), findsOneWidget);
+
+      await tapOn(tester, find.text('Log a session'));
+      await tapOn(tester, find.text('Gulshan 2')); // quick-pick a station
+      await tester.enterText(find.byType(TextFormField).at(1), '30');
+      await tester.enterText(find.byType(TextFormField).at(2), '450');
+      await tester.pump();
+      expect(find.text('৳15 per kWh'), findsOneWidget); // live hint
+      await tapOn(tester, find.text('Save session'));
+
+      // Back on the log: the session and this month's totals.
+      expect(find.text('Gulshan Avenue Fast Charge'), findsOneWidget);
+      expect(find.text('৳450'), findsWidgets);
+      expect(find.text('30.0 kWh'), findsOneWidget);
     });
 
     testWidgets('SOS button shows a message', (tester) async {

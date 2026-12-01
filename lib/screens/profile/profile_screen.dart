@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../providers/charging_provider.dart';
 import '../../providers/documents_provider.dart';
 import '../../providers/onboarding_provider.dart';
 import '../../providers/owner_provider.dart';
@@ -17,6 +18,7 @@ class ProfileScreen extends ConsumerWidget {
   Future<void> _restartOnboarding(WidgetRef ref) async {
     // Clear the documents and the onboarding draft first...
     await ref.read(documentsProvider.notifier).clearAll();
+    await ref.read(chargingProvider.notifier).clearAll();
     ref.invalidate(onboardingProvider);
     // ...and the owner LAST: once the owner is gone, the router's redirect
     // closes this screen, and `ref` can't be used any more.

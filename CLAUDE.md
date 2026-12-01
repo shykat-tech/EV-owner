@@ -151,7 +151,7 @@ lib/
   data/                  # car_catalog.dart (brands → models → colours, fake until Phase 8/9); repositories later
   providers/             # storage_provider (SharedPreferences, overridden in main), owner_provider, onboarding_provider, documents_provider
   services/              # notification_service.dart (+ notificationServiceProvider, overridden in main)
-  utils/                 # date_format.dart (formatDate, dateOnly)
+  utils/                 # date_format.dart (formatDate, dateOnly), number_format.dart (formatNumber, formatTaka, formatKwh)
 ```
 
 ### Data models (fake data until Phase 8)
@@ -160,7 +160,7 @@ lib/
 - `CarBrand` (in car_catalog.dart): name, models, isEnabled (set from the admin panel later). Later: logoPath.
 - `Car` (built): brand, model, bodyType, colourName, colour, imagePath. Number plate is not collected yet.
 - `VehicleDocument` (built): id, type (enum `DocumentType` with label + icon), expiryDate, photoPath. `status(today)` → valid / dueSoon (≤ 30 days) / expired; `describe(today)` → "Due in 12 days".
-- `ChargingSession`: date, stationName, kWh, costBdt
+- `ChargingSession` (built): id, date, stationName, kWh, costBdt. `ChargingSummary.of(sessions)` → totals. `ChargingStation` (in `data/charging_stations.dart`): name, area, lat/lng, powerKw.
 - `Trip`: startedAt, endedAt, distanceKm, route (list of lat/lng)
 - `Event`: title, dateTime, place, imageUrl, goingCount, isRsvped
 - `Privilege`: partnerName, offer, details
@@ -191,7 +191,8 @@ Mark the current phase. Update this list as we go.
     Known gap: photos stay in image_picker's cache folder (Android may clear it); copy to app storage with `path_provider` later.
   - [x] 4.2 Expiry reminders: `NotificationService` (`lib/services/notification_service.dart`) wraps `flutter_local_notifications` + `timezone` (Asia/Dhaka). Adding a document schedules reminders 30 and 7 days before expiry at 9 AM (`reminderTimes()`, past ones skipped, inexact alarms); deleting cancels them. Permission is asked at "Enter the club" (end of onboarding). Profile → Notifications sends a test notification. Initialised in main.dart and injected via `notificationServiceProvider` (tests use `FakeNotificationService` in `test/fakes.dart`).
     Note: Xiaomi etc. may block background reminders unless the user allows autostart (dontkillmyapp.com).
-  - [ ] 4.3 Charging log: monthly kWh + BDT totals, log a session.
+  - [x] 4.3 Charging log: `/garage/charging` (this month's kWh / ৳ / sessions / avg ৳ per kWh, sessions newest first, swipe to delete) and `/garage/charging/add` (date, station text + quick-pick chips from `DhakaStations`, kWh + ৳ with live ৳/kWh hint). `chargingProvider` + derived `thisMonthChargingProvider`. Garage tab is now a hub (Documents, Charging log, map, trips). Home's kWh and ৳ stats are real (km and trips still fake until Phase 7).
+  - [ ] 4.4 Charging map: `flutter_map` + OpenStreetMap, `DhakaStations` markers, distance from you (`geolocator`), Directions → Google Maps (`url_launcher`).
 - [ ] **Phase 5: Club.** Events, QR ticket, calendar, privileges.
 - [ ] **Phase 6: Concierge.** Chat UI, keyboard handling, scripted replies.
 - [ ] **Phase 7: Trips + SOS.** Location permission, GPS, map, long-press + haptics, countdown, `tel:` link.

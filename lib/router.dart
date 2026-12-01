@@ -6,7 +6,9 @@ import 'app_shell.dart';
 import 'providers/owner_provider.dart';
 import 'screens/club/club_screen.dart';
 import 'screens/concierge/concierge_screen.dart';
+import 'screens/garage/add_charging_session_screen.dart';
 import 'screens/garage/add_document_screen.dart';
+import 'screens/garage/charging_log_screen.dart';
 import 'screens/garage/documents_screen.dart';
 import 'screens/garage/garage_screen.dart';
 import 'screens/home/home_screen.dart';
@@ -99,6 +101,17 @@ final routerProvider = Provider<GoRouter>((ref) {
                       GoRoute(
                         path: 'add', // full path: /garage/documents/add
                         builder: (context, state) => const AddDocumentScreen(),
+                      ),
+                    ],
+                  ),
+                  GoRoute(
+                    path: 'charging', // full path: /garage/charging
+                    builder: (context, state) => const ChargingLogScreen(),
+                    routes: [
+                      GoRoute(
+                        path: 'add', // full path: /garage/charging/add
+                        builder: (context, state) =>
+                            const AddChargingSessionScreen(),
                       ),
                     ],
                   ),

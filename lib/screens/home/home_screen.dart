@@ -5,11 +5,13 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/owner.dart';
 import '../../models/vehicle_document.dart';
+import '../../providers/charging_provider.dart';
 import '../../providers/documents_provider.dart';
 import '../../providers/owner_provider.dart';
 import '../garage/documents_screen.dart';
 import '../../theme/app_accent.dart';
 import '../../theme/app_spacing.dart';
+import '../../utils/number_format.dart';
 import '../../widgets/car_hero.dart';
 import '../../widgets/glass_icon_button.dart';
 import '../../widgets/glass_panel.dart';
@@ -226,33 +228,37 @@ class _CarTitle extends StatelessWidget {
   }
 }
 
-/// Four quick stats in one glass panel.
-/// Fake numbers until the charging log and trips exist (Phases 4 and 7).
-class _StatsPanel extends StatelessWidget {
+/// Four quick stats in one glass panel. Tap → charging log.
+class _StatsPanel extends ConsumerWidget {
   const _StatsPanel();
 
   @override
-  Widget build(BuildContext context) {
-    return const GlassPanel(
-      padding: EdgeInsets.symmetric(vertical: AppSpacing.md),
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Real: this month's charging totals, from the charging log.
+    final thisMonth = ref.watch(thisMonthChargingProvider);
+
+    return GlassPanel(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+      onTap: () => context.go('/garage/charging'),
       child: Row(
         children: [
-          _Stat(
+          // Fake until trips are recorded (Phase 7).
+          const _Stat(
             icon: Icons.route_outlined,
             value: '12,480 km',
             label: 'Driven',
           ),
           _Stat(
             icon: Icons.bolt_outlined,
-            value: '186 kWh',
+            value: '${formatNumber(thisMonth.kWh)} kWh',
             label: 'This month',
           ),
           _Stat(
             icon: Icons.payments_outlined,
-            value: '৳2,350',
+            value: formatTaka(thisMonth.costBdt),
             label: 'Charging',
           ),
-          _Stat(icon: Icons.map_outlined, value: '9', label: 'Trips'),
+          const _Stat(icon: Icons.map_outlined, value: '9', label: 'Trips'),
         ],
       ),
     );
