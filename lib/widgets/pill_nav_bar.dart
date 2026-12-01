@@ -87,11 +87,15 @@ class PillNavBar extends StatelessWidget {
                     ),
                   ],
                 ),
-                // LayoutBuilder: gives the capsule's width, so we know
-                // where each slot is and where the circle should go.
+                // LayoutBuilder: gives the capsule's width, so we can place
+                // the circles. The first and last circles sit exactly
+                // `_inset` from the ends (the same gap as top and bottom),
+                // and the rest are spread evenly between them.
                 child: LayoutBuilder(
                   builder: (context, constraints) {
-                    final slot = constraints.maxWidth / items.length;
+                    final step = items.length < 2
+                        ? 0.0
+                        : (constraints.maxWidth - _circle) / (items.length - 1);
                     return Stack(
                       // Fill the capsule, and never clip the circle.
                       fit: StackFit.expand,
@@ -101,7 +105,7 @@ class PillNavBar extends StatelessWidget {
                         AnimatedPositioned(
                           duration: _slide,
                           curve: _slideCurve,
-                          left: slot * currentIndex + (slot - _circle) / 2,
+                          left: step * currentIndex,
                           top: 0,
                           width: _circle,
                           height: _circle,
@@ -112,18 +116,20 @@ class PillNavBar extends StatelessWidget {
                             ),
                           ),
                         ),
-                        Row(
-                          children: [
-                            for (var i = 0; i < items.length; i++)
-                              Expanded(
-                                child: _NavButton(
-                                  item: items[i],
-                                  selected: i == currentIndex,
-                                  onTap: () => onSelected(i),
-                                ),
-                              ),
-                          ],
-                        ),
+                        // Each icon centred on its circle position. The tap
+                        // area is the full step wide, so gaps aren't dead.
+                        for (var i = 0; i < items.length; i++)
+                          Positioned(
+                            left: step * i - (step - _circle) / 2,
+                            width: step,
+                            top: 0,
+                            height: _circle,
+                            child: _NavButton(
+                              item: items[i],
+                              selected: i == currentIndex,
+                              onTap: () => onSelected(i),
+                            ),
+                          ),
                       ],
                     );
                   },
