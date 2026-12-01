@@ -1,4 +1,4 @@
-import 'dart:ui' show ImageFilter;
+import 'dart:ui' show ImageFilter, TileMode;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,14 +24,19 @@ import '../../widgets/member_card.dart';
 import '../../widgets/motion.dart';
 import '../garage/documents_screen.dart';
 
-/// Home tab: a bento grid of frosted tiles over a soft, blurred glow of
-/// the owner's car. Greeting, the car, stats, the next document (with a
+/// Home tab, in layers (bottom → top): a misty studio photo (fixed), the
+/// owner's car (pinned), then the content, which scrolls UP OVER the car:
+/// frosted-glass tiles blur whatever passes behind them. Greeting, the car, stats, the next document (with a
 /// countdown bar), membership, and the next club event.
 ///
 /// Only our own data: no access to the car's systems (no battery, range
 /// or temperature), see CLAUDE.md.
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
+
+  /// Greeting row height, and the pinned car's height below it.
+  static const double _greetingHeight = 76;
+  static const double _carHeight = 200;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -51,55 +56,77 @@ class HomeScreen extends ConsumerWidget {
       child: Scaffold(
         body: Stack(
           children: [
-            Positioned.fill(child: _AmbientGlow(owner: owner)),
-            ListView(
-              padding: EdgeInsets.fromLTRB(
-                AppSpacing.md,
-                MediaQuery.paddingOf(context).top + AppSpacing.sm,
-                AppSpacing.md,
-                AppSpacing.bottomClearance,
-              ),
-              children: staggered([
-                _TopBar(firstName: owner.firstName),
-                _CarShowcase(owner: owner),
-                _TilePair(
-                  left: _StatTile(
-                    icon: AppIcons.speed,
-                    label: 'Driven',
-                    value: formatNumber(
-                      trips.km,
-                      decimals: trips.km < 100 ? 1 : 0,
+            // 1. The studio photo: fixed, never scrolls.
+            const Positioned.fill(child: _StudioBackdrop()),
+            // 2. The car: pinned under the greeting.
+            Positioned(
+              top:
+                  MediaQuery.paddingOf(context).top +
+                  AppSpacing.sm +
+                  _greetingHeight,
+              left: 0,
+              right: 0,
+              height: _carHeight,
+              child: _PinnedCar(owner: owner),
+            ),
+            // 3. The content, scrolling over the car. BackdropGroup lets all
+            //    the glass tiles share ONE backdrop capture (much cheaper
+            //    than one per tile).
+            BackdropGroup(
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  MediaQuery.paddingOf(context).top + AppSpacing.sm,
+                  AppSpacing.md,
+                  AppSpacing.bottomClearance,
+                ),
+                children: staggered([
+                  SizedBox(
+                    height: _greetingHeight,
+                    child: _TopBar(firstName: owner.firstName),
+                  ),
+                  // Empty space where the pinned car shows through.
+                  const SizedBox(height: _carHeight),
+                  _CarNameRow(owner: owner),
+                  _TilePair(
+                    left: _StatTile(
+                      icon: AppIcons.speed,
+                      label: 'Driven',
+                      value: formatNumber(
+                        trips.km,
+                        decimals: trips.km < 100 ? 1 : 0,
+                      ),
+                      unit: 'km',
+                      onTap: () => context.go('/garage/trips'),
                     ),
-                    unit: 'km',
-                    onTap: () => context.go('/garage/trips'),
+                    right: _StatTile(
+                      icon: AppIcons.charging,
+                      label: 'This month',
+                      value: formatNumber(thisMonth.kWh),
+                      unit: 'kWh',
+                      onTap: () => context.go('/garage/charging'),
+                    ),
                   ),
-                  right: _StatTile(
-                    icon: AppIcons.charging,
-                    label: 'This month',
-                    value: formatNumber(thisMonth.kWh),
-                    unit: 'kWh',
-                    onTap: () => context.go('/garage/charging'),
+                  _DocumentTile(document: nextDocument),
+                  _TilePair(
+                    left: _StatTile(
+                      icon: AppIcons.money,
+                      label: 'Charging spend',
+                      value: formatTaka(thisMonth.costBdt),
+                      onTap: () => context.go('/garage/charging'),
+                    ),
+                    right: _StatTile(
+                      icon: AppIcons.route,
+                      label: 'Trips',
+                      value: '${trips.trips}',
+                      onTap: () => context.go('/garage/trips'),
+                    ),
                   ),
-                ),
-                _DocumentTile(document: nextDocument),
-                _TilePair(
-                  left: _StatTile(
-                    icon: AppIcons.money,
-                    label: 'Charging spend',
-                    value: formatTaka(thisMonth.costBdt),
-                    onTap: () => context.go('/garage/charging'),
-                  ),
-                  right: _StatTile(
-                    icon: AppIcons.route,
-                    label: 'Trips',
-                    value: '${trips.trips}',
-                    onTap: () => context.go('/garage/trips'),
-                  ),
-                ),
-                _MembershipCard(owner: owner),
-                const _SectionTitle('Coming up'),
-                const _EventTile(),
-              ]),
+                  _MembershipCard(owner: owner),
+                  const _SectionTitle('Coming up'),
+                  const _EventTile(),
+                ]),
+              ),
             ),
           ],
         ),
@@ -108,52 +135,40 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-/// The page background: the owner's car, hugely enlarged and blurred
-/// into a soft glow of its colours, then darkened. The tiles on top are
-/// translucent, so they look frosted, without a costly live blur.
-class _AmbientGlow extends StatelessWidget {
-  const _AmbientGlow({required this.owner});
+/// The page background: a frame from the onboarding film (the car in
+/// fog), pre-blurred and stored small in the app, so drawing it costs
+/// almost nothing. Shown dimmed, darker towards the bottom.
+class _StudioBackdrop extends StatelessWidget {
+  const _StudioBackdrop();
 
-  final Owner owner;
+  static const path = 'assets/images/home_backdrop.webp';
 
   @override
   Widget build(BuildContext context) {
-    // RepaintBoundary: the blurred picture is drawn once and reused,
-    // even while the list scrolls over it.
+    // RepaintBoundary: painted once, reused while the content scrolls.
     return RepaintBoundary(
       child: Stack(
         fit: StackFit.expand,
         children: [
           const ColoredBox(color: AppColors.background),
-          Align(
-            alignment: const Alignment(0, -0.75),
-            child: ImageFiltered(
-              imageFilter: ImageFilter.blur(sigmaX: 60, sigmaY: 60),
-              child: Transform.scale(
-                scale: 2.2,
-                child: SizedBox(
-                  width: 260,
-                  child: CarImage(
-                    imagePath: owner.car.imagePath,
-                    colour: owner.car.colour,
-                    colourName: owner.car.colourName,
-                  ),
-                ),
-              ),
-            ),
+          Image.asset(
+            path,
+            fit: BoxFit.cover,
+            opacity: const AlwaysStoppedAnimation(0.55),
+            // If the file is missing, just stay black.
+            errorBuilder: (_, _, _) => const SizedBox.shrink(),
           ),
-          // Fade to black further down, so the lower tiles stay calm.
           DecoratedBox(
             decoration: BoxDecoration(
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: [
-                  AppColors.background.withValues(alpha: 0.35),
-                  AppColors.background.withValues(alpha: 0.85),
-                  AppColors.background,
+                  AppColors.background.withValues(alpha: 0.2),
+                  AppColors.background.withValues(alpha: 0.45),
+                  AppColors.background.withValues(alpha: 0.8),
                 ],
-                stops: const [0, 0.5, 0.85],
+                stops: const [0, 0.5, 1],
               ),
             ),
           ),
@@ -203,9 +218,34 @@ class _TopBar extends StatelessWidget {
   }
 }
 
-/// The car in the owner's colour, with its name and colour chip.
-class _CarShowcase extends StatelessWidget {
-  const _CarShowcase({required this.owner});
+/// The car in the owner's colour, pinned in place: the page scrolls
+/// over it, and the glass tiles blur it as they pass.
+class _PinnedCar extends StatelessWidget {
+  const _PinnedCar({required this.owner});
+
+  final Owner owner;
+
+  @override
+  Widget build(BuildContext context) {
+    final car = owner.car;
+    return IgnorePointer(
+      child: Center(
+        child: FractionallySizedBox(
+          widthFactor: 0.88,
+          child: CarImage(
+            imagePath: car.imagePath,
+            colour: car.colour,
+            colourName: car.colourName,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The car's name and body type, with its colour chip.
+class _CarNameRow extends StatelessWidget {
+  const _CarNameRow({required this.owner});
 
   final Owner owner;
 
@@ -216,68 +256,56 @@ class _CarShowcase extends StatelessWidget {
     final car = owner.car;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.md),
-      child: Column(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.xs,
+        0,
+        AppSpacing.xs,
+        AppSpacing.md,
+      ),
+      child: Row(
         children: [
-          SizedBox(
-            height: 190,
-            child: Center(
-              child: FractionallySizedBox(
-                widthFactor: 0.88,
-                child: CarImage(
-                  imagePath: car.imagePath,
-                  colour: car.colour,
-                  colourName: car.colourName,
-                ),
-              ),
-            ),
-          ),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(car.displayName, style: textTheme.titleLarge),
-                    Text(
-                      car.bodyType,
-                      style: textTheme.bodySmall?.copyWith(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              // Colour chip: a dot in the car's colour + its name.
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: AppSpacing.md - AppSpacing.xs,
-                  vertical: AppSpacing.sm,
-                ),
-                decoration: const ShapeDecoration(
-                  color: AppColors.surfaceHigh,
-                  shape: StadiumBorder(
-                    side: BorderSide(color: AppColors.glassBorder, width: 0.5),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(car.displayName, style: textTheme.titleLarge),
+                Text(
+                  car.bodyType,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
                   ),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(
-                        color: car.colour,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppColors.hairline),
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Text(car.colourName, style: textTheme.labelMedium),
-                  ],
-                ),
+              ],
+            ),
+          ),
+          // Colour chip: a dot in the car's colour + its name.
+          Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md - AppSpacing.xs,
+              vertical: AppSpacing.sm,
+            ),
+            decoration: const ShapeDecoration(
+              color: AppColors.glass,
+              shape: StadiumBorder(
+                side: BorderSide(color: AppColors.glassBorder, width: 0.5),
               ),
-            ],
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: car.colour,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.hairline),
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Text(car.colourName, style: textTheme.labelMedium),
+              ],
+            ),
           ),
         ],
       ),
@@ -285,8 +313,10 @@ class _CarShowcase extends StatelessWidget {
   }
 }
 
-/// The tile surface used by every Home tile: translucent graphite over
-/// the glow, a hairline edge, continuous corners. Sinks when pressed.
+/// The tile surface used by every Home tile: real frosted glass. It
+/// blurs whatever scrolls behind it (the car, the misty photo), with a
+/// faint fill that is a touch brighter at the top, a hairline edge and
+/// continuous corners. Sinks when pressed.
 class _Tile extends StatelessWidget {
   const _Tile({required this.child, this.onTap, this.height});
 
@@ -294,23 +324,55 @@ class _Tile extends StatelessWidget {
   final VoidCallback? onTap;
   final double? height;
 
+  static const double _radius = AppRadius.lg - 2;
+
   @override
   Widget build(BuildContext context) {
+    // Light glass: a little white over a little graphite.
+    final top = Color.alphaBlend(
+      AppColors.pill.withValues(alpha: 0.10),
+      AppColors.surfaceHigh.withValues(alpha: 0.35),
+    );
+    final bottom = Color.alphaBlend(
+      AppColors.pill.withValues(alpha: 0.04),
+      AppColors.surfaceHigh.withValues(alpha: 0.35),
+    );
+
     return Padding(
       padding: const EdgeInsets.only(bottom: AppSpacing.sm + 2),
       child: Pressable(
         onTap: onTap,
-        child: Container(
-          height: height,
-          padding: const EdgeInsets.all(AppSpacing.md + 2),
-          decoration: ShapeDecoration(
-            color: AppColors.surfaceHigh.withValues(alpha: 0.72),
-            shape: AppShapes.continuous(
-              AppRadius.lg - 2,
-              side: const BorderSide(color: AppColors.glassBorder, width: 0.5),
+        child: ClipRSuperellipse(
+          borderRadius: BorderRadius.circular(_radius),
+          // .grouped: shares the BackdropGroup's single capture.
+          // TileMode.mirror: at the screen's edges the blur reflects the
+          // picture instead of reading outside it (no odd colours).
+          child: BackdropFilter.grouped(
+            filter: ImageFilter.blur(
+              sigmaX: 22,
+              sigmaY: 22,
+              tileMode: TileMode.mirror,
+            ),
+            child: Container(
+              height: height,
+              padding: const EdgeInsets.all(AppSpacing.md + 2),
+              decoration: ShapeDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [top, bottom],
+                ),
+                shape: AppShapes.continuous(
+                  _radius,
+                  side: BorderSide(
+                    color: AppColors.pill.withValues(alpha: 0.16),
+                    width: 0.5,
+                  ),
+                ),
+              ),
+              child: child,
             ),
           ),
-          child: child,
         ),
       ),
     );
