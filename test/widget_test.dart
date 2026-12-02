@@ -316,6 +316,57 @@ void main() {
       expect(find.text('Full Week'), findsOneWidget);
     });
 
+    testWidgets('Plan opens the trip planner over the tabs', (tester) async {
+      await startApp(tester, owner: testOwner);
+      await tapOn(tester, find.byTooltip('Plan a trip'));
+
+      expect(find.text('Plan a trip'), findsOneWidget); // the title
+      expect(find.byType(PillNavBar), findsNothing); // full screen
+      expect(find.text('Current location'), findsOneWidget);
+
+      // Picking a popular place fills "To"; Swap turns the trip around.
+      // Already on screen: a plain tap (tapOn would scroll it to the top
+      // and take the From/To card off screen).
+      await tester.tap(find.text('Cox’s Bazar'));
+      await tester.pumpAndSettle();
+      final fields = find.byType(TextField);
+      expect(
+        tester.widget<TextField>(fields.at(1)).controller!.text,
+        'Cox’s Bazar',
+      );
+      await tester.tap(find.byTooltip('Swap'));
+      await tester.pumpAndSettle();
+      expect(
+        tester.widget<TextField>(fields.at(0)).controller!.text,
+        'Cox’s Bazar',
+      );
+      expect(
+        tester.widget<TextField>(fields.at(1)).controller!.text,
+        'Current location',
+      );
+
+      // The route itself comes in Feature 6.
+      final planRoute = find.widgetWithText(FilledButton, 'Plan route');
+      await tester.scrollUntilVisible(
+        planRoute,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(tester.widget<FilledButton>(planRoute).onPressed, isNull);
+    });
+
+    testWidgets('The Plan button shows its label when there is room', (
+      tester,
+    ) async {
+      await startApp(tester, owner: testOwner);
+      // 360 px (the test phone, with its wide test font): icon only.
+      expect(find.text('Plan'), findsNothing);
+
+      tester.view.physicalSize = const Size(430, 932); // a big phone
+      await tester.pumpAndSettle();
+      expect(find.text('Plan'), findsOneWidget);
+    });
+
     testWidgets('Tapping a tab shows that screen', (tester) async {
       await startApp(tester, owner: testOwner);
 

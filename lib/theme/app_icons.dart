@@ -132,6 +132,11 @@ abstract final class AppIcons {
     fontFamily: _font,
     fontPackage: _package,
   ); // crosshair
+  static const swap = IconData(
+    0xf51f,
+    fontFamily: _font,
+    fontPackage: _package,
+  ); // arrow up + arrow down (From ⇄ To)
   static const qrCode = IconData(
     0xf78c,
     fontFamily: _font,

@@ -24,6 +24,13 @@ class AppColors {
   // Frosted glass: a whisper of white over the blur, and a hairline edge.
   static const Color glass = Color(0x0FFFFFFF); // 6% white
   static const Color glassBorder = Color(0x1FFFFFFF); // 12% white
+
+  // Bar glass (tab bar, Plan button): a dark tint keeps icons readable
+  // over bright pictures, a white gradient lights it from the top.
+  static const Color barGlassTint = Color(0x8C1C1C1E); // 55% graphite
+  static const Color barGlassTop = Color(0x24FFFFFF); // 14% white
+  static const Color barGlassBottom = Color(0x08FFFFFF); // 3% white
+  static const Color barGlassEdge = Color(0x33FFFFFF); // 20%: the rim
   static const Color hairline = Color(0x2EFFFFFF); // 18%: separators
   static const Color pressed = Color(0x14FFFFFF); // 8%: press highlight
 

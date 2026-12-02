@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
+import 'glass_capsule.dart';
 
 /// One tab in the [PillNavBar]: an outline icon, and a filled one for
 /// when it's selected (like iOS tab bars).
@@ -19,11 +20,13 @@ class PillNavItem {
   final String label;
 }
 
-/// The bottom bar: a solid dark capsule with equal slots. A white circle
-/// sits behind the selected tab and SLIDES to the tab you tap; the
-/// selected icon turns filled and dark. Other icons are thin outlines.
+/// The bottom bar: a capsule of frosted glass ([GlassCapsule]) with equal
+/// slots. A white circle sits behind the selected tab and SLIDES to the
+/// tab you tap; the selected icon turns filled and dark. Other icons are
+/// thin outlines.
 ///
-/// [trailing] (the SOS button) sits in the same row, same height.
+/// [trailing] (the Plan button) sits beside it, same height; the pair is
+/// centred together.
 class PillNavBar extends StatelessWidget {
   const PillNavBar({
     super.key,
@@ -38,15 +41,15 @@ class PillNavBar extends StatelessWidget {
   final ValueChanged<int> onSelected; // a function that takes an int
   final Widget? trailing;
 
-  /// Height of the capsule (and of the SOS circle next to it).
+  /// Height of the capsule (and of the button next to it).
   static const double height = 64;
+
+  /// Width of one tab. 3 tabs + the Plan button fit a 360 px phone.
+  static const double slot = 68;
 
   /// Inner padding of the capsule, and the white circle's size.
   static const double _inset = 6;
   static const double _circle = height - _inset * 2;
-
-  /// Width of the compact (centred) capsule: one 76 px slot per tab.
-  double get _compactWidth => items.length * 76.0 + _inset * 2;
 
   /// The slide: long and gently decelerating, so it glides.
   static const _slide = Duration(milliseconds: 420);
@@ -66,82 +69,70 @@ class PillNavBar extends StatelessWidget {
         AppSpacing.md,
         AppSpacing.md,
       ),
-      // RepaintBoundary: the bar paints on its own layer, so page
-      // animations behind it don't make it repaint (and vice versa).
-      child: RepaintBoundary(
+      // BackdropGroup: the bar and the button share ONE capture of the
+      // page behind them for their blur.
+      child: BackdropGroup(
         child: Row(
-          // Without a trailing button the capsule hugs its tabs, centred.
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            _maybeExpanded(
-              expand: extra != null,
-              child: Container(
-                width: extra != null ? null : _compactWidth,
-                height: height,
-                padding: const EdgeInsets.all(_inset),
-                // Solid fill (no blur): crisp, cheap to draw, and the same
-                // colour on every phone.
-                decoration: const ShapeDecoration(
-                  color: AppColors.navBar,
-                  shape: StadiumBorder(),
-                  shadows: [
-                    BoxShadow(
-                      color: AppColors.shadow,
-                      blurRadius: 24,
-                      offset: Offset(0, 8),
-                    ),
-                  ],
-                ),
-                // LayoutBuilder: gives the capsule's width, so we can place
-                // the circles. The first and last circles sit exactly
-                // `_inset` from the ends (the same gap as top and bottom),
-                // and the rest are spread evenly between them.
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final step = items.length < 2
-                        ? 0.0
-                        : (constraints.maxWidth - _circle) / (items.length - 1);
-                    return Stack(
-                      // Fill the capsule, and never clip the circle.
-                      fit: StackFit.expand,
-                      clipBehavior: Clip.none,
-                      children: [
-                        // The white circle, gliding to the selected slot.
-                        AnimatedPositioned(
-                          duration: _slide,
-                          curve: _slideCurve,
-                          left: step * currentIndex,
-                          top: 0,
-                          width: _circle,
-                          height: _circle,
-                          child: const DecoratedBox(
-                            decoration: BoxDecoration(
-                              color: AppColors.pill,
-                              shape: BoxShape.circle,
-                            ),
+            GlassCapsule(
+              width: items.length * slot + _inset * 2,
+              height: height,
+              padding: const EdgeInsets.all(_inset),
+              // LayoutBuilder: gives the capsule's width, so we can place
+              // the circles. The first and last circles sit exactly
+              // `_inset` from the ends (the same gap as top and bottom),
+              // and the rest are spread evenly between them.
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final step = items.length < 2
+                      ? 0.0
+                      : (constraints.maxWidth - _circle) / (items.length - 1);
+                  return Stack(
+                    // Fill the capsule, and never clip the circle.
+                    fit: StackFit.expand,
+                    clipBehavior: Clip.none,
+                    children: [
+                      // The white circle, gliding to the selected slot.
+                      AnimatedPositioned(
+                        duration: _slide,
+                        curve: _slideCurve,
+                        left: step * currentIndex,
+                        top: 0,
+                        width: _circle,
+                        height: _circle,
+                        child: const DecoratedBox(
+                          decoration: BoxDecoration(
+                            color: AppColors.pill,
+                            shape: BoxShape.circle,
                           ),
                         ),
-                        // Each icon centred on its circle position. The tap
-                        // area is the full step wide, so gaps aren't dead.
-                        for (var i = 0; i < items.length; i++)
-                          Positioned(
-                            left: step * i - (step - _circle) / 2,
-                            width: step,
-                            top: 0,
-                            height: _circle,
-                            child: _NavButton(
-                              item: items[i],
-                              selected: i == currentIndex,
-                              onTap: () => onSelected(i),
-                            ),
+                      ),
+                      // Each icon centred on its circle position. The tap
+                      // area is the full step wide, so gaps aren't dead.
+                      for (var i = 0; i < items.length; i++)
+                        Positioned(
+                          left: step * i - (step - _circle) / 2,
+                          width: step,
+                          top: 0,
+                          height: _circle,
+                          child: _NavButton(
+                            item: items[i],
+                            selected: i == currentIndex,
+                            onTap: () => onSelected(i),
                           ),
-                      ],
-                    );
-                  },
-                ),
+                        ),
+                    ],
+                  );
+                },
               ),
             ),
-            if (extra != null) ...[const SizedBox(width: AppSpacing.sm), extra],
+            if (extra != null) ...[
+              const SizedBox(width: AppSpacing.sm),
+              // Flexible: the button gets the room that's left (no more),
+              // and can tell from it whether its label fits.
+              Flexible(child: extra),
+            ],
           ],
         ),
       ),
@@ -192,7 +183,3 @@ class _NavButton extends StatelessWidget {
     );
   }
 }
-
-/// Expanded when [expand], otherwise the child as it is.
-Widget _maybeExpanded({required bool expand, required Widget child}) =>
-    expand ? Expanded(child: child) : child;

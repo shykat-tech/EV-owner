@@ -28,6 +28,7 @@ import 'screens/onboarding/otp_screen.dart';
 import 'screens/onboarding/phone_screen.dart';
 import 'screens/onboarding/welcome_screen.dart';
 import 'data/badge_catalog.dart';
+import 'screens/plan/plan_screen.dart';
 import 'screens/profile/car_details_screen.dart';
 import 'screens/profile/member_pass_screen.dart';
 import 'screens/profile/profile_screen.dart';
@@ -121,6 +122,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: SosScreen.path,
         builder: (context, state) => const SosScreen(),
+      ),
+
+      // The trip planner: from the Plan button beside the tab bar,
+      // pushed full screen over the tabs.
+      GoRoute(
+        path: PlanScreen.path,
+        builder: (context, state) => const PlanScreen(),
       ),
 
       // Profile: no longer a tab. Opened from the avatar on Home with
