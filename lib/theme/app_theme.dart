@@ -160,8 +160,10 @@ class AppTheme {
       surfaceContainerLowest: AppColors.background,
       surfaceContainerLow: AppColors.surface,
       surfaceContainer: AppColors.surface,
-      surfaceContainerHigh: AppColors.surfaceHigh,
-      surfaceContainerHighest: AppColors.surfaceHighest,
+      // Material draws dialogs, date pickers and menus with these, so
+      // they're OPAQUE (the glass tokens are for our own cards only).
+      surfaceContainerHigh: AppColors.surfaceRaised,
+      surfaceContainerHighest: AppColors.surfaceRaised,
       outline: AppColors.glassBorder,
       outlineVariant: AppColors.hairline,
       // "error" is monochrome too (form errors, delete swipes, expired):
@@ -321,6 +323,78 @@ class AppTheme {
         valueIndicatorTextStyle: TextStyle(
           color: AppColors.onPill,
           fontWeight: FontWeight.w600,
+        ),
+      ),
+
+      dialogTheme: DialogThemeData(
+        backgroundColor: AppColors.surfaceRaised,
+        surfaceTintColor: Colors.transparent,
+        shape: AppShapes.continuous(
+          AppRadius.xl,
+          side: const BorderSide(color: AppColors.cardEdge, width: 0.8),
+        ),
+        titleTextStyle: textTheme.titleLarge,
+        contentTextStyle: textTheme.bodyMedium,
+      ),
+
+      // The calendar (showDatePicker): opaque slate, a white circle for
+      // the chosen day, today ringed in light blue.
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: AppColors.surfaceRaised,
+        surfaceTintColor: Colors.transparent,
+        shape: AppShapes.continuous(
+          AppRadius.xl,
+          side: const BorderSide(color: AppColors.cardEdge, width: 0.8),
+        ),
+        headerBackgroundColor: AppColors.surfaceRaised,
+        headerForegroundColor: AppColors.textPrimary,
+        headerHelpStyle: textTheme.labelMedium?.copyWith(
+          color: AppColors.textSecondary,
+        ),
+        headerHeadlineStyle: textTheme.headlineMedium,
+        weekdayStyle: textTheme.labelMedium?.copyWith(
+          color: AppColors.textTertiary,
+        ),
+        dayStyle: textTheme.bodyMedium,
+        dayForegroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.onPill
+              : states.contains(WidgetState.disabled)
+              ? AppColors.textTertiary
+              : AppColors.textPrimary,
+        ),
+        dayBackgroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.pill
+              : Colors.transparent,
+        ),
+        todayForegroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.onPill
+              : AppColors.accentBlue,
+        ),
+        todayBackgroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.pill
+              : Colors.transparent,
+        ),
+        todayBorder: const BorderSide(color: AppColors.accentBlue),
+        yearForegroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.onPill
+              : AppColors.textPrimary,
+        ),
+        yearBackgroundColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.pill
+              : Colors.transparent,
+        ),
+        dividerColor: AppColors.hairline,
+        cancelButtonStyle: TextButton.styleFrom(
+          foregroundColor: AppColors.textSecondary,
+        ),
+        confirmButtonStyle: TextButton.styleFrom(
+          foregroundColor: AppColors.textPrimary,
         ),
       ),
 

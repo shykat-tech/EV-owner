@@ -32,6 +32,10 @@ class AppColors {
   /// tooltips), where see-through would hurt reading.
   static const Color surface = Color(0xFF111822);
 
+  /// Opaque, a step up from [surface]: dialogs and pickers (date,
+  /// time) and menus, which must never be see-through.
+  static const Color surfaceRaised = Color(0xFF18212D);
+
   // Glass cards: a frosted cool white over the backdrop, so the glow
   // behind shows through (lighter near the top, darker lower down).
   static const Color surfaceHigh = Color(0x10E6EEF8); // 6% cool white
