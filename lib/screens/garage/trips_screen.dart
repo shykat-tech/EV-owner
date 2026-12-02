@@ -15,13 +15,14 @@ import '../../theme/app_spacing.dart';
 import '../../utils/date_format.dart';
 import '../../utils/number_format.dart';
 import '../../widgets/circuit_view.dart';
+import '../../widgets/route_thumbnail.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/speed_trace.dart';
 import 'live_trip_screen.dart';
 
 /// Garage → Trips: the season in three numbers, Start a trip (or back to
-/// the live one), and every trip as an F1-style circuit card, newest
-/// first. Tap a card to open it (one at a time); swipe it to delete.
+/// the live one), and every trip as a card with its route on a map
+/// thumbnail, newest first. Tap a card to open it (one at a time); swipe it to delete.
 class TripsScreen extends ConsumerStatefulWidget {
   const TripsScreen({super.key});
 
@@ -169,7 +170,7 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
                     color: AppColors.textPrimary,
                   ),
                 ),
-                child: _CircuitCard(
+                child: _TripCard(
                   trip: trip,
                   open: _openId == trip.id,
                   onToggle: () => _toggle(trip.id),
@@ -215,10 +216,11 @@ class _SeasonStat extends StatelessWidget {
   }
 }
 
-/// One trip as a circuit card. Closed: title, the circuit, three numbers.
-/// Open: a bigger circuit that draws itself again, and the details below.
-class _CircuitCard extends StatefulWidget {
-  const _CircuitCard({
+/// One trip as a card: the route on a map thumbnail (edge to edge), the
+/// title and date, three numbers. Tap to open: a bigger map, the speed
+/// trace, and the actions.
+class _TripCard extends StatelessWidget {
+  const _TripCard({
     required this.trip,
     required this.open,
     required this.onToggle,
@@ -233,45 +235,34 @@ class _CircuitCard extends StatefulWidget {
   final VoidCallback onDelete;
 
   @override
-  State<_CircuitCard> createState() => _CircuitCardState();
-}
-
-class _CircuitCardState extends State<_CircuitCard> {
-  int _replay = 0; // a new number = draw the circuit again
-
-  @override
-  void didUpdateWidget(_CircuitCard old) {
-    super.didUpdateWidget(old);
-    // Just opened: replay the drawing in the bigger frame.
-    if (widget.open && !old.open) _replay++;
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final trip = widget.trip;
     final textTheme = Theme.of(context).textTheme;
 
     return Container(
-      clipBehavior: Clip.antiAlias, // keep the glow inside the corners
-      decoration: ShapeDecoration(
-        color: AppColors.surfaceHigh,
-        shape: AppShapes.continuous(AppRadius.lg),
-      ),
+      clipBehavior: Clip.antiAlias, // the map follows the rounded corners
+      decoration: AppShapes.frostedCard(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Pressable(
-            onTap: widget.onToggle,
+            onTap: onToggle,
             pressedScale: 0.98,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // The map grows when the card opens.
+                AnimatedContainer(
+                  duration: AppMotion.slow,
+                  curve: AppMotion.ease,
+                  height: open ? 240 : 160,
+                  child: RouteThumbnail(route: trip.route),
+                ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
                     AppSpacing.md,
                     AppSpacing.md,
                     AppSpacing.md,
-                    0,
+                    AppSpacing.sm,
                   ),
                   child: Row(
                     children: [
@@ -294,7 +285,7 @@ class _CircuitCardState extends State<_CircuitCard> {
                       ),
                       // The chevron turns down when the card is open.
                       AnimatedRotation(
-                        turns: widget.open ? 0.25 : 0,
+                        turns: open ? 0.25 : 0,
                         duration: AppMotion.standard,
                         curve: AppMotion.ease,
                         child: const Icon(
@@ -305,13 +296,6 @@ class _CircuitCardState extends State<_CircuitCard> {
                       ),
                     ],
                   ),
-                ),
-                // The circuit grows when the card opens.
-                AnimatedContainer(
-                  duration: AppMotion.slow,
-                  curve: AppMotion.ease,
-                  height: widget.open ? 230 : 150,
-                  child: CircuitView(route: trip.route, replay: _replay),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(
@@ -352,13 +336,8 @@ class _CircuitCardState extends State<_CircuitCard> {
             duration: AppMotion.slow,
             curve: AppMotion.ease,
             alignment: Alignment.topCenter,
-            child: widget.open
-                ? _Details(
-                    trip: trip,
-                    onReplay: () => setState(() => _replay++),
-                    onOpenMap: widget.onOpenMap,
-                    onDelete: widget.onDelete,
-                  )
+            child: open
+                ? _Details(trip: trip, onOpenMap: onOpenMap, onDelete: onDelete)
                 : const SizedBox(width: double.infinity),
           ),
         ],
@@ -398,18 +377,16 @@ class _CardStat extends StatelessWidget {
   }
 }
 
-/// What an open card shows: start → end, the telemetry (speed trace,
-/// sectors, top speed) when the trip has it, and the actions.
+/// What an open card shows: start → end, the speed trace (with the top
+/// speed) when the trip has times, and the actions.
 class _Details extends StatelessWidget {
   const _Details({
     required this.trip,
-    required this.onReplay,
     required this.onOpenMap,
     required this.onDelete,
   });
 
   final Trip trip;
-  final VoidCallback onReplay;
   final VoidCallback onOpenMap;
   final VoidCallback onDelete;
 
@@ -417,10 +394,6 @@ class _Details extends StatelessWidget {
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final telemetry = TripTelemetry.of(trip);
-    final caps = textTheme.labelSmall?.copyWith(
-      color: AppColors.textTertiary,
-      letterSpacing: 1.4,
-    );
 
     return Container(
       padding: const EdgeInsets.fromLTRB(
@@ -442,38 +415,29 @@ class _Details extends StatelessWidget {
           const SizedBox(height: AppSpacing.md),
           if (telemetry == null)
             Text(
-              'Speed trace and sector times are recorded for trips from '
-              'now on.',
+              'The speed trace is recorded for trips from now on.',
               style: textTheme.bodySmall?.copyWith(
                 color: AppColors.textSecondary,
               ),
             )
           else ...[
-            Text('SPEED', style: caps),
+            Text(
+              'SPEED',
+              style: textTheme.labelSmall?.copyWith(
+                color: AppColors.textTertiary,
+                letterSpacing: 1.4,
+              ),
+            ),
             const SizedBox(height: AppSpacing.sm),
             SizedBox(height: 110, child: SpeedTrace(telemetry: telemetry)),
-            const SizedBox(height: AppSpacing.md),
-            Text('SECTORS', style: caps),
-            const SizedBox(height: AppSpacing.sm),
-            Row(
-              children: [
-                for (final sector in telemetry.sectors)
-                  Expanded(child: _SectorTile(sector: sector)),
-              ],
-            ),
           ],
           const SizedBox(height: AppSpacing.sm),
           Row(
             children: [
               TextButton.icon(
-                onPressed: onReplay,
-                icon: const Icon(AppIcons.play, size: 18),
-                label: const Text('Replay'),
-              ),
-              TextButton.icon(
                 onPressed: onOpenMap,
                 icon: const Icon(AppIcons.map, size: 18),
-                label: const Text('Map'),
+                label: const Text('Full map'),
               ),
               const Spacer(),
               IconButton(
@@ -485,48 +449,6 @@ class _Details extends StatelessWidget {
                 ),
               ),
             ],
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// One sector: its colour bar, name, time and average speed.
-class _SectorTile extends StatelessWidget {
-  const _SectorTile({required this.sector});
-
-  final Sector sector;
-
-  static const _colours = [
-    AppColors.sector1,
-    AppColors.sector2,
-    AppColors.sector3,
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.only(right: AppSpacing.sm),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Container(
-            height: 3,
-            decoration: BoxDecoration(
-              color: _colours[sector.number - 1],
-              borderRadius: BorderRadius.circular(AppRadius.pill),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text('S${sector.number}', style: textTheme.labelSmall),
-          Text(formatDuration(sector.duration), style: textTheme.titleSmall),
-          Text(
-            '${formatNumber(sector.averageSpeedKmh)} km/h',
-            style: textTheme.bodySmall?.copyWith(
-              color: AppColors.textSecondary,
-            ),
           ),
         ],
       ),

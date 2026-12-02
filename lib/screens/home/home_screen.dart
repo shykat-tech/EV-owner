@@ -15,6 +15,8 @@ import '../../utils/number_format.dart';
 import '../../providers/concierge_provider.dart';
 import '../../providers/owner_provider.dart';
 import '../../providers/streak_provider.dart';
+import '../../providers/trips_provider.dart';
+import '../garage/live_trip_screen.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/app_spacing.dart';
@@ -59,6 +61,10 @@ class HomeScreen extends ConsumerWidget {
             _Header(owner: owner),
             const SizedBox(height: AppSpacing.lg),
             HeroCarCard(owner: owner),
+            const SizedBox(height: AppSpacing.md),
+            // Start a trip (or back to the one recording), right above
+            // the gauges.
+            const _StartTripButton(),
             const SizedBox(height: AppSpacing.md),
             const GaugeRow(),
             // "Plugged in at home?": only when there's driving to log.
@@ -301,6 +307,52 @@ class _Card extends StatelessWidget {
           decoration: AppShapes.frostedCard(AppRadius.lg - 4),
           child: child,
         ),
+      ),
+    );
+  }
+}
+
+/// "Start a trip": a full-width white capsule. While a trip is recording
+/// it turns into "Trip in progress · 3.2 km" and opens the live trip.
+class _StartTripButton extends ConsumerWidget {
+  const _StartTripButton();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final live = ref.watch(liveTripProvider);
+
+    Future<void> start() async {
+      HapticFeedback.mediumImpact();
+      final started = await ref.read(liveTripProvider.notifier).start();
+      if (!context.mounted) return;
+      if (started) {
+        context.go(LiveTripScreen.path);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Turn on location and allow EV Club to record trips.',
+            ),
+          ),
+        );
+      }
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      child: SizedBox(
+        width: double.infinity,
+        child: live == null
+            ? FilledButton.icon(
+                onPressed: start,
+                icon: const Icon(AppIcons.play),
+                label: const Text('Start a trip'),
+              )
+            : FilledButton.icon(
+                onPressed: () => context.go(LiveTripScreen.path),
+                icon: const Icon(AppIcons.navigation),
+                label: Text('Trip in progress · ${formatKm(live.distanceKm)}'),
+              ),
       ),
     );
   }

@@ -23,7 +23,7 @@ import 'package:ev_club/screens/sos/sos_screen.dart';
 import 'package:ev_club/services/notification_service.dart';
 import 'package:ev_club/services/route_service.dart';
 import 'package:ev_club/utils/date_format.dart';
-import 'package:ev_club/widgets/circuit_view.dart';
+import 'package:ev_club/widgets/route_thumbnail.dart';
 import 'package:ev_club/widgets/pill_nav_bar.dart';
 import 'package:ev_club/widgets/sos_button.dart';
 
@@ -405,18 +405,18 @@ void main() {
 
       expect(find.text('KM DRIVEN'), findsOneWidget);
       expect(find.text('${trips.length}'), findsOneWidget); // TRIPS
-      expect(find.text('SECTORS'), findsNothing); // all closed
+      expect(find.byType(RouteThumbnail), findsWidgets); // map thumbnails
+      expect(find.text('SPEED'), findsNothing); // all closed
 
       // Open the newest trip (the evening drive): telemetry appears.
       await tapOn(tester, find.text('Evening drive'));
       expect(find.text('SPEED'), findsOneWidget);
-      expect(find.text('SECTORS'), findsOneWidget);
-      expect(find.text('S1'), findsOneWidget); // sector tile
-      expect(find.text('Replay'), findsOneWidget);
+      expect(find.text('Full map'), findsOneWidget);
+      expect(find.text('S1'), findsNothing); // no F1 sectors any more
 
       // Tapping it again closes it.
       await tapOn(tester, find.text('Evening drive'));
-      expect(find.text('SECTORS'), findsNothing);
+      expect(find.text('SPEED'), findsNothing);
     });
 
     testWidgets('Trips: a trip that never moved shows a placeholder', (
@@ -438,7 +438,7 @@ void main() {
       expect(find.text('No route recorded'), findsOneWidget);
       // Opening it doesn't crash either.
       await tapOn(tester, find.text(still.title));
-      expect(find.text('Replay'), findsOneWidget);
+      expect(find.text('Full map'), findsOneWidget);
     });
 
     testWidgets('Trips: Add sample trips fills the list with circuits', (
@@ -454,7 +454,7 @@ void main() {
       await tapOn(tester, find.text('Done'));
 
       expect(find.text('Evening drive'), findsOneWidget); // the newest
-      expect(find.byType(CircuitView), findsWidgets);
+      expect(find.byType(RouteThumbnail), findsWidgets);
       expect(find.text('No route recorded'), findsNothing);
       // Something to draw now: the offer is gone.
       expect(find.text('Add sample trips'), findsNothing);
@@ -478,6 +478,19 @@ void main() {
       expect(find.textContaining('recorded for trips from now on'), findsOne);
       await tapOn(tester, find.byTooltip('Delete trip'));
       expect(find.text('Trip deleted'), findsOneWidget);
+    });
+
+    testWidgets('Home: Start a trip above the gauges opens the live trip', (
+      tester,
+    ) async {
+      await startApp(tester, owner: testOwner);
+      final start = find.text('Start a trip');
+      expect(
+        tester.getTopLeft(start).dy,
+        lessThan(tester.getTopLeft(find.text('Driven')).dy),
+      );
+      await tapOn(tester, start);
+      expect(find.text('Live trip'), findsOneWidget);
     });
 
     testWidgets('Home: hero card, gauges in order, events, concierge last', (
