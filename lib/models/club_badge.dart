@@ -1,5 +1,5 @@
-/// Badges: medals owners unlock by driving (km) and by time with the car
-/// (years). Named `ClubBadge` because Flutter already has a `Badge`
+/// Badges: medals owners unlock by driving (km), by time with the car
+/// (years) and by daily streaks (days). Named `ClubBadge` because Flutter already has a `Badge`
 /// widget (the little red dot on icons).
 library;
 
@@ -10,6 +10,7 @@ import '../utils/number_format.dart';
 enum BadgeKind {
   distance, // round medal, threshold in km
   years, // hexagonal medal, threshold in years
+  streak, // round medal, threshold in days in a row
 }
 
 /// A partner perk that comes with a badge, shown as a QR at the partner.
@@ -54,6 +55,7 @@ class ClubBadge {
   String get unit => switch (kind) {
     BadgeKind.distance => 'KM',
     BadgeKind.years => threshold == 1 ? 'YEAR' : 'YEARS',
+    BadgeKind.streak => 'DAYS',
   };
 }
 
@@ -68,8 +70,8 @@ class BadgeProgress {
 
   final ClubBadge badge;
 
-  /// Where the owner is now, in the badge's unit: km driven, or years
-  /// (with a fraction: 1.5 = a year and a half).
+  /// Where the owner is now, in the badge's unit: km driven, years
+  /// (with a fraction: 1.5 = a year and a half) or the current streak.
   final double current;
 
   /// When it was unlocked; null = still locked.
@@ -88,7 +90,8 @@ class BadgeProgress {
       isUnlocked ? 0 : (badge.threshold - current).clamp(0, badge.threshold);
 
   /// One short line for under the medal:
-  /// 'Earned Mar 2026' · '140 km to go' · 'Unlocks Mar 2027'.
+  /// 'Earned Mar 2026' · '140 km to go' · 'Unlocks Mar 2027' ·
+  /// '5 days to go'.
   String describe() {
     final unlocked = unlockedAt;
     if (unlocked != null) {
@@ -97,6 +100,10 @@ class BadgeProgress {
     final expected = expectedAt;
     if (expected != null) {
       return 'Unlocks ${formatMonthShort(expected)} ${expected.year}';
+    }
+    if (badge.kind == BadgeKind.streak) {
+      return '${formatNumber(remaining)} '
+          '${remaining == 1 ? 'day' : 'days'} to go';
     }
     return '${formatNumber(remaining)} km to go';
   }

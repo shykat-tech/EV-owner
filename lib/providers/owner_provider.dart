@@ -6,6 +6,7 @@ import '../models/car.dart';
 import '../models/number_plate.dart';
 import '../models/owner.dart';
 import 'storage_provider.dart';
+import 'streak_provider.dart';
 
 /// The signed-in owner, or null if nobody has signed in yet.
 ///
@@ -42,13 +43,15 @@ class OwnerNotifier extends Notifier<Owner?> {
     await save(owner.withCar(owner.car.copyWith(plate: plate)));
   }
 
-  /// Saves a new odometer reading, taken now (Profile → Car details).
-  /// Trips from now on are added on top of it.
+  /// Saves a new odometer reading, taken now (Car details, or "Log
+  /// today" on the streak). Trips from now on are added on top of it.
   Future<void> updateOdometer(double km) async {
     final owner = state;
     if (owner == null) return;
     final reading = OdometerReading(km: km, readAt: DateTime.now());
     await save(owner.withCar(owner.car.copyWith(odometer: reading)));
+    // Logging the odometer counts as today's drive for the streak.
+    await ref.read(checkInsProvider.notifier).checkIn(reading.readAt);
   }
 
   /// Forgets the owner: signs out, back to Welcome.

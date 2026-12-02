@@ -34,6 +34,7 @@ import 'screens/profile/profile_screen.dart';
 import 'screens/rewards/badge_details_screen.dart';
 import 'screens/rewards/badge_unlocked_screen.dart';
 import 'screens/rewards/rewards_screen.dart';
+import 'screens/rewards/streak_screen.dart';
 import 'screens/sos/sos_screen.dart';
 import 'widgets/fading_branches.dart';
 import 'screens/splash/splash_screen.dart';
@@ -311,6 +312,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: '/rewards', // the Rewards tab: badges + rewards
                 builder: (context, state) => const RewardsScreen(),
                 routes: [
+                  GoRoute(
+                    path: 'streak', // /rewards/streak
+                    builder: (context, state) => const StreakScreen(),
+                  ),
                   GoRoute(
                     path: 'badge/:badgeId',
                     builder: (context, state) => BadgeDetailsScreen(

@@ -9,6 +9,7 @@ import '../../providers/documents_provider.dart';
 import '../../providers/owner_provider.dart';
 import '../../providers/rsvp_provider.dart';
 import '../../providers/sign_in_provider.dart';
+import '../../providers/streak_provider.dart';
 import '../../providers/trips_provider.dart';
 import '../../services/notification_service.dart';
 import '../../theme/app_accent.dart';
@@ -40,6 +41,7 @@ class ProfileScreen extends ConsumerWidget {
     await ref.read(tripsProvider.notifier).clearAll();
     ref.invalidate(signInProvider);
     await ref.read(seenBadgesProvider.notifier).clear();
+    await ref.read(checkInsProvider.notifier).clear();
     // ...and the owner LAST: once the owner is gone, the router's redirect
     // closes this screen, and `ref` can't be used any more.
     await ref.read(ownerProvider.notifier).clear();

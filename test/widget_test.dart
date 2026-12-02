@@ -51,7 +51,13 @@ final rahim = MemberAccounts.byPhone('+8801712345678')!;
 
 /// Starts the app on a small phone screen (360 x 740).
 /// With [owner], the app starts as if that owner had already signed up.
-Future<SharedPreferences> startApp(WidgetTester tester, {Owner? owner}) async {
+/// [activeDaysAgo]: days (counted back from today) with a logged drive,
+/// to give the streak a history.
+Future<SharedPreferences> startApp(
+  WidgetTester tester, {
+  Owner? owner,
+  Iterable<int> activeDaysAgo = const [],
+}) async {
   tester.view.physicalSize = const Size(360, 740);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -65,6 +71,12 @@ Future<SharedPreferences> startApp(WidgetTester tester, {Owner? owner}) async {
   // Fake phone storage for tests.
   SharedPreferences.setMockInitialValues({
     if (owner != null) 'owner': jsonEncode(owner.toJson()),
+    'check_in_days': [
+      for (final days in activeDaysAgo)
+        dateOnly(DateTime.now().subtract(Duration(days: days)))
+            .toIso8601String()
+            .substring(0, 10),
+    ],
   });
   final prefs = await SharedPreferences.getInstance();
   notifications = FakeNotificationService();
@@ -248,6 +260,60 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Your BYD Seal,'), findsOneWidget);
       expect(find.byType(PillNavBar), findsOneWidget);
+    });
+
+    testWidgets('Streak: Rewards card → Log today → one more day', (
+      tester,
+    ) async {
+      // Rahim's demo history: 12 days, one rest day, today not logged.
+      await startApp(
+        tester,
+        owner: rahim,
+        activeDaysAgo: [
+          for (var d = 1; d <= 13; d++)
+            if (d != 6) d,
+        ],
+      );
+      // A streak of 2+ days → the 8 PM reminder is scheduled.
+      expect(notifications.streakReminders.last, 12);
+
+      await tapOn(tester, find.byTooltip('Rewards'));
+      expect(find.text('12'), findsOneWidget);
+      expect(find.text('Best 12'), findsOneWidget);
+
+      await tapOn(tester, find.text('Log today'));
+      expect(find.text('Log today’s drive'), findsOneWidget);
+      await tester.enterText(find.byType(TextFormField), '900');
+      await tapOn(tester, find.text('Save reading'));
+
+      expect(find.text('13'), findsOneWidget);
+      expect(find.text('Log today'), findsNothing);
+      // Today is logged: the reminder moves to tomorrow, still on.
+      expect(notifications.streakReminders.last, 13);
+    });
+
+    testWidgets('Streak: the Home capsule opens the Streak screen', (
+      tester,
+    ) async {
+      await startApp(tester, owner: rahim, activeDaysAgo: [1, 2, 3]);
+      expect(find.bySemanticsLabel(RegExp('3-day streak')), findsOneWidget);
+
+      await tapOn(tester, find.byTooltip('Streak'));
+      expect(find.text('How it works'), findsOneWidget);
+      expect(find.text('Log today to keep it going.'), findsOneWidget);
+    });
+
+    testWidgets('Streak: the 7th day unlocks the Full Week badge', (
+      tester,
+    ) async {
+      await startApp(tester, owner: rahim, activeDaysAgo: [1, 2, 3, 4, 5, 6]);
+      await tapOn(tester, find.byTooltip('Streak'));
+      await tapOn(tester, find.text('Log today'));
+      await tester.enterText(find.byType(TextFormField), '900');
+      await tapOn(tester, find.text('Save reading'));
+
+      expect(find.text('NEW BADGE'), findsOneWidget);
+      expect(find.text('Full Week'), findsOneWidget);
     });
 
     testWidgets('Tapping a tab shows that screen', (tester) async {

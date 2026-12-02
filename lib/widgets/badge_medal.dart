@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/club_badge.dart';
 import '../theme/app_colors.dart';
 
-/// A badge as a medal: round for distance, hexagonal for years.
+/// A badge as a medal: hexagonal for years, round for distance and streaks.
 ///
 /// - Unlocked: a polished silver rim around a deep graphite face, the
 ///   number engraved in silver, and a soft light ([sheen]) across it.
@@ -137,7 +137,7 @@ class _MedalPainter extends CustomPainter {
   /// The medal's outline inside [rect]: a circle, or a hexagon with
   /// rounded corners (point at the top).
   Path _shape(Rect rect) {
-    if (kind == BadgeKind.distance) {
+    if (kind != BadgeKind.years) {
       // addArc from the top (-90°), so the progress line starts at 12 o'clock.
       return Path()..addArc(rect, -math.pi / 2, math.pi * 2 - 0.0001);
     }

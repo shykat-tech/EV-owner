@@ -38,6 +38,23 @@ class FakeNotificationService implements NotificationService {
   @override
   Future<void> cancelAll() async {}
 
+  /// The streak length of each reminder scheduled, in order.
+  final streakReminders = <int>[];
+  int streakReminderCancels = 0;
+
+  @override
+  Future<void> scheduleStreakReminder(
+    int streakDays, {
+    required bool todayDone,
+  }) async {
+    streakReminders.add(streakDays);
+  }
+
+  @override
+  Future<void> cancelStreakReminder() async {
+    streakReminderCancels++;
+  }
+
   @override
   Future<void> showTest() async {}
 }

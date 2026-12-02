@@ -4,7 +4,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/owner.dart';
 import '../../providers/owner_provider.dart';
+import '../../data/member_accounts.dart';
 import '../../providers/sign_in_provider.dart';
+import '../../providers/streak_provider.dart';
 import '../../services/notification_service.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/car_image.dart';
@@ -78,6 +80,12 @@ class _ArrivalScreenState extends ConsumerState<ArrivalScreen>
     // (not on first launch), for document reminders.
     await ref.read(notificationServiceProvider).requestPermission();
     if (!mounted) return; // the screen may be gone after the dialog
+    // Demo: give the account its streak history (before the owner is
+    // saved, so those days' badges count as already seen).
+    await ref
+        .read(checkInsProvider.notifier)
+        .addAll(MemberAccounts.demoActiveDays(owner.phone, DateTime.now()));
+    if (!mounted) return;
     // Saving the owner makes the router's redirect open Home.
     await ref.read(ownerProvider.notifier).save(owner);
   }

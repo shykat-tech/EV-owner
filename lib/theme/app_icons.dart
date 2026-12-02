@@ -303,6 +303,16 @@ abstract final class AppIcons {
     fontFamily: _font,
     fontPackage: _package,
   ); // same glyph (there is no filled rosette)
+  static const streak = IconData(
+    0xf672,
+    fontFamily: _font,
+    fontPackage: _package,
+  ); // flame
+  static const streakFill = IconData(
+    0xf673,
+    fontFamily: _font,
+    fontPackage: _package,
+  ); // flame, filled
   static const lock = IconData(
     0xf4c9,
     fontFamily: _font,

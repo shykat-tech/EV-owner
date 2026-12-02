@@ -18,6 +18,7 @@ import '../../providers/concierge_provider.dart';
 import '../../providers/documents_provider.dart';
 import '../../providers/owner_provider.dart';
 import '../../providers/rsvp_provider.dart';
+import '../../providers/streak_provider.dart';
 import '../../theme/app_accent.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_icons.dart';
@@ -197,12 +198,62 @@ class _HeaderState extends State<_Header> {
             ),
           ),
           const SizedBox(width: AppSpacing.md),
+          const _StreakPill(),
+          const SizedBox(width: AppSpacing.sm),
           GlassIconButton(
             icon: AppIcons.bell,
             tooltip: 'Notifications',
             onPressed: () {},
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The daily streak as a small capsule: a flame and the number. Dimmed
+/// until today is logged, bright once it is. Opens the Streak screen.
+class _StreakPill extends ConsumerWidget {
+  const _StreakPill();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final streak = ref.watch(streakProvider);
+    final colour = streak.todayDone
+        ? AppColors.textPrimary
+        : AppColors.textSecondary;
+
+    return Tooltip(
+      message: 'Streak',
+      child: Semantics(
+        button: true,
+        label:
+            '${streak.current}-day streak'
+            '${streak.todayDone ? '' : ', today not logged yet'}',
+        excludeSemantics: true,
+        child: Pressable(
+          onTap: () => context.go('/rewards/streak'),
+          child: Container(
+            height: 44,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            decoration: ShapeDecoration(
+              color: AppColors.surfaceHigh,
+              shape: const StadiumBorder(), // capsule
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(AppIcons.streakFill, size: 16, color: colour),
+                const SizedBox(width: AppSpacing.xs),
+                Text(
+                  '${streak.current}',
+                  style: Theme.of(context).textTheme.titleSmall
+                      ?.copyWith(color: colour),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

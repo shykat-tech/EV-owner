@@ -30,6 +30,21 @@ class NotificationService {
     priority: Priority.high,
   );
 
+  /// The streak reminder: 8 PM, if today isn't logged yet.
+  static const streakReminderHour = 20;
+
+  /// One fixed id: scheduling again replaces the old reminder.
+  /// (Document ids stay far below this number.)
+  static const _streakReminderId = 900000001;
+
+  static const _streakChannel = AndroidNotificationDetails(
+    'streak_reminders',
+    'Streak reminders',
+    channelDescription: 'An evening nudge when today is not logged yet',
+    importance: Importance.defaultImportance,
+    priority: Priority.defaultPriority,
+  );
+
   /// Call once at startup, before scheduling anything.
   Future<void> init() async {
     // Load the world's time zones, then say we live in Dhaka.
@@ -108,6 +123,48 @@ class NotificationService {
   }
 
   Future<void> cancelAll() => _plugin.cancelAll();
+
+  /// When the next streak reminder goes out: today at 8 PM if today isn't
+  /// logged and it's not 8 PM yet; otherwise tomorrow at 8 PM (today is
+  /// done, or it's too late to nag about today).
+  static tz.TZDateTime streakReminderTime(
+    tz.TZDateTime now, {
+    required bool todayDone,
+  }) {
+    final tonight = tz.TZDateTime(
+      now.location,
+      now.year,
+      now.month,
+      now.day,
+      streakReminderHour,
+    );
+    if (!todayDone && now.isBefore(tonight)) return tonight;
+    return tz.TZDateTime(
+      now.location,
+      now.year,
+      now.month,
+      now.day + 1,
+      streakReminderHour,
+    );
+  }
+
+  /// Schedules (or moves) the one streak reminder.
+  Future<void> scheduleStreakReminder(
+    int streakDays, {
+    required bool todayDone,
+  }) {
+    final now = tz.TZDateTime.now(tz.local);
+    return _plugin.zonedSchedule(
+      id: _streakReminderId,
+      title: 'Keep your $streakDays-day streak',
+      body: 'Log today’s drive, a trip or a charge before midnight.',
+      scheduledDate: streakReminderTime(now, todayDone: todayDone),
+      notificationDetails: const NotificationDetails(android: _streakChannel),
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+    );
+  }
+
+  Future<void> cancelStreakReminder() => _plugin.cancel(id: _streakReminderId);
 
   /// Shows a notification right now (Profile → "Test notification").
   Future<void> showTest() {

@@ -5,13 +5,17 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/club_badge.dart';
 import '../../providers/badges_provider.dart';
 import '../../providers/owner_provider.dart';
+import '../../providers/streak_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/app_spacing.dart';
 import '../../utils/number_format.dart';
 import '../../widgets/badge_medal.dart';
 import '../../widgets/motion.dart';
+import '../../widgets/odometer_sheet.dart';
 import '../../widgets/section_label.dart';
+import '../../widgets/streak_views.dart';
+import 'streak_screen.dart';
 
 /// The Rewards tab: the next badge, km and years, every medal (earned and
 /// locked) and the partner rewards that come with them.
@@ -36,6 +40,10 @@ class RewardsScreen extends ConsumerWidget {
       for (final b in badges)
         if (b.badge.kind == BadgeKind.years) b,
     ];
+    final streakBadges = [
+      for (final b in badges)
+        if (b.badge.kind == BadgeKind.streak) b,
+    ];
     final withRewards = [
       for (final b in badges)
         if (b.badge.reward != null) b,
@@ -54,6 +62,8 @@ class RewardsScreen extends ConsumerWidget {
           AppSpacing.bottomClearance,
         ),
         children: staggered([
+          const _StreakCard(),
+          const SizedBox(height: AppSpacing.md),
           if (next != null) _NextUp(next: next),
           const SizedBox(height: AppSpacing.lg),
           Row(
@@ -85,9 +95,91 @@ class RewardsScreen extends ConsumerWidget {
           const SectionLabel('Years with your car'),
           _MedalGrid(badges: years),
           const SizedBox(height: AppSpacing.lg),
+          const SectionLabel('Streak'),
+          _MedalGrid(badges: streakBadges),
+          const SizedBox(height: AppSpacing.lg),
           const SectionLabel('Your rewards'),
           for (final badge in withRewards) _RewardRow(progress: badge),
         ]),
+      ),
+    );
+  }
+}
+
+/// The daily streak: the number, the best, this week's dots, and
+/// "Log today" until today counts. Tap → the Streak screen.
+class _StreakCard extends ConsumerWidget {
+  const _StreakCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final streak = ref.watch(streakProvider);
+    final textTheme = Theme.of(context).textTheme;
+
+    return Pressable(
+      onTap: () => context.go(StreakScreen.path),
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        decoration: ShapeDecoration(
+          color: AppColors.surfaceHigh,
+          shape: AppShapes.continuous(AppRadius.lg),
+        ),
+        child: Column(
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  '${streak.current}',
+                  style: textTheme.displaySmall?.copyWith(
+                    fontWeight: FontWeight.w400,
+                    height: 1,
+                  ),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('day streak', style: textTheme.titleSmall),
+                      Text(
+                        'Best ${streak.best}',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (streak.todayDone)
+                  Row(
+                    children: [
+                      const Icon(
+                        AppIcons.check,
+                        size: 16,
+                        color: AppColors.textSecondary,
+                      ),
+                      const SizedBox(width: AppSpacing.xs),
+                      Text(
+                        'Today',
+                        style: textTheme.labelLarge?.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                    ],
+                  )
+                else
+                  FilledButton(
+                    onPressed: () =>
+                        showOdometerSheet(context, title: 'Log today’s drive'),
+                    child: const Text('Log today'),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.md),
+            StreakWeekStrip(days: streak.week),
+          ],
+        ),
       ),
     );
   }

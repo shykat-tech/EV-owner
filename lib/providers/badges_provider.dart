@@ -3,9 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/badge_catalog.dart';
 import '../models/car.dart';
 import '../models/club_badge.dart';
+import '../models/streak.dart';
 import '../models/trip.dart';
 import 'owner_provider.dart';
 import 'storage_provider.dart';
+import 'streak_provider.dart';
 import 'trips_provider.dart';
 
 // --- The calculation (plain functions, easy to test) ------------------------
@@ -33,6 +35,7 @@ List<BadgeProgress> computeBadges({
   required DateTime joinedAt,
   required List<Trip> trips,
   required DateTime today,
+  Streak? streak, // null: no streak data, streak badges stay locked
 }) {
   final km = drivenKm(car, trips);
   // Years count from the car's delivery; unknown → from joining the club.
@@ -48,6 +51,14 @@ List<BadgeProgress> computeBadges({
       ),
     for (final badge in BadgeCatalog.years)
       _yearsProgress(badge, since, years, today),
+    // Streaks: progress is the CURRENT streak (7 in a row), but once a
+    // streak reached the milestone, the badge is yours for good.
+    for (final badge in BadgeCatalog.streak)
+      BadgeProgress(
+        badge: badge,
+        current: (streak?.current ?? 0).toDouble(),
+        unlockedAt: streak?.reachedOn[badge.threshold.toInt()],
+      ),
   ];
 }
 
@@ -120,6 +131,7 @@ final badgesProvider = Provider<List<BadgeProgress>>((ref) {
     joinedAt: owner.joinedAt,
     trips: ref.watch(tripsProvider),
     today: DateTime.now(),
+    streak: ref.watch(streakProvider),
   );
 });
 

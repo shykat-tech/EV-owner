@@ -81,6 +81,29 @@ class MemberAccounts {
     return null;
   }
 
+  /// Demo only: the days each account "logged its drive", so the streak
+  /// has a history. Written at sign-in. Counted back from [today]:
+  /// - Rahim: a 12-day streak with one rest day (today not logged yet),
+  ///   and a 21-day run last month (his best).
+  /// - Nadia: 41 days with a rest day every 9 days, today logged.
+  /// - Tanvir: nothing yet.
+  static List<DateTime> demoActiveDays(String phone, DateTime today) {
+    DateTime ago(int days) =>
+        DateTime(today.year, today.month, today.day - days);
+    return switch (phone) {
+      '+8801712345678' => [
+        for (var d = 1; d <= 13; d++)
+          if (d != 6) ago(d),
+        for (var d = 20; d <= 40; d++) ago(d),
+      ],
+      '+8801812345678' => [
+        for (var d = 0; d <= 44; d++)
+          if (d % 9 != 8) ago(d),
+      ],
+      _ => const [],
+    };
+  }
+
   /// The numbers to try in the demo, without +880: '1712345678'.
   static List<String> get demoNumbers => [
     for (final account in all) account.phone.replaceFirst('+880', ''),

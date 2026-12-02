@@ -13,6 +13,7 @@ import '../../utils/number_format.dart';
 import '../../widgets/car_image.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/number_plate_view.dart';
+import '../../widgets/odometer_sheet.dart';
 import '../../widgets/section_label.dart';
 
 /// Profile → Car details: the car our team registered (read-only), the
@@ -61,18 +62,6 @@ class _CarDetailsScreenState extends ConsumerState<CarDetailsScreen> {
     context.pop();
   }
 
-  /// Opens a sheet from the bottom to type a new odometer reading.
-  void _updateOdometer(double lastReadingKm) {
-    showModalBottomSheet<void>(
-      context: context,
-      // The root navigator: the sheet opens above the floating tab bar,
-      // not under it (the tab's own navigator sits below the bar).
-      useRootNavigator: true,
-      isScrollControlled: true, // lets it grow above the keyboard
-      builder: (context) => _OdometerSheet(lastReadingKm: lastReadingKm),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final owner = ref.watch(ownerProvider);
@@ -119,7 +108,7 @@ class _CarDetailsScreenState extends ConsumerState<CarDetailsScreen> {
           _InfoRow(
             label: 'Odometer',
             value: formatKm(ref.watch(drivenKmProvider)),
-            onTap: () => _updateOdometer(car.odometer?.km ?? 0),
+            onTap: () => showOdometerSheet(context),
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
@@ -264,106 +253,6 @@ class _InfoRow extends StatelessWidget {
               const SizedBox(width: AppSpacing.xs),
               Icon(AppIcons.chevronRight, color: colors.onSurfaceVariant),
             ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The bottom sheet for a new odometer reading. Returns nothing; it saves
-/// through [ownerProvider] itself.
-class _OdometerSheet extends ConsumerStatefulWidget {
-  const _OdometerSheet({required this.lastReadingKm});
-
-  /// The last saved reading: the new one can't be lower (odometers only
-  /// go up).
-  final double lastReadingKm;
-
-  @override
-  ConsumerState<_OdometerSheet> createState() => _OdometerSheetState();
-}
-
-class _OdometerSheetState extends ConsumerState<_OdometerSheet> {
-  final _formKey = GlobalKey<FormState>();
-  final _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
-    await ref
-        .read(ownerProvider.notifier)
-        .updateOdometer(double.parse(_controller.text));
-    if (!mounted) return;
-    HapticFeedback.lightImpact();
-    Navigator.of(context).pop(); // close the sheet
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
-
-    return Padding(
-      // viewInsets.bottom = the keyboard's height: the sheet moves up with it.
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.lg,
-        AppSpacing.lg,
-        AppSpacing.lg,
-        MediaQuery.viewInsetsOf(context).bottom + AppSpacing.lg,
-      ),
-      child: Form(
-        key: _formKey,
-        child: Column(
-          mainAxisSize: MainAxisSize.min, // only as tall as the content
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Update odometer', style: textTheme.titleLarge),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'The km on your dashboard right now. Trips you record from '
-              'here on are added on top.',
-              style: textTheme.bodyMedium?.copyWith(
-                color: colors.onSurfaceVariant,
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            TextFormField(
-              controller: _controller,
-              autofocus: true,
-              decoration: const InputDecoration(
-                labelText: 'Odometer',
-                suffixText: 'km',
-              ),
-              keyboardType: TextInputType.number,
-              inputFormatters: [
-                FilteringTextInputFormatter.digitsOnly,
-                LengthLimitingTextInputFormatter(7), // up to 9,999,999 km
-              ],
-              onFieldSubmitted: (_) => _save(),
-              validator: (value) {
-                final km = double.tryParse(value ?? '');
-                if (km == null) return 'Enter the km on your dashboard';
-                if (km < widget.lastReadingKm) {
-                  return 'Can’t be lower than your last reading '
-                      '(${formatKm(widget.lastReadingKm)})';
-                }
-                return null;
-              },
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            SizedBox(
-              width: double.infinity,
-              child: FilledButton(
-                onPressed: _save,
-                child: const Text('Save reading'),
-              ),
-            ),
           ],
         ),
       ),

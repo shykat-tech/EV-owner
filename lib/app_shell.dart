@@ -4,7 +4,10 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'models/club_badge.dart';
+import 'models/streak.dart';
 import 'providers/badges_provider.dart';
+import 'providers/streak_provider.dart';
+import 'services/notification_service.dart';
 import 'screens/rewards/badge_unlocked_screen.dart';
 import 'widgets/pill_nav_bar.dart';
 import 'theme/app_icons.dart';
@@ -40,6 +43,25 @@ class _AppShellState extends ConsumerState<AppShell> {
       (previous, next) => _celebrateSoon(),
       fireImmediately: true,
     );
+    // Keep the 8 PM streak reminder in step with the streak.
+    ref.listenManual<Streak>(
+      streakProvider,
+      (previous, next) => _syncStreakReminder(next),
+      fireImmediately: true,
+    );
+  }
+
+  /// A reminder only matters with a streak of 2+ days to protect.
+  void _syncStreakReminder(Streak streak) {
+    final notifications = ref.read(notificationServiceProvider);
+    if (streak.current >= 2) {
+      notifications.scheduleStreakReminder(
+        streak.current,
+        todayDone: streak.todayDone,
+      );
+    } else {
+      notifications.cancelStreakReminder();
+    }
   }
 
   /// Opens the celebration after this frame: changing providers or

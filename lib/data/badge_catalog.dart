@@ -153,7 +153,61 @@ class BadgeCatalog {
     ),
   ];
 
-  static const List<ClubBadge> all = [...distance, ...years];
+  /// Daily streaks: a trip, a charge or a logged drive every day
+  /// (one rest day a week allowed).
+  static const List<ClubBadge> streak = [
+    ClubBadge(
+      id: 'streak-7',
+      kind: BadgeKind.streak,
+      threshold: 7,
+      title: 'Full Week',
+      engraving: '7',
+      description: 'Seven active days in a row. A habit is forming.',
+    ),
+    ClubBadge(
+      id: 'streak-30',
+      kind: BadgeKind.streak,
+      threshold: 30,
+      title: 'Thirty Days',
+      engraving: '30',
+      description: 'A month without breaking the chain.',
+      reward: BadgeReward(
+        partnerName: 'Shine Auto Detailing',
+        offer: 'A free interior clean',
+        details: 'Vacuum, leather care and glass. Show this QR at any branch.',
+      ),
+    ),
+    ClubBadge(
+      id: 'streak-100',
+      kind: BadgeKind.streak,
+      threshold: 100,
+      title: 'Hundred Days',
+      engraving: '100',
+      description: 'A hundred active days in a row. Remarkable.',
+      reward: BadgeReward(
+        partnerName: 'Café Mango',
+        offer: 'Brunch for two',
+        details: 'Weekend brunch for two. Show this QR when you order.',
+      ),
+    ),
+    ClubBadge(
+      id: 'streak-365',
+      kind: BadgeKind.streak,
+      threshold: 365,
+      title: 'Every Day',
+      engraving: '365',
+      description: 'A whole year without breaking the chain. Legendary.',
+      reward: BadgeReward(
+        partnerName: 'Skyline Hotel Sylhet',
+        offer: 'A night for two',
+        details:
+            'One night with breakfast and free overnight charging. Book '
+            'through the concierge.',
+      ),
+    ),
+  ];
+
+  static const List<ClubBadge> all = [...distance, ...years, ...streak];
 
   /// The badge with this id, or null.
   static ClubBadge? byId(String id) {
