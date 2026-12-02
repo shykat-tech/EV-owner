@@ -48,6 +48,7 @@ class _AddDocumentScreenState extends ConsumerState<AddDocumentScreen> {
     // 1. Ask: camera or gallery? A bottom sheet slides up from the bottom.
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
+      useRootNavigator: true, // above the tab bar, not under it
       builder: (sheetContext) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,

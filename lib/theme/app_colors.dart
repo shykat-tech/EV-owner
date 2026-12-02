@@ -51,15 +51,11 @@ class AppColors {
   // text says what's wrong). Only SOS is ever red.
   static const Color warning = Color(0xFFFFFFFF);
 
-  // Metallic member card: brushed platinum, warmed a little toward the
-  // the accent in MemberCard, a silver chip, dark text.
+  // Brushed silver: badge medals (rim, engraving).
   static const Color silverLight = Color(0xFFE3E3E6);
   static const Color silverMid = Color(0xFF9A9AA0);
   static const Color silverDark = Color(0xFF55555B);
   static const Color metalSheen = Color(0x66FFFFFF);
-  static const Color onMetal = Color(0xFF141416);
-  static const Color chipLight = Color(0xFFE8E8EC); // silver card chip
-  static const Color chipDark = Color(0xFF8E8E93);
 
   // SOS: Apple's system red, the ONLY colour in the app. Used directly
   // (AppColors.sos) by the SOS button and screens, never for anything else.

@@ -19,13 +19,17 @@ class MemberAccounts {
       memberNumber: 'EVC 0001 2846',
       joinedAt: DateTime(2025, 3, 12),
       // No plate yet: Rahim adds it in Profile → Car details.
-      car: const Car(
+      // 860 km and a car from March 2025: has 100 km, 500 km and 1 year,
+      // and is 140 km from the Thousand Club.
+      car: Car(
         brand: 'BYD',
         model: 'Seal',
         bodyType: 'Electric sedan',
         colourName: 'Arctic Blue',
-        colour: Color(0xFF4E6A8C),
+        colour: const Color(0xFF4E6A8C),
         imagePath: 'assets/cars/byd_seal.webp',
+        deliveredAt: DateTime(2025, 3, 12),
+        odometer: OdometerReading(km: 860, readAt: DateTime(2026, 11, 28)),
       ),
     ),
     Owner(
@@ -33,14 +37,17 @@ class MemberAccounts {
       phone: '+8801812345678',
       memberNumber: 'EVC 0002 1173',
       joinedAt: DateTime(2024, 11, 2),
-      car: const Car(
+      // 12,400 km in two years: most badges unlocked.
+      car: Car(
         brand: 'BYD',
         model: 'Seal',
         bodyType: 'Electric sedan',
         colourName: 'Aurora White',
-        colour: Color(0xFFE8E8E6),
+        colour: const Color(0xFFE8E8E6),
         imagePath: 'assets/cars/byd_seal.webp',
-        plate: NumberPlate(
+        deliveredAt: DateTime(2024, 10, 20),
+        odometer: OdometerReading(km: 12400, readAt: DateTime(2026, 11, 20)),
+        plate: const NumberPlate(
           area: 'Dhaka Metro',
           series: 'GA',
           number: '21-4410',
@@ -52,12 +59,15 @@ class MemberAccounts {
       phone: '+8801912345678',
       memberNumber: 'EVC 0003 5520',
       joinedAt: DateTime(2026, 6, 20),
-      car: const Car(
+      // A new owner: no badges yet.
+      car: Car(
         brand: 'MG',
         model: 'ZS EV',
         bodyType: 'Electric SUV',
         colourName: 'Battersea Blue',
-        colour: Color(0xFF2C5F8D),
+        colour: const Color(0xFF2C5F8D),
+        deliveredAt: DateTime(2026, 6, 15),
+        odometer: OdometerReading(km: 40, readAt: DateTime(2026, 6, 20)),
       ),
     ),
   ];

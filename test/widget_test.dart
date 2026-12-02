@@ -8,6 +8,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:ev_club/data/club_data.dart';
+import 'package:ev_club/data/member_accounts.dart';
 import 'package:ev_club/main.dart';
 import 'package:ev_club/models/car.dart';
 import 'package:ev_club/models/concierge_request.dart';
@@ -17,6 +18,7 @@ import 'package:ev_club/providers/location_provider.dart';
 import 'package:ev_club/providers/storage_provider.dart';
 import 'package:ev_club/screens/sos/sos_screen.dart';
 import 'package:ev_club/services/notification_service.dart';
+import 'package:ev_club/widgets/badge_medal.dart';
 import 'package:ev_club/widgets/pill_nav_bar.dart';
 import 'package:ev_club/widgets/sos_button.dart';
 
@@ -41,6 +43,10 @@ final testOwner = Owner(
     imagePath: 'assets/cars/byd_seal.webp',
   ),
 );
+
+/// Rahim's admin-made account: 860 km, car from March 2025 (100 km,
+/// 500 km and 1-year badges earned).
+final rahim = MemberAccounts.byPhone('+8801712345678')!;
 
 /// Starts the app on a small phone screen (360 x 740).
 /// With [owner], the app starts as if that owner had already signed up.
@@ -193,8 +199,7 @@ void main() {
       await startApp(tester, owner: testOwner);
 
       expect(find.text('Welcome back, Rahim.'), findsOneWidget);
-      // Title + the mini member card both show it.
-      expect(find.text('BYD Seal'), findsWidgets);
+      expect(find.textContaining('BYD Seal'), findsWidgets);
     });
 
     testWidgets('Home fits a small phone without overflow', (tester) async {
@@ -277,14 +282,57 @@ void main() {
       expect(find.textContaining('30.0 kWh'), findsWidgets);
     });
 
-    testWidgets('Home: tapping the membership card shows it with a QR code', (
+    testWidgets('Home: the Rewards card opens Rewards', (tester) async {
+      await startApp(tester, owner: rahim); // 860 km: 140 km to 1K
+      await tapOn(tester, find.text('Next: Thousand Club'));
+      expect(find.text('Rewards'), findsOneWidget);
+      expect(find.text('NEXT UP'), findsOneWidget);
+      expect(find.text('140 km to go'), findsWidgets);
+    });
+
+    testWidgets('Rewards: an earned badge → its reward QR', (tester) async {
+      await startApp(tester, owner: rahim); // has the 1-year badge
+      await tapOn(tester, find.text('Next: Thousand Club'));
+
+      await tapOn(tester, find.text('First Year'));
+      expect(find.text('Earned 12 Mar 2026'), findsOneWidget);
+      expect(find.text('YOUR REWARD'), findsOneWidget);
+
+      await tapOn(tester, find.text('Use reward'));
+      expect(find.byType(QrImageView), findsOneWidget);
+      expect(
+        find.text('Show this at Café Mango: Dinner for two, on us.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('A new odometer reading unlocks and celebrates a badge', (
       tester,
     ) async {
-      await startApp(tester, owner: testOwner);
-      await tapOn(tester, find.text('Tap to show QR'));
+      final prefs = await startApp(tester, owner: rahim);
+      // Badges Rahim already had at sign-in are not celebrated.
+      expect(find.text('NEW BADGE'), findsNothing);
 
-      expect(find.text('Membership card'), findsOneWidget);
-      expect(find.byType(QrImageView), findsOneWidget);
+      await tapOn(tester, find.byTooltip('Profile'));
+      await tapOn(tester, find.text('Car details'));
+      await tapOn(tester, find.text('Odometer'));
+
+      // Odometers only go up.
+      await tester.enterText(find.byType(TextFormField), '500');
+      await tapOn(tester, find.text('Save reading'));
+      expect(find.textContaining('lower than your last reading'), findsOne);
+
+      await tester.enterText(find.byType(TextFormField), '1200');
+      await tapOn(tester, find.text('Save reading'));
+
+      // The celebration opens by itself, over everything.
+      expect(find.text('NEW BADGE'), findsOneWidget);
+      expect(find.text('Thousand Club'), findsOneWidget);
+      expect(prefs.getStringList('seen_badges'), contains('km-1000'));
+
+      await tapOn(tester, find.text('Done'));
+      expect(find.text('NEW BADGE'), findsNothing);
+      expect(find.text('1,200 km'), findsOneWidget); // the Odometer row
     });
 
     testWidgets('Charging map lists the Dhaka stations', (tester) async {
@@ -310,7 +358,7 @@ void main() {
     testWidgets('Club: RSVP to an event, then see the ticket', (tester) async {
       final prefs = await startApp(tester, owner: testOwner);
       final event = ClubData.upcomingEvents().first;
-      await tapOn(tester, find.text('See all')); // Home → Club
+      await tapOn(tester, find.text('See all').first); // Home → Club
 
       await tapOn(tester, find.text(event.title));
       await tapOn(tester, find.text("I'm going"));
@@ -324,13 +372,13 @@ void main() {
       expect(find.text('Add to calendar'), findsOneWidget);
     });
 
-    testWidgets('Club: privilege → Show my card', (tester) async {
+    testWidgets('Club: privilege → Show my pass', (tester) async {
       await startApp(tester, owner: testOwner);
       final privilege = ClubData.privileges.first;
-      await tapOn(tester, find.text('See all')); // Home → Club
+      await tapOn(tester, find.text('See all').first); // Home → Club
 
       await tapOn(tester, find.text(privilege.partnerName));
-      await tapOn(tester, find.text('Show my card'));
+      await tapOn(tester, find.text('Show my pass'));
 
       expect(find.byType(QrImageView), findsOneWidget);
       expect(
@@ -496,13 +544,43 @@ void main() {
       await tester.pump(ConciergeNotifier.doneDelay);
     });
 
-    testWidgets('Profile: metallic card → Show my QR', (tester) async {
-      await startApp(tester, owner: testOwner);
+    testWidgets('Profile: earned medals → Show my QR', (tester) async {
+      await startApp(tester, owner: rahim);
       await tapOn(tester, find.byTooltip('Profile'));
-      expect(find.text('Rahim Ahmed'), findsWidgets); // card + name
+      expect(find.text('Rahim Ahmed'), findsOneWidget);
+      // 100 km, 500 km and 1 year: three medals.
+      final earnedMedal = find.byWidgetPredicate(
+        (widget) => widget is BadgeMedal && widget.unlocked,
+      );
+      expect(earnedMedal, findsNWidgets(3));
 
       await tapOn(tester, find.text('Show my QR'));
+      expect(find.text('Member pass'), findsOneWidget);
       expect(find.byType(QrImageView), findsOneWidget);
+    });
+
+    testWidgets('A trip that passes 1,000 km is celebrated', (tester) async {
+      // 995 km on the odometer, read before the trip.
+      final owner = testOwner.withCar(
+        testOwner.car.copyWith(
+          odometer: OdometerReading(km: 995, readAt: DateTime(2026, 1, 20)),
+        ),
+      );
+      await startApp(tester, owner: owner);
+      await tapOn(tester, find.byTooltip('Garage'));
+      await tapOn(tester, find.text('Trips'));
+      await tapOn(tester, find.text('Start a trip'));
+
+      // 0.1° of latitude ≈ 11 km: 995 + 11 > 1,000.
+      location.moveTo(const LatLng(23.70, 90.40));
+      await tester.pump();
+      location.moveTo(const LatLng(23.80, 90.40));
+      await tester.pump();
+      await tapOn(tester, find.byTooltip('End trip'));
+
+      expect(find.text('NEW BADGE'), findsOneWidget);
+      expect(find.text('Thousand Club'), findsOneWidget);
+      expect(find.textContaining('Shine Auto Detailing'), findsOneWidget);
     });
 
     testWidgets('Club: tapping a day in the date strip changes the poster', (
@@ -510,7 +588,7 @@ void main() {
     ) async {
       await startApp(tester, owner: testOwner);
       final second = ClubData.upcomingEvents()[1];
-      await tapOn(tester, find.text('See all')); // Home → Club
+      await tapOn(tester, find.text('See all').first); // Home → Club
       final day = second.startsAt;
       expect(find.text('${second.goingCount} members going'), findsNothing);
 

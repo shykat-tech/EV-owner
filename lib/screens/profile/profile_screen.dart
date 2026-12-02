@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../providers/badges_provider.dart';
 import '../../providers/charging_provider.dart';
 import '../../providers/concierge_provider.dart';
 import '../../providers/documents_provider.dart';
@@ -14,13 +15,13 @@ import '../../theme/app_accent.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../utils/date_format.dart';
-import '../../widgets/member_card.dart';
+import '../../widgets/badge_medal.dart';
 import '../../theme/app_icons.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/sos_button.dart';
 import '../sos/sos_screen.dart';
 
-/// Profile tab: membership card and the owner's details.
+/// Profile tab: the owner's name, earned medals, QR pass and details.
 /// Emergency contacts and language come later.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -37,6 +38,7 @@ class ProfileScreen extends ConsumerWidget {
     ref.read(liveTripProvider.notifier).discard();
     await ref.read(tripsProvider.notifier).clearAll();
     ref.invalidate(signInProvider);
+    await ref.read(seenBadgesProvider.notifier).clear();
     // ...and the owner LAST: once the owner is gone, the router's redirect
     // closes this screen, and `ref` can't be used any more.
     await ref.read(ownerProvider.notifier).clear();
@@ -92,28 +94,11 @@ class ProfileScreen extends ConsumerWidget {
             AppSpacing.bottomClearance,
           ),
           children: staggered([
-            // The card, tilted in 3D: Matrix4 with a little perspective
-            // (setEntry(3, 2, …)), tipped back and turned a few degrees.
-            // Straight, tappable: opens the full-screen card with QR.
-            Pressable(
-              onTap: () => context.go('/profile/card'),
-              pressedScale: 0.98,
-              child: Hero(
-                tag: MemberCard.profileHeroTag,
-                child: MemberCard(
-                  style: MemberCardStyle.metallic,
-                  memberName: owner.name,
-                  memberNumber: owner.memberNumber,
-                  carName: owner.car.displayName,
-                  memberSince: owner.joinedAt.year.toString(),
-                ),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.xl),
+            // The big name, the owner's medals, then the QR pass.
             Text(
               owner.name,
               textAlign: TextAlign.center,
-              style: textTheme.headlineMedium,
+              style: textTheme.headlineLarge,
             ),
             const SizedBox(height: AppSpacing.xs),
             Text(
@@ -124,10 +109,12 @@ class ProfileScreen extends ConsumerWidget {
                 color: colors.onSurfaceVariant,
               ),
             ),
-            const SizedBox(height: AppSpacing.md),
+            const SizedBox(height: AppSpacing.lg),
+            const _EarnedMedals(),
+            const SizedBox(height: AppSpacing.lg),
             Center(
               child: FilledButton.icon(
-                onPressed: () => context.go('/profile/card'),
+                onPressed: () => context.go('/profile/pass'),
                 icon: const Icon(AppIcons.qrCode),
                 label: const Text('Show my QR'),
               ),
@@ -164,6 +151,58 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ]),
         ),
+      ),
+    );
+  }
+}
+
+/// The owner's earned medals in a row (newest first), or a hint about
+/// the first one. Tapping opens Rewards (on the Home tab).
+class _EarnedMedals extends ConsumerWidget {
+  const _EarnedMedals();
+
+  /// How many medals fit in the row; the rest show as "+3".
+  static const _shown = 4;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
+    final earned = ref.watch(earnedBadgesProvider);
+    final next = ref.watch(nextBadgeProvider);
+
+    if (earned.isEmpty) {
+      return Text(
+        next == null
+            ? ''
+            : 'Your first badge: ${next.badge.title}, ${next.describe()}.',
+        textAlign: TextAlign.center,
+        style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
+      );
+    }
+
+    final extra = earned.length - _shown;
+    return Pressable(
+      onTap: () => context.go('/home/rewards'),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          for (final badge in earned.take(_shown))
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
+              child: BadgeMedal(badge: badge.badge, unlocked: true, size: 52),
+            ),
+          if (extra > 0)
+            Padding(
+              padding: const EdgeInsets.only(left: AppSpacing.sm),
+              child: Text(
+                '+$extra',
+                style: textTheme.titleSmall?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

@@ -94,6 +94,7 @@ class ChargingMapScreen extends ConsumerWidget {
   void _showStation(BuildContext context, ChargingStation station, double? km) {
     showModalBottomSheet<void>(
       context: context,
+      useRootNavigator: true, // above the tab bar, not under it
       builder: (sheetContext) => _StationSheet(station: station, km: km),
     );
   }

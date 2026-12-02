@@ -8,7 +8,7 @@ import '../../theme/app_icons.dart';
 import '../../widgets/motion.dart';
 
 /// Club → Privilege: the partner's offer and how to use it,
-/// then "Show my card" (the membership card with QR).
+/// then "Show my pass" (the member QR).
 class PrivilegeDetailsScreen extends StatelessWidget {
   const PrivilegeDetailsScreen({super.key, required this.privilegeId});
 
@@ -67,9 +67,9 @@ class PrivilegeDetailsScreen extends StatelessWidget {
           const SizedBox(height: AppSpacing.xl),
           FilledButton.icon(
             onPressed: () =>
-                context.go('/home/club/privilege/${privilege.id}/card'),
+                context.go('/home/club/privilege/${privilege.id}/pass'),
             icon: const Icon(AppIcons.qrCode),
-            label: const Text('Show my card'),
+            label: const Text('Show my pass'),
           ),
         ]),
       ),

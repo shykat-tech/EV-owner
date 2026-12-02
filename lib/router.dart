@@ -21,18 +21,21 @@ import 'screens/garage/live_trip_screen.dart';
 import 'screens/garage/trip_summary_screen.dart';
 import 'screens/garage/trips_screen.dart';
 import 'screens/home/home_screen.dart';
-import 'screens/home/member_card_screen.dart';
 import 'providers/sign_in_provider.dart';
 import 'screens/onboarding/arrival_screen.dart';
 import 'screens/onboarding/onboarding_shell.dart';
 import 'screens/onboarding/otp_screen.dart';
 import 'screens/onboarding/phone_screen.dart';
 import 'screens/onboarding/welcome_screen.dart';
+import 'data/badge_catalog.dart';
 import 'screens/profile/car_details_screen.dart';
+import 'screens/profile/member_pass_screen.dart';
 import 'screens/profile/profile_screen.dart';
+import 'screens/rewards/badge_details_screen.dart';
+import 'screens/rewards/badge_unlocked_screen.dart';
+import 'screens/rewards/rewards_screen.dart';
 import 'screens/sos/sos_screen.dart';
 import 'widgets/fading_branches.dart';
-import 'widgets/member_card.dart';
 import 'screens/splash/splash_screen.dart';
 
 /// The app's router: every screen and its path, plus the rule that
@@ -119,6 +122,19 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const SosScreen(),
       ),
 
+      // A badge just unlocked: full screen over everything, opened by
+      // AppShell with context.push. ?more=2 → "+ 2 more badges".
+      GoRoute(
+        path: '/badge-unlocked/:badgeId',
+        pageBuilder: (context, state) => _scenePage(
+          state,
+          BadgeUnlockedScreen(
+            badgeId: state.pathParameters['badgeId']!,
+            more: int.tryParse(state.uri.queryParameters['more'] ?? '') ?? 0,
+          ),
+        ),
+      ),
+
       // The shell: the frame with the 5 tabs + SOS around the current screen.
       // Each "branch" is one tab with its own back history.
       StatefulShellRoute(
@@ -144,9 +160,34 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) => const HomeScreen(),
                 routes: [
                   GoRoute(
-                    path: 'card', // /home/card: full-screen card + QR
-                    builder: (context, state) =>
-                        const MemberCardScreen(heroTag: MemberCard.homeHeroTag),
+                    path: 'rewards', // /home/rewards: badges + rewards
+                    builder: (context, state) => const RewardsScreen(),
+                    routes: [
+                      GoRoute(
+                        path: 'badge/:badgeId',
+                        builder: (context, state) => BadgeDetailsScreen(
+                          badgeId: state.pathParameters['badgeId']!,
+                        ),
+                        routes: [
+                          // The QR to show at the partner for this reward.
+                          GoRoute(
+                            path: 'pass',
+                            builder: (context, state) {
+                              final reward = BadgeCatalog.byId(
+                                state.pathParameters['badgeId']!,
+                              )?.reward;
+                              return MemberPassScreen(
+                                title: 'Reward',
+                                note: reward == null
+                                    ? null
+                                    : 'Show this at ${reward.partnerName}: '
+                                          '${reward.offer}.',
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                   // Club and Concierge open from Home (3 tabs: Home, Garage,
                   // Profile), so Back returns to Home.
@@ -177,12 +218,12 @@ final routerProvider = Provider<GoRouter>((ref) {
                         ),
                         routes: [
                           GoRoute(
-                            path: 'card',
+                            path: 'pass',
                             builder: (context, state) {
                               final privilege = ClubData.privilegeById(
                                 state.pathParameters['privilegeId']!,
                               );
-                              return MemberCardScreen(
+                              return MemberPassScreen(
                                 note: privilege == null
                                     ? null
                                     : 'Show this at ${privilege.partnerName}: '
@@ -283,11 +324,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) => const ProfileScreen(),
                 routes: [
                   GoRoute(
-                    path: 'card', // /profile/card: metallic card + QR
-                    builder: (context, state) => const MemberCardScreen(
-                      style: MemberCardStyle.metallic,
-                      heroTag: MemberCard.profileHeroTag,
-                    ),
+                    path: 'pass', // /profile/pass: member QR
+                    builder: (context, state) => const MemberPassScreen(),
                   ),
                   GoRoute(
                     path: 'car', // /profile/car: car details + number plate
@@ -338,7 +376,7 @@ CustomTransitionPage<void> _stepPage(GoRouterState state, Widget child) {
   );
 }
 
-/// A new scene (the arrival): a slow fade, like a film cut
+/// A new scene (the arrival, a badge unlock): a slow fade, like a film cut
 /// through black.
 CustomTransitionPage<void> _scenePage(GoRouterState state, Widget child) {
   return CustomTransitionPage<void>(

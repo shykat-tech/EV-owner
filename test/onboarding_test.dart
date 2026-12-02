@@ -67,7 +67,7 @@ void main() {
         colourName: 'Arctic Blue',
         colour: Color(0xFF4E6A8C),
       );
-      final loaded = Car.fromJson(car.withPlate(plate).toJson());
+      final loaded = Car.fromJson(car.copyWith(plate: plate).toJson());
       expect(loaded.plate.toString(), 'Dhaka Metro-GA 12-3456');
 
       // Cars saved before plates existed still load, without a plate.

@@ -4,14 +4,19 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/number_plate.dart';
+import '../../providers/badges_provider.dart';
 import '../../providers/owner_provider.dart';
+import '../../theme/app_icons.dart';
 import '../../theme/app_spacing.dart';
+import '../../utils/date_format.dart';
+import '../../utils/number_format.dart';
 import '../../widgets/car_image.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/number_plate_view.dart';
 import '../../widgets/section_label.dart';
 
-/// Profile → Car details: the car our team registered (read-only) and
+/// Profile → Car details: the car our team registered (read-only), the
+/// odometer (the owner updates it; it drives the distance badges) and
 /// the number plate, which only the owner sets.
 class CarDetailsScreen extends ConsumerStatefulWidget {
   const CarDetailsScreen({super.key});
@@ -56,6 +61,18 @@ class _CarDetailsScreenState extends ConsumerState<CarDetailsScreen> {
     context.pop();
   }
 
+  /// Opens a sheet from the bottom to type a new odometer reading.
+  void _updateOdometer(double lastReadingKm) {
+    showModalBottomSheet<void>(
+      context: context,
+      // The root navigator: the sheet opens above the floating tab bar,
+      // not under it (the tab's own navigator sits below the bar).
+      useRootNavigator: true,
+      isScrollControlled: true, // lets it grow above the keyboard
+      builder: (context) => _OdometerSheet(lastReadingKm: lastReadingKm),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final owner = ref.watch(ownerProvider);
@@ -97,6 +114,13 @@ class _CarDetailsScreenState extends ConsumerState<CarDetailsScreen> {
           _InfoRow(label: 'Brand', value: car.brand),
           _InfoRow(label: 'Model', value: car.model),
           _InfoRow(label: 'Colour', value: car.colourName),
+          if (car.deliveredAt != null)
+            _InfoRow(label: 'Delivered', value: formatDate(car.deliveredAt!)),
+          _InfoRow(
+            label: 'Odometer',
+            value: formatKm(ref.watch(drivenKmProvider)),
+            onTap: () => _updateOdometer(car.odometer?.km ?? 0),
+          ),
           const SizedBox(height: AppSpacing.sm),
           Text(
             'Set by EV Club when your membership was created.',
@@ -207,31 +231,141 @@ class _PlateNumberFormatter extends TextInputFormatter {
 
 /// A read-only row: label left, value right, hairline below.
 class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.label, required this.value});
+  const _InfoRow({required this.label, required this.value, this.onTap});
 
   final String label;
   final String value;
+
+  /// Set → the row is tappable and shows a chevron.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final colors = Theme.of(context).colorScheme;
 
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-      decoration: BoxDecoration(
-        border: Border(bottom: BorderSide(color: colors.outline, width: 0.5)),
-      ),
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: textTheme.bodyLarge)),
-          Text(
-            value,
-            style: textTheme.bodyMedium?.copyWith(
-              color: colors.onSurfaceVariant,
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+        decoration: BoxDecoration(
+          border: Border(bottom: BorderSide(color: colors.outline, width: 0.5)),
+        ),
+        child: Row(
+          children: [
+            Expanded(child: Text(label, style: textTheme.bodyLarge)),
+            Text(
+              value,
+              style: textTheme.bodyMedium?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
             ),
-          ),
-        ],
+            if (onTap != null) ...[
+              const SizedBox(width: AppSpacing.xs),
+              Icon(AppIcons.chevronRight, color: colors.onSurfaceVariant),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The bottom sheet for a new odometer reading. Returns nothing; it saves
+/// through [ownerProvider] itself.
+class _OdometerSheet extends ConsumerStatefulWidget {
+  const _OdometerSheet({required this.lastReadingKm});
+
+  /// The last saved reading: the new one can't be lower (odometers only
+  /// go up).
+  final double lastReadingKm;
+
+  @override
+  ConsumerState<_OdometerSheet> createState() => _OdometerSheetState();
+}
+
+class _OdometerSheetState extends ConsumerState<_OdometerSheet> {
+  final _formKey = GlobalKey<FormState>();
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate()) return;
+    await ref
+        .read(ownerProvider.notifier)
+        .updateOdometer(double.parse(_controller.text));
+    if (!mounted) return;
+    HapticFeedback.lightImpact();
+    Navigator.of(context).pop(); // close the sheet
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colors = Theme.of(context).colorScheme;
+
+    return Padding(
+      // viewInsets.bottom = the keyboard's height: the sheet moves up with it.
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.lg,
+        AppSpacing.lg,
+        AppSpacing.lg,
+        MediaQuery.viewInsetsOf(context).bottom + AppSpacing.lg,
+      ),
+      child: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min, // only as tall as the content
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Update odometer', style: textTheme.titleLarge),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              'The km on your dashboard right now. Trips you record from '
+              'here on are added on top.',
+              style: textTheme.bodyMedium?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            TextFormField(
+              controller: _controller,
+              autofocus: true,
+              decoration: const InputDecoration(
+                labelText: 'Odometer',
+                suffixText: 'km',
+              ),
+              keyboardType: TextInputType.number,
+              inputFormatters: [
+                FilteringTextInputFormatter.digitsOnly,
+                LengthLimitingTextInputFormatter(7), // up to 9,999,999 km
+              ],
+              onFieldSubmitted: (_) => _save(),
+              validator: (value) {
+                final km = double.tryParse(value ?? '');
+                if (km == null) return 'Enter the km on your dashboard';
+                if (km < widget.lastReadingKm) {
+                  return 'Can’t be lower than your last reading '
+                      '(${formatKm(widget.lastReadingKm)})';
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            SizedBox(
+              width: double.infinity,
+              child: FilledButton(
+                onPressed: _save,
+                child: const Text('Save reading'),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

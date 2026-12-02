@@ -7,15 +7,16 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/club_data.dart';
+import '../../models/club_badge.dart';
 import '../../models/club_event.dart';
 import '../../models/owner.dart';
 import '../../models/vehicle_document.dart';
+import '../../providers/badges_provider.dart';
 import '../../providers/charging_provider.dart';
 import '../../providers/concierge_provider.dart';
 import '../../providers/documents_provider.dart';
 import '../../providers/owner_provider.dart';
 import '../../providers/rsvp_provider.dart';
-import '../../providers/trips_provider.dart';
 import '../../theme/app_accent.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_icons.dart';
@@ -24,14 +25,14 @@ import '../../utils/date_format.dart';
 import '../../utils/number_format.dart';
 import '../../widgets/car_image.dart';
 import '../../widgets/glass_icon_button.dart';
-import '../../widgets/member_card.dart';
+import '../../widgets/badge_medal.dart';
 import '../../widgets/motion.dart';
 import '../garage/documents_screen.dart';
 
 /// Home tab (Shykat's gauge reference, option A): avatar and bell, a
 /// two-tone welcome, a sideways row of frosted gauge cards floating over
 /// the top of the car, which runs off the right edge, then upcoming
-/// club events, the concierge, and the membership card.
+/// club events, the concierge, and the next badge (Rewards).
 ///
 /// Monochrome, no card borders. Only our own data: no access to the
 /// car's systems (no battery, range or temperature), see CLAUDE.md.
@@ -79,7 +80,12 @@ class HomeScreen extends ConsumerWidget {
                 ],
                 const _SectionHeader(title: 'Concierge'),
                 const _ConciergeCard(),
-                _MembershipCard(owner: owner),
+                _SectionHeader(
+                  title: 'Rewards',
+                  action: 'See all',
+                  onAction: () => context.go('/home/rewards'),
+                ),
+                const _RewardsCard(),
               ]),
             ),
           ],
@@ -182,7 +188,8 @@ class _GaugeRow extends ConsumerWidget {
     final documents = ref.watch(documentsProvider);
     final sessions = ref.watch(chargingProvider);
     final thisMonth = ref.watch(thisMonthChargingProvider);
-    final trips = ref.watch(tripTotalsProvider);
+    final km = ref.watch(drivenKmProvider); // odometer + recent trips
+    final nextBadge = ref.watch(nextBadgeProvider);
     final today = DateTime.now();
 
     // 1. Next document: the tick arc fills over the last 30 days.
@@ -196,8 +203,10 @@ class _GaugeRow extends ConsumerWidget {
     // 2. Charging price this month, on a 0–25 ৳/kWh dial.
     final price = thisMonth.averageCostPerKwh;
 
-    // 4. Driven: the dial shows progress to the next 1,000 km milestone.
-    final toMilestone = (trips.km % 1000) / 1000;
+    // 4. Driven: the dial shows progress to the next distance badge.
+    final toMilestone = nextBadge?.badge.kind == BadgeKind.distance
+        ? nextBadge!.progress
+        : (km % 1000) / 1000;
 
     final cards = [
       _GaugeCard(
@@ -230,7 +239,7 @@ class _GaugeRow extends ConsumerWidget {
       _GaugeCard(
         label: 'Driven',
         graphic: _Dial(progress: toMilestone),
-        value: formatNumber(trips.km, decimals: trips.km < 100 ? 1 : 0),
+        value: formatNumber(km, decimals: km < 100 ? 1 : 0),
         unit: 'km',
         onTap: () => context.go('/garage/trips'),
       ),
@@ -856,75 +865,71 @@ class _ConciergeCard extends StatelessWidget {
   }
 }
 
-/// Membership: the card itself is the block. Tap anywhere on it and it
-/// flies (Hero) into the full-screen card with your QR code.
-class _MembershipCard extends StatelessWidget {
-  const _MembershipCard({required this.owner});
-
-  final Owner owner;
+/// Rewards: the badge to chase next, with its progress, and how many
+/// are earned. Opens the Rewards screen.
+class _RewardsCard extends ConsumerWidget {
+  const _RewardsCard();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = Theme.of(context).textTheme;
+    final next = ref.watch(nextBadgeProvider);
+    final earned = ref.watch(earnedBadgesProvider);
+    // Show the next badge; if everything is earned, the latest one.
+    final shown = next ?? earned.firstOrNull;
+    if (shown == null) return const SizedBox.shrink();
 
-    return Semantics(
-      button: true,
-      label: 'Show membership card',
-      child: Pressable(
-        onTap: () => context.go('/home/card'),
-        pressedScale: 0.98,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.xs,
-                  AppSpacing.md,
-                  AppSpacing.xs,
-                  AppSpacing.sm,
-                ),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        'Membership',
-                        style: textTheme.titleMedium,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const Icon(
-                      AppIcons.qrCode,
-                      size: 16,
-                      color: AppColors.textSecondary,
-                    ),
-                    const SizedBox(width: AppSpacing.xs + 2),
-                    // Flexible: on big system font sizes it shortens with
-                    // "…" instead of overflowing.
-                    Flexible(
-                      child: Text(
-                        'Tap to show QR',
-                        style: textTheme.labelMedium?.copyWith(
-                          color: AppColors.textSecondary,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Hero(
-                tag: MemberCard.homeHeroTag,
-                child: MemberCard(
-                  memberName: owner.name,
-                  memberNumber: owner.memberNumber,
-                  carName: owner.car.displayName,
-                  memberSince: owner.joinedAt.year.toString(),
-                ),
-              ),
-            ],
+    return _Card(
+      onTap: () => context.go('/home/rewards'),
+      child: Row(
+        children: [
+          BadgeMedal(
+            badge: shown.badge,
+            unlocked: shown.isUnlocked,
+            progress: shown.progress,
+            size: 64,
           ),
-        ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  next == null
+                      ? 'Every badge earned'
+                      : 'Next: ${shown.badge.title}',
+                  style: textTheme.titleSmall,
+                ),
+                Text(
+                  next == null
+                      ? shown.badge.title
+                      : '${shown.describe()} · ${earned.length} earned',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                if (next != null) ...[
+                  const SizedBox(height: AppSpacing.sm),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                    child: LinearProgressIndicator(
+                      value: shown.progress,
+                      minHeight: 3,
+                      color: AppColors.accent,
+                      backgroundColor: AppColors.surfaceHighest,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          const Icon(
+            AppIcons.chevronRight,
+            size: 18,
+            color: AppColors.textSecondary,
+          ),
+        ],
       ),
     );
   }

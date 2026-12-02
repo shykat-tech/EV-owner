@@ -1,7 +1,11 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'models/club_badge.dart';
+import 'providers/badges_provider.dart';
+import 'screens/rewards/badge_unlocked_screen.dart';
 import 'widgets/pill_nav_bar.dart';
 import 'theme/app_icons.dart';
 
@@ -9,10 +13,54 @@ import 'theme/app_icons.dart';
 ///
 /// go_router builds this and passes in [navigationShell], which knows
 /// the current tab and shows that tab's screen.
-class AppShell extends StatelessWidget {
+///
+/// It also watches for newly unlocked badges (after a trip, an odometer
+/// update or an anniversary) and opens the celebration, wherever you are.
+class AppShell extends ConsumerStatefulWidget {
   const AppShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
+
+  @override
+  ConsumerState<AppShell> createState() => _AppShellState();
+}
+
+class _AppShellState extends ConsumerState<AppShell> {
+  StatefulNavigationShell get navigationShell => widget.navigationShell;
+
+  @override
+  void initState() {
+    super.initState();
+    // listenManual: like ref.listen, but set up once here (not on every
+    // build). fireImmediately: also check right now, at app start (an
+    // anniversary may have passed while the app was closed).
+    ref.listenManual<List<BadgeProgress>>(
+      newBadgesProvider,
+      (previous, next) => _celebrateSoon(),
+      fireImmediately: true,
+    );
+  }
+
+  /// Opens the celebration after this frame: changing providers or
+  /// navigating in the middle of a build isn't allowed.
+  void _celebrateSoon() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final fresh = ref.read(newBadgesProvider);
+      if (fresh.isEmpty) return; // already handled
+      // Mark them all as seen first, so this never fires twice.
+      ref.read(seenBadgesProvider.notifier).markSeen([
+        for (final b in fresh) b.badge.id,
+      ]);
+      // Several at once (a big odometer jump)? Celebrate the biggest one.
+      final top = fresh.reduce(
+        (a, b) => a.badge.threshold >= b.badge.threshold ? a : b,
+      );
+      context.push(
+        BadgeUnlockedScreen.location(top.badge.id, more: fresh.length - 1),
+      );
+    });
+  }
 
   // The tabs, in the same order as the branches in router.dart.
   static const List<PillNavItem> _tabs = [

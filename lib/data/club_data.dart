@@ -74,7 +74,7 @@ class ClubData {
       category: 'Dining',
       offer: '15% off your bill',
       details:
-          'Show your membership card before you order. Valid at all Dhaka '
+          'Show your member pass before you order. Valid at all Dhaka '
           'branches, every day. Not combined with other offers.',
       icon: AppIcons.gift,
     ),
@@ -94,7 +94,7 @@ class ClubData {
       category: 'Travel',
       offer: '20% off rooms + free EV charging',
       details:
-          'Book directly with the hotel and show your card at check-in. '
+          'Book directly with the hotel and show your pass at check-in. '
           'Overnight charging in the hotel car park is free for members.',
       icon: AppIcons.hotel,
     ),
@@ -104,7 +104,7 @@ class ClubData {
       category: 'Car care',
       offer: '10% off EV tyres',
       details:
-          'Low-noise EV tyres in stock for most models. Show your card at '
+          'Low-noise EV tyres in stock for most models. Show your pass at '
           'the counter. Free fitting and balancing.',
       icon: AppIcons.service,
     ),

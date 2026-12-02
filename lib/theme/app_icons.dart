@@ -292,6 +292,23 @@ abstract final class AppIcons {
     fontPackage: _package,
   ); // card
 
+  // --- Rewards ------------------------------------------------------------
+  static const badge = IconData(
+    0xf7c4,
+    fontFamily: _font,
+    fontPackage: _package,
+  ); // rosette
+  static const lock = IconData(
+    0xf4c9,
+    fontFamily: _font,
+    fontPackage: _package,
+  ); // lock, filled
+  static const share = IconData(
+    0xf4ca,
+    fontFamily: _font,
+    fontPackage: _package,
+  ); // square with arrow up
+
   // --- Profile & system ---------------------------------------------------
   static const bell = IconData(
     0xf3e1,

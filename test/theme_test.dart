@@ -4,7 +4,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:ev_club/theme/app_accent.dart';
 import 'package:ev_club/theme/app_colors.dart';
 import 'package:ev_club/theme/app_theme.dart';
-import 'package:ev_club/widgets/member_card.dart';
+import 'package:ev_club/data/badge_catalog.dart';
+import 'package:ev_club/widgets/badge_medal.dart';
 
 void main() {
   test('Monochrome: the accent is silver for everyone', () {
@@ -38,24 +39,32 @@ void main() {
     expect(textTheme.displaySmall!.letterSpacing, lessThan(0));
   });
 
-  testWidgets('MemberCard shows the member details', (tester) async {
+  testWidgets('A badge medal shows its engraving', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.dark(),
-        home: const Scaffold(
-          body: MemberCard(
-            memberName: 'Test Member',
-            memberNumber: 'EVC 0000 0001',
-            carName: 'MG 4',
-            memberSince: '2026',
-          ),
+        home: Scaffold(
+          body: BadgeMedal(badge: BadgeCatalog.distance[2], unlocked: true),
         ),
       ),
     );
 
-    expect(find.text('Test Member'), findsOneWidget);
-    expect(find.text('EVC 0000 0001'), findsOneWidget);
-    expect(find.text('MG 4'), findsOneWidget);
-    expect(find.text('Since 2026'), findsOneWidget);
+    expect(find.text('1K'), findsOneWidget);
+    expect(find.text('KM'), findsOneWidget);
+  });
+
+  testWidgets('A badge medal has one clear label for TalkBack', (tester) async {
+    final semantics = tester.ensureSemantics(); // turn on the a11y tree
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: Scaffold(
+          body: BadgeMedal(badge: BadgeCatalog.distance[2], unlocked: false),
+        ),
+      ),
+    );
+
+    expect(find.bySemanticsLabel('Thousand Club, locked'), findsOneWidget);
+    semantics.dispose();
   });
 }

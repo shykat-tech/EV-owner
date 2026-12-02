@@ -1,0 +1,103 @@
+/// Badges: medals owners unlock by driving (km) and by time with the car
+/// (years). Named `ClubBadge` because Flutter already has a `Badge`
+/// widget (the little red dot on icons).
+library;
+
+import '../utils/date_format.dart';
+import '../utils/number_format.dart';
+
+/// The two families of badges. Each has its own medal shape.
+enum BadgeKind {
+  distance, // round medal, threshold in km
+  years, // hexagonal medal, threshold in years
+}
+
+/// A partner perk that comes with a badge, shown as a QR at the partner.
+class BadgeReward {
+  const BadgeReward({
+    required this.partnerName,
+    required this.offer,
+    required this.details,
+  });
+
+  final String partnerName; // 'Shine Auto Detailing'
+  final String offer; // 'A free full wash'
+  final String details; // how to use it
+}
+
+class ClubBadge {
+  const ClubBadge({
+    required this.id,
+    required this.kind,
+    required this.threshold,
+    required this.title,
+    required this.engraving,
+    required this.description,
+    this.reward,
+  });
+
+  final String id; // 'km-1000'
+  final BadgeKind kind;
+
+  /// km for distance badges, years for year badges.
+  final double threshold;
+
+  final String title; // 'Thousand Club'
+
+  /// The big text on the medal: '1K', '2'.
+  final String engraving;
+
+  final String description;
+  final BadgeReward? reward; // null = a badge without a perk
+
+  /// The small word under the engraving: 'KM', 'YEAR', 'YEARS'.
+  String get unit => switch (kind) {
+    BadgeKind.distance => 'KM',
+    BadgeKind.years => threshold == 1 ? 'YEAR' : 'YEARS',
+  };
+}
+
+/// One badge for one owner: how far along they are, and when they got it.
+class BadgeProgress {
+  const BadgeProgress({
+    required this.badge,
+    required this.current,
+    this.unlockedAt,
+    this.expectedAt,
+  });
+
+  final ClubBadge badge;
+
+  /// Where the owner is now, in the badge's unit: km driven, or years
+  /// (with a fraction: 1.5 = a year and a half).
+  final double current;
+
+  /// When it was unlocked; null = still locked.
+  final DateTime? unlockedAt;
+
+  /// Year badges only, while locked: the anniversary that unlocks it.
+  final DateTime? expectedAt;
+
+  bool get isUnlocked => unlockedAt != null;
+
+  /// 0 → 1, for progress rings and bars.
+  double get progress => (current / badge.threshold).clamp(0.0, 1.0);
+
+  /// How much is left, in the badge's unit (0 once unlocked).
+  double get remaining =>
+      isUnlocked ? 0 : (badge.threshold - current).clamp(0, badge.threshold);
+
+  /// One short line for under the medal:
+  /// 'Earned Mar 2026' · '140 km to go' · 'Unlocks Mar 2027'.
+  String describe() {
+    final unlocked = unlockedAt;
+    if (unlocked != null) {
+      return 'Earned ${formatMonthShort(unlocked)} ${unlocked.year}';
+    }
+    final expected = expectedAt;
+    if (expected != null) {
+      return 'Unlocks ${formatMonthShort(expected)} ${expected.year}';
+    }
+    return '${formatNumber(remaining)} km to go';
+  }
+}

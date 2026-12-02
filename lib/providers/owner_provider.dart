@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/car.dart';
 import '../models/number_plate.dart';
 import '../models/owner.dart';
 import 'storage_provider.dart';
@@ -38,7 +39,16 @@ class OwnerNotifier extends Notifier<Owner?> {
   Future<void> updatePlate(NumberPlate plate) async {
     final owner = state;
     if (owner == null) return; // not signed in: nothing to update
-    await save(owner.withCar(owner.car.withPlate(plate)));
+    await save(owner.withCar(owner.car.copyWith(plate: plate)));
+  }
+
+  /// Saves a new odometer reading, taken now (Profile → Car details).
+  /// Trips from now on are added on top of it.
+  Future<void> updateOdometer(double km) async {
+    final owner = state;
+    if (owner == null) return;
+    final reading = OdometerReading(km: km, readAt: DateTime.now());
+    await save(owner.withCar(owner.car.copyWith(odometer: reading)));
   }
 
   /// Forgets the owner: signs out, back to Welcome.
