@@ -452,6 +452,21 @@ void main() {
       expect(rewards.dy, lessThan(concierge.dy));
     });
 
+    testWidgets('Swiping along the tab bar switches tabs', (tester) async {
+      await startApp(tester, owner: rahim);
+      // Start on the Home circle, slide right past Garage to Rewards.
+      final home = tester.getCenter(find.byTooltip('Home'));
+      final rewards = tester.getCenter(find.byTooltip('Rewards'));
+      await tester.dragFrom(home, Offset(rewards.dx - home.dx, 0));
+      await tester.pumpAndSettle();
+      expect(find.text('NEXT UP'), findsOneWidget); // the Rewards tab
+
+      // And back to Home with a swipe the other way.
+      await tester.dragFrom(rewards, Offset(home.dx - rewards.dx, 0));
+      await tester.pumpAndSettle();
+      expect(find.byType(HeroCarCard), findsOneWidget);
+    });
+
     testWidgets('Tapping a tab shows that screen', (tester) async {
       await startApp(tester, owner: testOwner);
 

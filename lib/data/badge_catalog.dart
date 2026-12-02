@@ -9,6 +9,7 @@ class BadgeCatalog {
   static const List<ClubBadge> distance = [
     ClubBadge(
       id: 'km-100',
+      tier: BadgeTier.bronze,
       kind: BadgeKind.distance,
       threshold: 100,
       title: 'First Hundred',
@@ -17,6 +18,7 @@ class BadgeCatalog {
     ),
     ClubBadge(
       id: 'km-500',
+      tier: BadgeTier.bronze,
       kind: BadgeKind.distance,
       threshold: 500,
       title: 'Open Road',
@@ -25,6 +27,7 @@ class BadgeCatalog {
     ),
     ClubBadge(
       id: 'km-1000',
+      tier: BadgeTier.silver,
       kind: BadgeKind.distance,
       threshold: 1000,
       title: 'Thousand Club',
@@ -40,6 +43,7 @@ class BadgeCatalog {
     ),
     ClubBadge(
       id: 'km-2500',
+      tier: BadgeTier.silver,
       kind: BadgeKind.distance,
       threshold: 2500,
       title: 'Long Haul',
@@ -48,6 +52,7 @@ class BadgeCatalog {
     ),
     ClubBadge(
       id: 'km-5000',
+      tier: BadgeTier.gold,
       kind: BadgeKind.distance,
       threshold: 5000,
       title: 'Five Thousand',
@@ -63,6 +68,7 @@ class BadgeCatalog {
     ),
     ClubBadge(
       id: 'km-10000',
+      tier: BadgeTier.gold,
       kind: BadgeKind.distance,
       threshold: 10000,
       title: 'Ten Thousand',
@@ -78,6 +84,7 @@ class BadgeCatalog {
     ),
     ClubBadge(
       id: 'km-25000',
+      tier: BadgeTier.royal,
       kind: BadgeKind.distance,
       threshold: 25000,
       title: 'Quarter Century',
@@ -86,6 +93,7 @@ class BadgeCatalog {
     ),
     ClubBadge(
       id: 'km-40000',
+      tier: BadgeTier.diamond,
       kind: BadgeKind.distance,
       threshold: 40000,
       title: 'Around the World',
@@ -104,6 +112,7 @@ class BadgeCatalog {
   static const List<ClubBadge> years = [
     ClubBadge(
       id: 'year-1',
+      tier: BadgeTier.silver,
       kind: BadgeKind.years,
       threshold: 1,
       title: 'First Year',
@@ -117,6 +126,7 @@ class BadgeCatalog {
     ),
     ClubBadge(
       id: 'year-2',
+      tier: BadgeTier.gold,
       kind: BadgeKind.years,
       threshold: 2,
       title: 'Two Years',
@@ -125,6 +135,7 @@ class BadgeCatalog {
     ),
     ClubBadge(
       id: 'year-3',
+      tier: BadgeTier.royal,
       kind: BadgeKind.years,
       threshold: 3,
       title: 'Three Years',
@@ -140,6 +151,7 @@ class BadgeCatalog {
     ),
     ClubBadge(
       id: 'year-5',
+      tier: BadgeTier.diamond,
       kind: BadgeKind.years,
       threshold: 5,
       title: 'Five Years',
@@ -158,6 +170,7 @@ class BadgeCatalog {
   static const List<ClubBadge> streak = [
     ClubBadge(
       id: 'streak-7',
+      tier: BadgeTier.bronze,
       kind: BadgeKind.streak,
       threshold: 7,
       title: 'Full Week',
@@ -166,6 +179,7 @@ class BadgeCatalog {
     ),
     ClubBadge(
       id: 'streak-30',
+      tier: BadgeTier.silver,
       kind: BadgeKind.streak,
       threshold: 30,
       title: 'Thirty Days',
@@ -179,6 +193,7 @@ class BadgeCatalog {
     ),
     ClubBadge(
       id: 'streak-100',
+      tier: BadgeTier.gold,
       kind: BadgeKind.streak,
       threshold: 100,
       title: 'Hundred Days',
@@ -192,6 +207,7 @@ class BadgeCatalog {
     ),
     ClubBadge(
       id: 'streak-365',
+      tier: BadgeTier.diamond,
       kind: BadgeKind.streak,
       threshold: 365,
       title: 'Every Day',

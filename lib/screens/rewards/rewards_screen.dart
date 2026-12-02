@@ -10,6 +10,7 @@ import '../../theme/app_colors.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/app_spacing.dart';
 import '../../utils/number_format.dart';
+import '../../theme/badge_tiers.dart';
 import '../../widgets/badge_medal.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/odometer_sheet.dart';
@@ -62,6 +63,10 @@ class RewardsScreen extends ConsumerWidget {
           AppSpacing.bottomClearance,
         ),
         children: staggered([
+          _LevelCard(badges: badges),
+          const SizedBox(height: AppSpacing.sm),
+          const _TierLegend(),
+          const SizedBox(height: AppSpacing.lg),
           const _StreakCard(),
           const SizedBox(height: AppSpacing.md),
           if (next != null) _NextUp(next: next),
@@ -106,6 +111,180 @@ class RewardsScreen extends ConsumerWidget {
   }
 }
 
+/// "Your level": the highest stage among your earned badges, its emblem
+/// large and glowing (breathing slowly), how many badges you have, and
+/// what unlocks the next stage.
+class _LevelCard extends StatelessWidget {
+  const _LevelCard({required this.badges});
+
+  final List<BadgeProgress> badges;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final earned = [
+      for (final b in badges)
+        if (b.isUnlocked) b,
+    ];
+
+    // The highest stage earned (enum values are in order: index works).
+    BadgeTier? level;
+    for (final b in earned) {
+      if (level == null || b.badge.tier.index > level.index) {
+        level = b.badge.tier;
+      }
+    }
+    // The next stage, and the locked badge of it you're closest to.
+    final nextTier = level == null
+        ? BadgeTier.bronze
+        : (level == BadgeTier.diamond
+              ? null
+              : BadgeTier.values[level.index + 1]);
+    BadgeProgress? unlocks;
+    for (final b in badges) {
+      if (b.isUnlocked || b.badge.tier != nextTier) continue;
+      if (unlocks == null || b.progress > unlocks.progress) unlocks = b;
+    }
+
+    final colours = level == null ? TierColors.locked : TierColors.of(level);
+    final emblem = (level ?? BadgeTier.bronze).emblem;
+
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: ShapeDecoration(
+        // Frosted, with a soft wash of the level's colour from the left.
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [colours.glow.withValues(alpha: 0.16), AppColors.cardBottom],
+        ),
+        shape: AppShapes.continuous(
+          AppRadius.xl,
+          side: BorderSide(
+            color: colours.mid.withValues(alpha: 0.45),
+            width: 0.8,
+          ),
+        ),
+      ),
+      child: Row(
+        children: [
+          // The emblem, glowing; the glow breathes every ~6 s.
+          AmbientLoop(
+            duration: const Duration(seconds: 3),
+            builder: (context, t, _) => Container(
+              width: 76,
+              height: 76,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.background.withValues(alpha: 0.5),
+                boxShadow: level == null
+                    ? null
+                    : [
+                        BoxShadow(
+                          color: colours.glow.withValues(alpha: 0.18 + 0.2 * t),
+                          blurRadius: 18 + 10 * t,
+                        ),
+                      ],
+                border: Border.all(
+                  color: colours.mid.withValues(alpha: 0.6),
+                  width: 1,
+                ),
+              ),
+              child: CustomPaint(
+                size: const Size(42, 36),
+                painter: EmblemPainter(
+                  emblem: emblem,
+                  colours: colours,
+                  glow: level != null,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'YOUR LEVEL',
+                  style: textTheme.labelSmall?.copyWith(
+                    color: AppColors.textTertiary,
+                    letterSpacing: 1.6,
+                  ),
+                ),
+                Text(
+                  level == null ? 'Starter' : level.label,
+                  style: textTheme.headlineSmall?.copyWith(
+                    color: colours.light,
+                  ),
+                ),
+                Text(
+                  '${earned.length} of ${badges.length} badges',
+                  style: textTheme.bodySmall?.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                if (nextTier != null && unlocks != null) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(
+                    'Next: ${nextTier.label} · ${unlocks.badge.title}, '
+                    '${_lowerFirst(unlocks.describe())}',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Unlocks Oct 2027" → "unlocks Oct 2027" (it's mid-sentence here).
+String _lowerFirst(String text) =>
+    text.isEmpty ? text : text[0].toLowerCase() + text.substring(1);
+
+/// The five stages in a row: emblem + name, so the colours explain
+/// themselves.
+class _TierLegend extends StatelessWidget {
+  const _TierLegend();
+
+  @override
+  Widget build(BuildContext context) {
+    final style = Theme.of(context).textTheme.labelSmall
+        ?.copyWith(color: AppColors.textSecondary);
+    // Wrap: one line when it fits, a second line on narrow phones or
+    // with large text (instead of overflowing).
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      spacing: AppSpacing.sm,
+      runSpacing: AppSpacing.xs,
+      children: [
+        for (final tier in BadgeTier.values)
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CustomPaint(
+                size: const Size(14, 12),
+                painter: EmblemPainter(
+                  emblem: tier.emblem,
+                  colours: TierColors.of(tier),
+                  glow: false,
+                ),
+              ),
+              const SizedBox(width: 4),
+              Text(tier.label, style: style),
+            ],
+          ),
+      ],
+    );
+  }
+}
+
 /// The daily streak: the number, the best, this week's dots, and
 /// "Log today" until today counts. Tap → the Streak screen.
 class _StreakCard extends ConsumerWidget {
@@ -120,10 +299,7 @@ class _StreakCard extends ConsumerWidget {
       onTap: () => context.go(StreakScreen.path),
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.md),
-        decoration: ShapeDecoration(
-          color: AppColors.surfaceHigh,
-          shape: AppShapes.continuous(AppRadius.lg),
-        ),
+        decoration: AppShapes.frostedCard(),
         child: Column(
           children: [
             Row(
@@ -243,10 +419,7 @@ class _StatTile extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: ShapeDecoration(
-        color: AppColors.surfaceHigh,
-        shape: AppShapes.continuous(AppRadius.lg),
-      ),
+      decoration: AppShapes.frostedCard(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -352,10 +525,7 @@ class _RewardRow extends StatelessWidget {
         ),
         child: Container(
           padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: ShapeDecoration(
-            color: AppColors.surfaceHigh,
-            shape: AppShapes.continuous(AppRadius.lg),
-          ),
+          decoration: AppShapes.frostedCard(),
           child: Row(
             children: [
               Container(

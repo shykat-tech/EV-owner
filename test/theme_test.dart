@@ -5,6 +5,7 @@ import 'package:ev_club/theme/app_accent.dart';
 import 'package:ev_club/theme/app_colors.dart';
 import 'package:ev_club/theme/app_theme.dart';
 import 'package:ev_club/data/badge_catalog.dart';
+import 'package:ev_club/models/club_badge.dart';
 import 'package:ev_club/widgets/app_backdrop.dart';
 import 'package:ev_club/widgets/badge_medal.dart';
 
@@ -65,6 +66,24 @@ void main() {
     expect(textTheme.displaySmall!.letterSpacing, lessThan(0));
   });
 
+  test('Every badge has a stage; stages rise within each family', () {
+    for (final family in [
+      BadgeCatalog.distance,
+      BadgeCatalog.years,
+      BadgeCatalog.streak,
+    ]) {
+      for (var i = 1; i < family.length; i++) {
+        expect(
+          family[i].tier.index,
+          greaterThanOrEqualTo(family[i - 1].tier.index),
+          reason: family[i].title,
+        );
+      }
+    }
+    expect(BadgeTier.gold.emblem, BadgeEmblem.crown);
+    expect(BadgeTier.diamond.emblem, BadgeEmblem.diamond);
+  });
+
   testWidgets('A badge medal shows its engraving', (tester) async {
     await tester.pumpWidget(
       MaterialApp(
@@ -75,8 +94,7 @@ void main() {
       ),
     );
 
-    expect(find.text('1K'), findsOneWidget);
-    expect(find.text('KM'), findsOneWidget);
+    expect(find.text('1K KM'), findsOneWidget);
   });
 
   testWidgets('A badge medal has one clear label for TalkBack', (tester) async {
@@ -90,7 +108,10 @@ void main() {
       ),
     );
 
-    expect(find.bySemanticsLabel('Thousand Club, locked'), findsOneWidget);
+    expect(
+      find.bySemanticsLabel('Thousand Club, Silver, locked'),
+      findsOneWidget,
+    );
     semantics.dispose();
   });
 }

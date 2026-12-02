@@ -6,15 +6,19 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/club_badge.dart';
 import '../theme/app_colors.dart';
+import '../theme/badge_tiers.dart';
 
-/// A badge as a medal: hexagonal for years, round for distance and streaks.
+/// A badge as a medal. The SHAPE tells the family (hexagon = years,
+/// round = distance and streaks); the COLOUR and EMBLEM tell the stage
+/// ([BadgeTier]): Bronze ★, Silver ★, Gold ♛, Royal ♛, Diamond ◆.
 ///
-/// - Unlocked: a polished silver rim around a deep graphite face, the
-///   number engraved in silver, and a soft light ([sheen]) across it.
-/// - Locked: a dim graphite medal, the number faint, and a silver
-///   progress line running round the edge.
+/// - Unlocked: a polished rim in the stage's metal, a deep face tinted
+///   with it, the emblem glowing in the middle, the value ("1K KM")
+///   below, and a soft light ([sheen]) across it.
+/// - Locked: graphite, the emblem faint, and a light-blue progress line
+///   running round the edge.
 ///
-/// Drawn in code with a [CustomPainter] (like drawing on a `<canvas>`),
+/// Drawn in code with [CustomPainter]s (like drawing on a `<canvas>`),
 /// so it's sharp at any size and needs no image files.
 class BadgeMedal extends StatelessWidget {
   const BadgeMedal({
@@ -42,78 +46,90 @@ class BadgeMedal extends StatelessWidget {
   /// Set → draw the medal's back: plain metal with this text engraved.
   final String? backText;
 
+  /// "1K KM", "2 YEARS", "30 DAYS": the value under the emblem.
+  String get _value => '${badge.engraving} ${badge.unit}';
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
     final back = backText;
+    final lit = unlocked || back != null;
+    final colours = lit ? TierColors.of(badge.tier) : TierColors.locked;
 
-    // The engraving: big number + small unit, or the back's text.
-    final Widget engraving = back != null
-        ? Text(
-            back,
-            textAlign: TextAlign.center,
-            style: textTheme.labelLarge?.copyWith(
-              letterSpacing: 2,
-              height: 1.4,
-              fontWeight: FontWeight.w600,
+    // Text painted with the stage's metal (ShaderMask: text as a mask
+    // over a gradient), or plain grey when locked.
+    Widget metal(Widget child) => lit
+        ? ShaderMask(
+            blendMode: BlendMode.srcIn,
+            shaderCallback: (bounds) => LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [colours.light, colours.mid],
+            ).createShader(bounds),
+            child: child,
+          )
+        : DefaultTextStyle.merge(
+            style: const TextStyle(color: AppColors.textTertiary),
+            child: child,
+          );
+
+    final Widget content = back != null
+        ? metal(
+            Text(
+              back,
+              textAlign: TextAlign.center,
+              style: textTheme.labelLarge?.copyWith(
+                letterSpacing: 2,
+                height: 1.4,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           )
         : Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                badge.engraving,
-                style: textTheme.displaySmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                  letterSpacing: -1,
-                  height: 1,
+              CustomPaint(
+                size: const Size(44, 38),
+                painter: EmblemPainter(
+                  emblem: badge.tier.emblem,
+                  colours: colours,
+                  glow: lit,
                 ),
               ),
-              Text(
-                badge.unit,
-                style: textTheme.labelSmall?.copyWith(
-                  letterSpacing: 2,
-                  fontWeight: FontWeight.w600,
+              const SizedBox(height: 5),
+              metal(
+                Text(
+                  _value,
+                  style: textTheme.labelSmall?.copyWith(
+                    letterSpacing: 1.2,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
             ],
           );
 
     return Semantics(
-      label: '${badge.title}, ${unlocked ? 'earned' : 'locked'}',
-      // Read the label only, not "1K, KM" from the engraving as well.
+      label:
+          '${badge.title}, ${badge.tier.label}, '
+          '${unlocked ? 'earned' : 'locked'}',
+      // Read the label only, not the engraving as well.
       excludeSemantics: true,
       child: SizedBox.square(
         dimension: size,
         child: CustomPaint(
           painter: _MedalPainter(
             kind: badge.kind,
-            unlocked: unlocked || back != null,
+            colours: colours,
+            unlocked: lit,
             progress: progress,
             sheen: sheen,
           ),
           child: Padding(
-            padding: EdgeInsets.all(size * 0.24),
-            // FittedBox: shrinks the text to fit, so the same widget
-            // works at 56 px (lists) and 220 px (details).
-            child: FittedBox(
-              child: unlocked || back != null
-                  // ShaderMask paints the text with a gradient: brushed
-                  // silver lettering.
-                  ? ShaderMask(
-                      blendMode: BlendMode.srcIn,
-                      shaderCallback: (bounds) => const LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [AppColors.silverLight, AppColors.silverMid],
-                      ).createShader(bounds),
-                      child: engraving,
-                    )
-                  : DefaultTextStyle.merge(
-                      style: const TextStyle(color: AppColors.textTertiary),
-                      child: engraving,
-                    ),
-            ),
+            padding: EdgeInsets.all(size * 0.22),
+            // FittedBox: shrinks it all to fit, so the same widget works
+            // at 52 px (lists) and 220 px (details).
+            child: FittedBox(child: content),
           ),
         ),
       ),
@@ -121,15 +137,127 @@ class BadgeMedal extends StatelessWidget {
   }
 }
 
+/// Draws a star, a crown or a diamond in a box, filled with the stage's
+/// metal and (with [glow]) a soft halo underneath. Coordinates are
+/// fractions of the box (0 → 1), so any size works.
+class EmblemPainter extends CustomPainter {
+  EmblemPainter({
+    required this.emblem,
+    required this.colours,
+    required this.glow,
+  });
+
+  final BadgeEmblem emblem;
+  final TierColors colours;
+  final bool glow;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    Offset at(double x, double y) => Offset(x * size.width, y * size.height);
+    final shape = switch (emblem) {
+      BadgeEmblem.star => _star(size),
+      BadgeEmblem.crown => _crown(at),
+      BadgeEmblem.diamond => _diamond(at),
+    };
+    final box = Offset.zero & size;
+
+    if (glow) {
+      canvas.drawPath(
+        shape,
+        Paint()
+          ..color = colours.glow.withValues(alpha: 0.55)
+          ..maskFilter = MaskFilter.blur(
+            BlurStyle.normal,
+            size.shortestSide * 0.12,
+          ),
+      );
+    }
+    canvas.drawPath(
+      shape,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [colours.light, colours.mid],
+        ).createShader(box),
+    );
+    // A fine dark edge and facet lines: depth, like cut metal or a gem.
+    final line = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = size.shortestSide * 0.03
+      ..strokeJoin = StrokeJoin.round
+      ..color = colours.dark.withValues(alpha: 0.55);
+    canvas.drawPath(shape, line);
+    if (emblem == BadgeEmblem.diamond) {
+      canvas.drawLine(at(0.18, 0.34), at(0.82, 0.34), line);
+      canvas.drawLine(at(0.36, 0.12), at(0.5, 0.88), line);
+      canvas.drawLine(at(0.64, 0.12), at(0.5, 0.88), line);
+    }
+    if (emblem == BadgeEmblem.crown) {
+      canvas.drawLine(at(0.16, 0.7), at(0.84, 0.7), line);
+    }
+  }
+
+  /// A five-pointed star, point up.
+  Path _star(Size size) {
+    final centre = Offset(size.width / 2, size.height * 0.53);
+    final outer = size.shortestSide * 0.5;
+    final inner = outer * 0.45;
+    final path = Path();
+    for (var i = 0; i < 10; i++) {
+      final r = i.isEven ? outer : inner;
+      final a = -math.pi / 2 + i * math.pi / 5;
+      final p = centre + Offset(math.cos(a), math.sin(a)) * r;
+      i == 0 ? path.moveTo(p.dx, p.dy) : path.lineTo(p.dx, p.dy);
+    }
+    return path..close();
+  }
+
+  /// A crown: three points with a jewel on each, over a band.
+  Path _crown(Offset Function(double, double) at) {
+    final path = Path()
+      ..moveTo(at(0.14, 0.86).dx, at(0.14, 0.86).dy)
+      ..lineTo(at(0.08, 0.3).dx, at(0.08, 0.3).dy)
+      ..lineTo(at(0.32, 0.52).dx, at(0.32, 0.52).dy)
+      ..lineTo(at(0.5, 0.16).dx, at(0.5, 0.16).dy)
+      ..lineTo(at(0.68, 0.52).dx, at(0.68, 0.52).dy)
+      ..lineTo(at(0.92, 0.3).dx, at(0.92, 0.3).dy)
+      ..lineTo(at(0.86, 0.86).dx, at(0.86, 0.86).dy)
+      ..close();
+    final jewel = (at(1, 1).dx) * 0.06;
+    for (final tip in [at(0.08, 0.26), at(0.5, 0.11), at(0.92, 0.26)]) {
+      path.addOval(Rect.fromCircle(center: tip, radius: jewel));
+    }
+    return path;
+  }
+
+  /// A cut gem: a flat table on top, a point at the bottom.
+  Path _diamond(Offset Function(double, double) at) {
+    return Path()
+      ..moveTo(at(0.36, 0.12).dx, at(0.36, 0.12).dy)
+      ..lineTo(at(0.64, 0.12).dx, at(0.64, 0.12).dy)
+      ..lineTo(at(0.82, 0.34).dx, at(0.82, 0.34).dy)
+      ..lineTo(at(0.5, 0.88).dx, at(0.5, 0.88).dy)
+      ..lineTo(at(0.18, 0.34).dx, at(0.18, 0.34).dy)
+      ..close();
+  }
+
+  @override
+  bool shouldRepaint(EmblemPainter old) =>
+      old.emblem != emblem || old.colours != colours || old.glow != glow;
+}
+
 class _MedalPainter extends CustomPainter {
   _MedalPainter({
     required this.kind,
+    required this.colours,
     required this.unlocked,
     required this.progress,
     required this.sheen,
   });
 
   final BadgeKind kind;
+  final TierColors colours;
   final bool unlocked;
   final double progress;
   final double sheen;
@@ -188,31 +316,31 @@ class _MedalPainter extends CustomPainter {
     // 1. A soft shadow under the medal.
     canvas.drawShadow(outer, AppColors.shadow, s * 0.05, false);
 
-    // 2. The rim: polished silver, light from the top left.
+    // 2. The rim: polished metal in the stage's colour, lit from the
+    //    top left.
     canvas.drawPath(
       outer,
       Paint()
-        ..shader = const LinearGradient(
+        ..shader = LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [
-            AppColors.silverLight,
-            AppColors.silverMid,
-            AppColors.silverLight,
-            AppColors.silverDark,
-          ],
-          stops: [0, 0.45, 0.6, 1],
+          colors: [colours.light, colours.mid, colours.light, colours.dark],
+          stops: const [0, 0.45, 0.6, 1],
         ).createShader(full),
     );
 
-    // 3. The face: deep graphite, a little lighter at the top left.
+    // 3. The face: deep, tinted with the stage's dark tone, a little
+    //    lighter at the top left.
     canvas.drawPath(
       face,
       Paint()
-        ..shader = const RadialGradient(
-          center: Alignment(-0.3, -0.4),
-          radius: 0.9,
-          colors: [AppColors.surfaceHighest, AppColors.background],
+        ..shader = RadialGradient(
+          center: const Alignment(-0.3, -0.4),
+          radius: 0.95,
+          colors: [
+            Color.lerp(colours.dark, AppColors.background, 0.25)!,
+            AppColors.background,
+          ],
         ).createShader(full),
     );
     // A thin bright line where face meets rim (a bevel).
@@ -279,6 +407,7 @@ class _MedalPainter extends CustomPainter {
   @override
   bool shouldRepaint(_MedalPainter old) =>
       old.unlocked != unlocked ||
+      old.colours != colours ||
       old.progress != progress ||
       old.sheen != sheen ||
       old.kind != kind;

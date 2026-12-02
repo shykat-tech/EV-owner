@@ -13,6 +13,26 @@ enum BadgeKind {
   streak, // round medal, threshold in days in a row
 }
 
+/// The shape drawn in the middle of a medal.
+enum BadgeEmblem { star, crown, diamond }
+
+/// A badge's stage: its colour and emblem. Higher stages are rarer.
+/// Bronze ★ → Silver ★ → Gold ♛ → Royal ♛ → Diamond ◆.
+enum BadgeTier {
+  bronze('Bronze', BadgeEmblem.star),
+  silver('Silver', BadgeEmblem.star),
+  gold('Gold', BadgeEmblem.crown),
+  royal('Royal', BadgeEmblem.crown),
+  diamond('Diamond', BadgeEmblem.diamond);
+
+  // An "enhanced enum": each value carries its own label and emblem
+  // (like a TypeScript enum whose members are objects).
+  const BadgeTier(this.label, this.emblem);
+
+  final String label;
+  final BadgeEmblem emblem;
+}
+
 /// A partner perk that comes with a badge, shown as a QR at the partner.
 class BadgeReward {
   const BadgeReward({
@@ -34,6 +54,7 @@ class ClubBadge {
     required this.title,
     required this.engraving,
     required this.description,
+    required this.tier,
     this.reward,
   });
 
@@ -49,6 +70,7 @@ class ClubBadge {
   final String engraving;
 
   final String description;
+  final BadgeTier tier; // its stage: colour and emblem
   final BadgeReward? reward; // null = a badge without a perk
 
   /// The small word under the engraving: 'KM', 'YEAR', 'YEARS'.
