@@ -22,7 +22,6 @@ import 'package:ev_club/screens/sos/sos_screen.dart';
 import 'package:ev_club/services/notification_service.dart';
 import 'package:ev_club/services/route_service.dart';
 import 'package:ev_club/utils/date_format.dart';
-import 'package:ev_club/widgets/badge_medal.dart';
 import 'package:ev_club/widgets/pill_nav_bar.dart';
 import 'package:ev_club/widgets/sos_button.dart';
 
@@ -524,7 +523,7 @@ void main() {
       expect(find.text('NEW BADGE'), findsNothing);
 
       await tapOn(tester, find.byTooltip('Profile'));
-      await tapOn(tester, find.text('Car details'));
+      await tapOn(tester, find.text('My Vehicle'));
       await tapOn(tester, find.text('Odometer'));
 
       // Odometers only go up.
@@ -754,19 +753,29 @@ void main() {
       await tester.pump(ConciergeNotifier.doneDelay);
     });
 
-    testWidgets('Profile: earned medals → Show my QR', (tester) async {
+    testWidgets('Profile: header card, grouped menus, member pass', (
+      tester,
+    ) async {
       await startApp(tester, owner: rahim);
       await tapOn(tester, find.byTooltip('Profile'));
-      expect(find.text('Rahim Ahmed'), findsOneWidget);
-      // 100 km, 500 km and 1 year: three medals.
-      final earnedMedal = find.byWidgetPredicate(
-        (widget) => widget is BadgeMedal && widget.unlocked,
-      );
-      expect(earnedMedal, findsNWidgets(3));
 
-      await tapOn(tester, find.text('Show my QR'));
+      expect(find.text('My Profile'), findsOneWidget);
+      expect(find.text('Rahim Ahmed'), findsOneWidget);
+      expect(find.text('+880 1712-345678'), findsOneWidget);
+      for (final row in ['My Vehicle', 'Language', 'Contact us', 'Sign out']) {
+        expect(find.text(row), findsOneWidget);
+      }
+
+      // The header card opens the member pass (QR).
+      await tapOn(tester, find.text('Rahim Ahmed'));
       expect(find.text('Member pass'), findsOneWidget);
       expect(find.byType(QrImageView), findsOneWidget);
+
+      // Back (the round glass button) returns to My Profile.
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await tapOn(tester, find.byTooltip('Back'));
+      expect(find.text('My Profile'), findsNothing);
     });
 
     testWidgets('A trip that passes 1,000 km is celebrated', (tester) async {
@@ -815,12 +824,12 @@ void main() {
       expect(find.text('${second.goingCount} members going'), findsOneWidget);
     });
 
-    testWidgets('Add a number plate in Car details', (tester) async {
+    testWidgets('Add a number plate in My Vehicle', (tester) async {
       final prefs = await startApp(tester, owner: testOwner); // no plate yet
       await tapOn(tester, find.byTooltip('Profile'));
 
       await tapOn(tester, find.text('Add number plate'));
-      expect(find.text('Car details'), findsOneWidget);
+      expect(find.text('My Vehicle'), findsOneWidget); // the screen's title
       expect(find.text('BYD Seal'), findsOneWidget);
 
       // Save is disabled until the number is complete.

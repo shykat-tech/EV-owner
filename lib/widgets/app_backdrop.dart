@@ -3,8 +3,9 @@ import 'package:material_ui/material_ui.dart';
 import '../theme/app_colors.dart';
 
 /// The background behind every screen: blue-black, with a slate-blue glow
-/// from the top left and a softer one from the top right, fading into
-/// black lower down. Glass cards on top let it show through.
+/// from the top left, a softer one from the top right, and a faint one
+/// rising from the bottom-right corner; black in between. Glass cards on
+/// top let it show through.
 ///
 /// The theme puts it behind each page (see AppTheme's page transitions),
 /// and main.dart once more behind everything, for full-screen scenes.
@@ -15,7 +16,7 @@ class AppBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Three layers: the base colour, then two soft radial glows.
+    // Four layers: the base colour, then three soft radial glows.
     // (One BoxDecoration holds one gradient, so they're nested.)
     return DecoratedBox(
       decoration: const BoxDecoration(color: AppColors.background),
@@ -41,7 +42,20 @@ class AppBackdrop extends StatelessWidget {
               ],
             ),
           ),
-          child: child,
+          child: DecoratedBox(
+            // The subtle one: bottom right, like light from below.
+            decoration: BoxDecoration(
+              gradient: RadialGradient(
+                center: const Alignment(1.15, 1.1),
+                radius: 0.85,
+                colors: [
+                  AppColors.backgroundGlowSoft.withValues(alpha: 0.35),
+                  AppColors.backgroundGlowSoft.withValues(alpha: 0),
+                ],
+              ),
+            ),
+            child: child,
+          ),
         ),
       ),
     );

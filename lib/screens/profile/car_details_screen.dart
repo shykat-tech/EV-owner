@@ -73,7 +73,7 @@ class _CarDetailsScreenState extends ConsumerState<CarDetailsScreen> {
     final complete = NumberPlate.isValidNumber(_numberController.text);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Car details')),
+      appBar: AppBar(title: const Text('My Vehicle')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.lg,

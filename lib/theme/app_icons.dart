@@ -350,6 +350,11 @@ abstract final class AppIcons {
     fontFamily: _font,
     fontPackage: _package,
   ); // phone, filled
+  static const signOut = IconData(
+    0xf90e,
+    fontFamily: _font,
+    fontPackage: _package,
+  ); // arrow leaving a square
   static const warning = IconData(
     0xf661,
     fontFamily: _font,

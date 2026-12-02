@@ -16,15 +16,16 @@ import '../../theme/app_accent.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../utils/date_format.dart';
-import '../../widgets/badge_medal.dart';
+import '../../widgets/glass_icon_button.dart';
 import '../../theme/app_icons.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/sos_button.dart';
 import '../sos/sos_screen.dart';
 
-/// Profile (opened from the avatar on Home, over the tabs): the owner's
-/// name, earned medals, QR pass, SOS and details.
-/// Emergency contacts and language come later.
+/// "My Profile" (opened from the avatar on Home, over the tabs), laid out
+/// like Shykat's reference: a round glass back button, a header card
+/// (avatar, name, number; opens the member pass), grouped glass menus,
+/// the SOS card, and Sign out in red.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
@@ -72,150 +73,304 @@ class ProfileScreen extends ConsumerWidget {
     if (owner == null) return const SizedBox.shrink();
 
     final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
-
-    final accent = AppAccent.of(context);
 
     return Scaffold(
-      // The back chevron floats over the glow (no bar background).
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(backgroundColor: Colors.transparent),
-      body: DecoratedBox(
-        // A soft silver glow behind the card, like a product shot.
-        decoration: BoxDecoration(
-          gradient: RadialGradient(
-            center: const Alignment(0, -0.55),
-            radius: 0.9,
-            colors: [
-              accent.base.withValues(alpha: 0.35),
-              colors.surface.withValues(alpha: 0),
-            ],
+      appBar: AppBar(
+        // Our own round glass back button instead of the plain chevron.
+        automaticallyImplyLeading: false,
+        leadingWidth: AppSpacing.md + 48,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: AppSpacing.md),
+          child: Center(
+            child: GlassIconButton(
+              icon: AppIcons.chevronLeft,
+              tooltip: 'Back',
+              onPressed: () => context.pop(),
+            ),
           ),
         ),
-        child: ListView(
-          padding: EdgeInsets.fromLTRB(
-            AppSpacing.lg,
-            MediaQuery.paddingOf(context).top + AppSpacing.xxl,
-            AppSpacing.lg,
-            AppSpacing.xxl, // no tab bar on this page
+        title: Text('My Profile', style: textTheme.titleLarge),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.md,
+          AppSpacing.sm,
+          AppSpacing.md,
+          AppSpacing.xxl, // no tab bar on this page
+        ),
+        children: staggered([
+          _ProfileHeader(
+            name: owner.name,
+            phone: _prettyPhone(owner.phone),
+            detail:
+                '${owner.memberNumber} · since '
+                '${formatMonthShort(owner.joinedAt)} ${owner.joinedAt.year}',
+            onTap: () => context.push('/profile/pass'),
           ),
-          children: staggered([
-            // The big name, the owner's medals, then the QR pass.
-            Text(
-              owner.name,
-              textAlign: TextAlign.center,
-              style: textTheme.headlineLarge,
-            ),
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'Member since ${formatMonthShort(owner.joinedAt)} '
-              '${owner.joinedAt.year} · ${owner.car.displayName}',
-              textAlign: TextAlign.center,
-              style: textTheme.bodyMedium?.copyWith(
-                color: colors.onSurfaceVariant,
+          const SizedBox(height: AppSpacing.md),
+          _MenuGroup(
+            rows: [
+              _MenuRow(
+                icon: AppIcons.car,
+                label: 'My Vehicle',
+                // `?.toString()`: the plate as text, or null → a nudge.
+                value: owner.car.plate?.toString() ?? 'Add number plate',
+                onTap: () => context.push('/profile/car'),
               ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
-            const _EarnedMedals(),
-            const SizedBox(height: AppSpacing.lg),
-            Center(
-              child: FilledButton.icon(
-                onPressed: () => context.push('/profile/pass'),
-                icon: const Icon(AppIcons.qrCode),
-                label: const Text('Show my QR'),
+              _MenuRow(
+                icon: AppIcons.badge,
+                label: 'Rewards & badges',
+                onTap: () => context.go('/rewards'),
               ),
-            ),
-            const SizedBox(height: AppSpacing.xl),
-            // Emergency SOS: hold the red button for 3 seconds.
-            const _SosPanel(),
-            const SizedBox(height: AppSpacing.lg),
-            // A quiet list with hairlines between rows (no panels).
-            _ListRow(label: 'Mobile', value: owner.phone),
-            _ListRow(
-              label: 'Car details',
-              // `?.toString()`: the plate as text, or null → "Add plate".
-              value: owner.car.plate?.toString() ?? 'Add number plate',
-              onTap: () => context.push('/profile/car'),
-            ),
-            _ListRow(
-              label: 'Notifications',
-              value: 'Send a test',
-              onTap: () => _testNotification(context, ref),
-            ),
-            const _ListRow(label: 'Language', value: 'English'),
-            const _ListRow(label: 'Emergency contacts', value: 'Coming soon'),
-            const SizedBox(height: AppSpacing.lg),
-            Center(
-              child: TextButton(
-                onPressed: () => _signOut(ref),
-                style: TextButton.styleFrom(
-                  foregroundColor: colors.onSurfaceVariant,
-                  textStyle: textTheme.labelLarge,
+              const _MenuRow(
+                icon: AppIcons.people,
+                label: 'Emergency contacts',
+                value: 'Coming soon',
+              ),
+            ],
+          ),
+          const SizedBox(height: AppSpacing.md),
+          // Emergency SOS: hold the red button for 3 seconds.
+          const _SosPanel(),
+          const SizedBox(height: AppSpacing.md),
+          _MenuGroup(
+            rows: [
+              const _MenuRow(
+                icon: AppIcons.globe,
+                label: 'Language',
+                value: 'English',
+              ),
+              _MenuRow(
+                icon: AppIcons.bell,
+                label: 'Notifications',
+                value: 'Send a test',
+                onTap: () => _testNotification(context, ref),
+              ),
+              _MenuRow(
+                icon: AppIcons.headset,
+                label: 'Contact us',
+                onTap: () => context.go('/home/concierge'),
+              ),
+              _MenuRow(
+                icon: AppIcons.signOut,
+                label: 'Sign out',
+                destructive: true,
+                onTap: () => _signOut(ref),
+              ),
+            ],
+          ),
+        ]),
+      ),
+    );
+  }
+
+  /// '+8801712345678' → '+880 1712-345678' (easier to read).
+  static String _prettyPhone(String phone) {
+    if (!phone.startsWith('+880') || phone.length != 14) return phone;
+    return '+880 ${phone.substring(4, 8)}-${phone.substring(8)}';
+  }
+}
+
+/// The top card: avatar in a silver ring, name, number and member
+/// details, and a chevron. Opens the member pass (QR).
+class _ProfileHeader extends StatelessWidget {
+  const _ProfileHeader({
+    required this.name,
+    required this.phone,
+    required this.detail,
+    required this.onTap,
+  });
+
+  final String name;
+  final String phone;
+  final String detail;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final accent = AppAccent.of(context);
+    final initial = name.trim().isEmpty ? '' : name.trim()[0];
+
+    return Pressable(
+      onTap: onTap,
+      pressedScale: 0.98,
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        decoration: ShapeDecoration(
+          color: AppColors.surfaceHigh,
+          shape: AppShapes.continuous(AppRadius.lg),
+        ),
+        child: Row(
+          children: [
+            // The ring: a silver gradient circle with the avatar inset.
+            Container(
+              width: 64,
+              height: 64,
+              padding: const EdgeInsets.all(2.5),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: accent.gradient,
+              ),
+              child: Container(
+                alignment: Alignment.center,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.surface,
                 ),
-                child: const Text('Sign out'),
+                child: Text(initial, style: textTheme.headlineSmall),
               ),
             ),
-          ]),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.titleLarge,
+                  ),
+                  Text(phone, style: textTheme.bodyMedium),
+                  Text(
+                    detail,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(
+              AppIcons.chevronRight,
+              size: 18,
+              color: AppColors.textSecondary,
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-/// The owner's earned medals in a row (newest first), or a hint about
-/// the first one. Tapping opens Rewards (on the Home tab).
-class _EarnedMedals extends ConsumerWidget {
-  const _EarnedMedals();
+/// A glass card holding menu rows, with hairlines between them that
+/// start after the icon (inset), like iOS settings.
+class _MenuGroup extends StatelessWidget {
+  const _MenuGroup({required this.rows});
 
-  /// How many medals fit in the row; the rest show as "+3".
-  static const _shown = 4;
+  final List<Widget> rows;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
-    final earned = ref.watch(earnedBadgesProvider);
-    final next = ref.watch(nextBadgeProvider);
-
-    if (earned.isEmpty) {
-      return Text(
-        next == null
-            ? ''
-            : 'Your first badge: ${next.badge.title}, ${next.describe()}.',
-        textAlign: TextAlign.center,
-        style: textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant),
-      );
-    }
-
-    final extra = earned.length - _shown;
-    return Pressable(
-      onTap: () => context.go('/rewards'),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+      decoration: ShapeDecoration(
+        color: AppColors.surfaceHigh,
+        shape: AppShapes.continuous(AppRadius.lg),
+      ),
+      child: Column(
         children: [
-          for (final badge in earned.take(_shown))
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-              child: BadgeMedal(badge: badge.badge, unlocked: true, size: 52),
-            ),
-          if (extra > 0)
-            Padding(
-              padding: const EdgeInsets.only(left: AppSpacing.sm),
-              child: Text(
-                '+$extra',
-                style: textTheme.titleSmall?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0)
+              const Divider(
+                // Icon column (md + 20 + md) → the line starts at the text.
+                indent: AppSpacing.md * 2 + 20,
+                endIndent: AppSpacing.md,
               ),
-            ),
+            rows[i],
+          ],
         ],
       ),
     );
   }
 }
 
+/// One menu row: icon, label, an optional value, and a chevron when it
+/// does something. [destructive] (Sign out) is red, like the reference.
+class _MenuRow extends StatelessWidget {
+  const _MenuRow({
+    required this.icon,
+    required this.label,
+    this.value,
+    this.onTap,
+    this.destructive = false,
+  });
+
+  final IconData icon;
+  final String label;
+  final String? value;
+  final VoidCallback? onTap;
+  final bool destructive;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final colour = destructive ? AppColors.destructive : AppColors.textPrimary;
+    final text = value;
+
+    return Pressable(
+      onTap: onTap,
+      pressedScale: 0.99,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.md - 2,
+        ),
+        // LayoutBuilder: the row's width, so the value can be capped at
+        // 55% of it; the label gets the rest. Both end in "…" if a long
+        // text (or the phone's large-text setting) doesn't fit.
+        child: LayoutBuilder(
+          builder: (context, constraints) => Row(
+            children: [
+              Icon(icon, size: 20, color: colour),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.bodyLarge?.copyWith(color: colour),
+                ),
+              ),
+              if (text != null) ...[
+                const SizedBox(width: AppSpacing.sm),
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: constraints.maxWidth * 0.55,
+                  ),
+                  child: Text(
+                    text,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+              ],
+              if (onTap != null) ...[
+                const SizedBox(width: AppSpacing.xs),
+                Icon(
+                  AppIcons.chevronRight,
+                  size: 18,
+                  color: destructive
+                      ? AppColors.destructive
+                      : AppColors.textSecondary,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// The emergency panel: the SOS button (hold 3 s) and what it does.
-/// The only red in the whole app.
+/// A glass card like the menu groups; the button is the red.
 class _SosPanel extends StatelessWidget {
   const _SosPanel();
 
@@ -251,55 +406,6 @@ class _SosPanel extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// One row of the profile list: label left, value right, hairline below.
-/// With [onTap] it shows a chevron and is tappable.
-class _ListRow extends StatelessWidget {
-  const _ListRow({required this.label, required this.value, this.onTap});
-
-  final String label;
-  final String value;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
-
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-        decoration: BoxDecoration(
-          border: Border(bottom: BorderSide(color: colors.outline)),
-        ),
-        child: Row(
-          children: [
-            Text(label, style: textTheme.bodyLarge),
-            const SizedBox(width: AppSpacing.md),
-            // Expanded: the value takes the space the label leaves,
-            // and a long one ends in "…" instead of overflowing.
-            Expanded(
-              child: Text(
-                value,
-                textAlign: TextAlign.end,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: textTheme.bodyMedium?.copyWith(
-                  color: colors.onSurfaceVariant,
-                ),
-              ),
-            ),
-            if (onTap != null) ...[
-              const SizedBox(width: AppSpacing.xs),
-              Icon(AppIcons.chevronRight, color: colors.onSurfaceVariant),
-            ],
-          ],
-        ),
       ),
     );
   }

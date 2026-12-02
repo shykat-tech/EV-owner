@@ -89,5 +89,9 @@ class AppColors {
   // SOS: Apple's system red, the ONLY colour in the app. Used directly
   // (AppColors.sos) by the SOS button and screens, never for anything else.
   static const Color sos = Color(0xFFFF453A);
+
+  /// Destructive actions (Sign out), as in Shykat's Profile reference:
+  /// the same red as SOS, used only for these two.
+  static const Color destructive = Color(0xFFFF453A);
   static const Color onSos = Color(0xFFFFFFFF);
 }
