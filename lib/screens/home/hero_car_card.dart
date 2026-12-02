@@ -98,7 +98,7 @@ class HeroCarCard extends ConsumerWidget {
                 ),
                 // A faint diagonal light sweeping across every few seconds.
                 const Positioned.fill(
-                  child: IgnorePointer(child: _LightSweep()),
+                  child: IgnorePointer(child: LightSweep()),
                 ),
                 Padding(
                   padding: const EdgeInsets.all(AppSpacing.md),
@@ -389,40 +389,6 @@ class _PlatformPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_PlatformPainter old) => old.glow != glow;
-}
-
-/// A very faint diagonal band of light crossing the card, once every
-/// 6 seconds (most of that time it's off the card, so it feels rare).
-class _LightSweep extends StatelessWidget {
-  const _LightSweep();
-
-  @override
-  Widget build(BuildContext context) {
-    return AmbientLoop(
-      duration: const Duration(seconds: 6),
-      reverse: false,
-      still: -1, // "Remove animations": parked off the card
-      builder: (context, t, _) {
-        // Moves from -1.5 (off left) to 3.5: crosses the card in the
-        // first ~40% of the loop, then rests off to the right.
-        final x = -1.5 + 5 * t;
-        return DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment(x - 0.6, -1),
-              end: Alignment(x + 0.6, 1),
-              colors: [
-                AppColors.pill.withValues(alpha: 0),
-                AppColors.pill.withValues(alpha: 0.06),
-                AppColors.pill.withValues(alpha: 0),
-              ],
-              stops: const [0.35, 0.5, 0.65],
-            ),
-          ),
-        );
-      },
-    );
-  }
 }
 
 /// The hero card's rim: a fixed gradient (bright top-left, a blue tint,

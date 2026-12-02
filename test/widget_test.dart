@@ -467,6 +467,42 @@ void main() {
       expect(find.byType(HeroCarCard), findsOneWidget);
     });
 
+    testWidgets('Rewards: odometer on the spot, ready rewards first', (
+      tester,
+    ) async {
+      await startApp(tester, owner: rahim); // has the 1-year reward
+      await tapOn(tester, find.byTooltip('Rewards'));
+
+      // The ready reward (Café Mango, First Year) is above locked ones.
+      final ready = find.text('Dinner for two, on us');
+      final locked = find.text('A free full wash'); // Thousand Club
+      await tester.dragUntilVisible(
+        ready,
+        find.byType(ListView).first, // the page's list
+        const Offset(0, -200),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('READY'), findsWidgets);
+      expect(
+        tester.getTopLeft(ready).dy,
+        lessThan(tester.getTopLeft(locked).dy),
+      );
+
+      // Update odometer opens the sheet right here; saving stays here.
+      // (It's above the rewards: scroll back up to it.)
+      await tester.dragUntilVisible(
+        find.text('Update odometer'),
+        find.byType(ListView).first,
+        const Offset(0, 200),
+      );
+      await tapOn(tester, find.text('Update odometer'));
+      expect(find.text('Save reading'), findsOneWidget);
+      await tester.enterText(find.byType(TextFormField), '900');
+      await tapOn(tester, find.text('Save reading'));
+      expect(find.text('My Vehicle'), findsNothing); // never left Rewards
+      expect(find.textContaining('Now 900 km'), findsOneWidget);
+    });
+
     testWidgets('Tapping a tab shows that screen', (tester) async {
       await startApp(tester, owner: testOwner);
 

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 
 /// Makes anything tappable the Apple way: no ripple; while your finger is
@@ -195,6 +196,50 @@ class _AmbientLoopState extends State<AmbientLoop>
             ? Curves.easeInOut.transform(_controller.value)
             : _controller.value;
         return widget.builder(context, t, child);
+      },
+    );
+  }
+}
+
+/// A very faint diagonal band of light crossing its area every
+/// [duration] (most of that time it rests off to the side, so it feels
+/// rare). Put it in a Stack over a card, inside the card's clip.
+class LightSweep extends StatelessWidget {
+  const LightSweep({
+    super.key,
+    this.duration = const Duration(seconds: 6),
+    this.strength = 0.06,
+  });
+
+  final Duration duration;
+
+  /// The band's brightness at its centre (white opacity).
+  final double strength;
+
+  @override
+  Widget build(BuildContext context) {
+    return AmbientLoop(
+      duration: duration,
+      reverse: false,
+      still: -1, // "Remove animations": parked off the card
+      builder: (context, t, _) {
+        // From -1.5 (off left) to 3.5: crosses in the first ~40% of the
+        // loop, then rests off to the right.
+        final x = -1.5 + 5 * t;
+        return DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment(x - 0.6, -1),
+              end: Alignment(x + 0.6, 1),
+              colors: [
+                AppColors.pill.withValues(alpha: 0),
+                AppColors.pill.withValues(alpha: strength),
+                AppColors.pill.withValues(alpha: 0),
+              ],
+              stops: const [0.35, 0.5, 0.65],
+            ),
+          ),
+        );
       },
     );
   }

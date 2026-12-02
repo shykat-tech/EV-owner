@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,10 +47,16 @@ class RewardsScreen extends ConsumerWidget {
       for (final b in badges)
         if (b.badge.kind == BadgeKind.streak) b,
     ];
-    final withRewards = [
+    // Rewards: the ones ready to use first (newest first), then the
+    // locked ones, closest to unlocking first.
+    final ready = [
       for (final b in badges)
-        if (b.badge.reward != null) b,
-    ];
+        if (b.badge.reward != null && b.isUnlocked) b,
+    ]..sort((a, b) => b.unlockedAt!.compareTo(a.unlockedAt!));
+    final locked = [
+      for (final b in badges)
+        if (b.badge.reward != null && !b.isUnlocked) b,
+    ]..sort((a, b) => b.progress.compareTo(a.progress));
     // Whole years with the car: the first year badge's `current` is the
     // years as a fraction (1.7), floor() → 1.
     final fullYears = years.isEmpty ? 0 : years.first.current.floor();
@@ -87,13 +95,9 @@ class RewardsScreen extends ConsumerWidget {
               ),
             ],
           ),
-          Align(
-            alignment: Alignment.centerRight,
-            child: TextButton(
-              onPressed: () => context.push('/profile/car'),
-              child: const Text('Update odometer'),
-            ),
-          ),
+          const SizedBox(height: AppSpacing.sm),
+          _OdometerButton(km: km),
+          const SizedBox(height: AppSpacing.lg),
           const SectionLabel('Distance'),
           _MedalGrid(badges: distance),
           const SizedBox(height: AppSpacing.lg),
@@ -103,8 +107,13 @@ class RewardsScreen extends ConsumerWidget {
           const SectionLabel('Streak'),
           _MedalGrid(badges: streakBadges),
           const SizedBox(height: AppSpacing.lg),
-          const SectionLabel('Your rewards'),
-          for (final badge in withRewards) _RewardRow(progress: badge),
+          SectionLabel(
+            ready.isEmpty
+                ? 'Your rewards'
+                : 'Your rewards · ${ready.length} ready',
+          ),
+          for (final badge in [...ready, ...locked])
+            _RewardTicket(progress: badge),
         ]),
       ),
     );
@@ -150,7 +159,7 @@ class _LevelCard extends StatelessWidget {
     final emblem = (level ?? BadgeTier.bronze).emblem;
 
     return Container(
-      padding: const EdgeInsets.all(AppSpacing.md),
+      clipBehavior: Clip.antiAlias, // keeps the light sweep inside
       decoration: ShapeDecoration(
         // Frosted, with a soft wash of the level's colour from the left.
         gradient: LinearGradient(
@@ -166,75 +175,60 @@ class _LevelCard extends StatelessWidget {
           ),
         ),
       ),
-      child: Row(
+      child: Stack(
         children: [
-          // The emblem, glowing; the glow breathes every ~6 s.
-          AmbientLoop(
-            duration: const Duration(seconds: 3),
-            builder: (context, t, _) => Container(
-              width: 76,
-              height: 76,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.background.withValues(alpha: 0.5),
-                boxShadow: level == null
-                    ? null
-                    : [
-                        BoxShadow(
-                          color: colours.glow.withValues(alpha: 0.18 + 0.2 * t),
-                          blurRadius: 18 + 10 * t,
-                        ),
-                      ],
-                border: Border.all(
-                  color: colours.mid.withValues(alpha: 0.6),
-                  width: 1,
-                ),
-              ),
-              child: CustomPaint(
-                size: const Size(42, 36),
-                painter: EmblemPainter(
-                  emblem: emblem,
-                  colours: colours,
-                  glow: level != null,
-                ),
-              ),
+          // A faint light crossing the card every 7 s.
+          const Positioned.fill(
+            child: IgnorePointer(
+              child: LightSweep(duration: Duration(seconds: 7)),
             ),
           ),
-          const SizedBox(width: AppSpacing.md),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Row(
               children: [
-                Text(
-                  'YOUR LEVEL',
-                  style: textTheme.labelSmall?.copyWith(
-                    color: AppColors.textTertiary,
-                    letterSpacing: 1.6,
+                _LevelEmblem(
+                  emblem: emblem,
+                  colours: colours,
+                  lit: level != null,
+                ),
+                const SizedBox(width: AppSpacing.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'YOUR LEVEL',
+                        style: textTheme.labelSmall?.copyWith(
+                          color: AppColors.textTertiary,
+                          letterSpacing: 1.6,
+                        ),
+                      ),
+                      Text(
+                        level == null ? 'Starter' : level.label,
+                        style: textTheme.headlineSmall?.copyWith(
+                          color: colours.light,
+                        ),
+                      ),
+                      Text(
+                        '${earned.length} of ${badges.length} badges',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: AppColors.textSecondary,
+                        ),
+                      ),
+                      if (nextTier != null && unlocks != null) ...[
+                        const SizedBox(height: AppSpacing.xs),
+                        Text(
+                          'Next: ${nextTier.label} · ${unlocks.badge.title}, '
+                          '${_lowerFirst(unlocks.describe())}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.bodySmall,
+                        ),
+                      ],
+                    ],
                   ),
                 ),
-                Text(
-                  level == null ? 'Starter' : level.label,
-                  style: textTheme.headlineSmall?.copyWith(
-                    color: colours.light,
-                  ),
-                ),
-                Text(
-                  '${earned.length} of ${badges.length} badges',
-                  style: textTheme.bodySmall?.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-                if (nextTier != null && unlocks != null) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    'Next: ${nextTier.label} · ${unlocks.badge.title}, '
-                    '${_lowerFirst(unlocks.describe())}',
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodySmall,
-                  ),
-                ],
               ],
             ),
           ),
@@ -242,6 +236,121 @@ class _LevelCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The level's emblem, animated softly: it floats up and down, its
+/// glow breathes, and a short arc of light turns round its ring.
+class _LevelEmblem extends StatelessWidget {
+  const _LevelEmblem({
+    required this.emblem,
+    required this.colours,
+    required this.lit,
+  });
+
+  final BadgeEmblem emblem;
+  final TierColors colours;
+  final bool lit;
+
+  static const double _size = 80;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox.square(
+      dimension: _size,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // The ring, with an arc of light turning once every 7 s.
+          AmbientLoop(
+            duration: const Duration(seconds: 7),
+            reverse: false,
+            still: 0.1,
+            builder: (context, turn, _) => CustomPaint(
+              size: const Size.square(_size),
+              painter: _RingPainter(colours: colours, turn: turn, lit: lit),
+            ),
+          ),
+          // The disc and its breathing glow, the emblem floating on it.
+          AmbientLoop(
+            duration: const Duration(seconds: 3),
+            builder: (context, t, _) => Container(
+              width: _size - 10,
+              height: _size - 10,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.background.withValues(alpha: 0.5),
+                boxShadow: lit
+                    ? [
+                        BoxShadow(
+                          color: colours.glow.withValues(alpha: 0.16 + 0.2 * t),
+                          blurRadius: 16 + 12 * t,
+                        ),
+                      ]
+                    : null,
+              ),
+              // Floats: 3 px up and down with the breath.
+              child: Transform.translate(
+                offset: Offset(0, 2 - 4 * t),
+                child: CustomPaint(
+                  size: const Size(40, 34),
+                  painter: EmblemPainter(
+                    emblem: emblem,
+                    colours: colours,
+                    glow: lit,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A thin ring in the level's metal, and a short bright arc (a sweep
+/// gradient) turned by [turn].
+class _RingPainter extends CustomPainter {
+  _RingPainter({required this.colours, required this.turn, required this.lit});
+
+  final TierColors colours;
+  final double turn;
+  final bool lit;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = (Offset.zero & size).deflate(1.5);
+    canvas.drawOval(
+      rect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1
+        ..color = colours.mid.withValues(alpha: 0.45),
+    );
+    if (!lit) return;
+    canvas.drawOval(
+      rect,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round
+        ..shader = SweepGradient(
+          colors: [
+            colours.light.withValues(alpha: 0),
+            colours.light.withValues(alpha: 0.9),
+            colours.light.withValues(alpha: 0),
+            colours.light.withValues(alpha: 0),
+          ],
+          stops: const [0, 0.1, 0.22, 1],
+          transform: GradientRotation(turn * 2 * math.pi),
+        ).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) =>
+      old.turn != turn || old.colours != colours || old.lit != lit;
 }
 
 /// "Unlocks Oct 2027" → "unlocks Oct 2027" (it's mid-sentence here).
@@ -503,76 +612,322 @@ class _MedalGrid extends StatelessWidget {
   }
 }
 
-/// One partner reward: ready to use (opens the QR) or still locked.
-class _RewardRow extends StatelessWidget {
-  const _RewardRow({required this.progress});
+/// "Update odometer": a prominent glass capsule with the current reading.
+/// Opens the odometer sheet right here (no trip to My Vehicle).
+class _OdometerButton extends StatelessWidget {
+  const _OdometerButton({required this.km});
 
-  final BadgeProgress progress;
+  final double km;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final reward = progress.badge.reward!;
+    return Pressable(
+      onTap: () => showOdometerSheet(context),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.sm,
+          AppSpacing.sm,
+          AppSpacing.md,
+          AppSpacing.sm,
+        ),
+        decoration: ShapeDecoration(
+          gradient: LinearGradient(
+            colors: [
+              AppColors.accentBlue.withValues(alpha: 0.16),
+              AppColors.accentBlue.withValues(alpha: 0.04),
+            ],
+          ),
+          shape: StadiumBorder(
+            side: BorderSide(
+              color: AppColors.accentBlue.withValues(alpha: 0.4),
+              width: 0.8,
+            ),
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.accentBlue.withValues(alpha: 0.18),
+              ),
+              child: const Icon(
+                AppIcons.speed,
+                size: 20,
+                color: AppColors.accentBlue,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Update odometer', style: textTheme.titleSmall),
+                  Text(
+                    'Now ${formatNumber(km)} km',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(AppIcons.add, size: 20, color: AppColors.accentBlue),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// One partner reward as a ticket: a stub in the badge's stage colour
+/// with its emblem, a dashed tear line with notches, then the partner,
+/// the offer, and its state: "Ready" with a QR button, or the progress
+/// still needed. Ready → the QR pass; locked → the badge.
+class _RewardTicket extends StatelessWidget {
+  const _RewardTicket({required this.progress});
+
+  final BadgeProgress progress;
+
+  static const double _stub = 78;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    final badge = progress.badge;
+    final reward = badge.reward!;
     final ready = progress.isUnlocked;
+    final colours = ready ? TierColors.of(badge.tier) : TierColors.locked;
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+      padding: const EdgeInsets.only(bottom: AppSpacing.sm + 2),
       child: Pressable(
         onTap: () => context.go(
           ready
-              ? '$_detailsBase/${progress.badge.id}/pass'
-              : '$_detailsBase/${progress.badge.id}',
+              ? '$_detailsBase/${badge.id}/pass'
+              : '$_detailsBase/${badge.id}',
         ),
-        child: Container(
-          padding: const EdgeInsets.all(AppSpacing.md),
-          decoration: AppShapes.frostedCard(),
-          child: Row(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: ready ? AppColors.accent : AppColors.surfaceHighest,
-                ),
-                child: Icon(
-                  ready ? AppIcons.gift : AppIcons.lock,
-                  size: 20,
-                  color: ready ? AppColors.onAccent : AppColors.textTertiary,
-                ),
-              ),
-              const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      reward.offer,
-                      style: textTheme.titleSmall?.copyWith(
-                        color: ready ? null : AppColors.textSecondary,
+        pressedScale: 0.98,
+        child: CustomPaint(
+          painter: _TicketPainter(colours: colours, ready: ready, stub: _stub),
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // The stub: the stage's emblem and name.
+                SizedBox(
+                  width: _stub,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      CustomPaint(
+                        size: const Size(32, 28),
+                        painter: EmblemPainter(
+                          emblem: badge.tier.emblem,
+                          colours: colours,
+                          glow: ready,
+                        ),
                       ),
-                    ),
-                    Text(
-                      ready
-                          ? '${reward.partnerName} · Ready to use'
-                          : '${reward.partnerName} · ${progress.badge.title}',
-                      style: textTheme.bodySmall?.copyWith(
-                        color: AppColors.textSecondary,
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        badge.tier.label.toUpperCase(),
+                        style: textTheme.labelSmall?.copyWith(
+                          color: ready ? colours.light : AppColors.textTertiary,
+                          letterSpacing: 1.2,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
-              ),
-              Icon(
-                ready ? AppIcons.qrCode : AppIcons.chevronRight,
-                size: 18,
-                color: AppColors.textSecondary,
-              ),
-            ],
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      AppSpacing.md,
+                      AppSpacing.md,
+                      AppSpacing.md,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          reward.partnerName.toUpperCase(),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.labelSmall?.copyWith(
+                            color: AppColors.textTertiary,
+                            letterSpacing: 1.2,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          reward.offer,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.titleSmall?.copyWith(
+                            color: ready ? null : AppColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.sm),
+                        if (ready)
+                          Row(
+                            children: [
+                              const _ReadyChip(),
+                              const Spacer(),
+                              const Icon(
+                                AppIcons.qrCode,
+                                size: 18,
+                                color: AppColors.textPrimary,
+                              ),
+                              const SizedBox(width: AppSpacing.xs),
+                              Text('Show QR', style: textTheme.labelMedium),
+                            ],
+                          )
+                        else ...[
+                          // How close: a thin bar and what's left.
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(AppRadius.pill),
+                            child: LinearProgressIndicator(
+                              value: progress.progress,
+                              minHeight: 3,
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xs + 2),
+                          Row(
+                            children: [
+                              const Icon(
+                                AppIcons.lock,
+                                size: 12,
+                                color: AppColors.textTertiary,
+                              ),
+                              const SizedBox(width: AppSpacing.xs),
+                              Expanded(
+                                child: Text(
+                                  '${badge.title} · ${progress.describe()}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: textTheme.bodySmall?.copyWith(
+                                    color: AppColors.textTertiary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+/// "● READY": the light-blue capsule on a reward you can use now.
+class _ReadyChip extends StatelessWidget {
+  const _ReadyChip();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.sm,
+        vertical: 3,
+      ),
+      decoration: ShapeDecoration(
+        color: AppColors.accentBlue.withValues(alpha: 0.14),
+        shape: StadiumBorder(
+          side: BorderSide(
+            color: AppColors.accentBlue.withValues(alpha: 0.4),
+            width: 0.8,
+          ),
+        ),
+      ),
+      child: Text(
+        'READY',
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: AppColors.accentBlue,
+          fontWeight: FontWeight.w700,
+          letterSpacing: 1.2,
+        ),
+      ),
+    );
+  }
+}
+
+/// The ticket's shape: a rounded card with two half-circle notches at
+/// the tear line ([stub] from the left), a dashed line between them, a
+/// wash of the stage's colour over the stub, and a thin rim.
+class _TicketPainter extends CustomPainter {
+  _TicketPainter({
+    required this.colours,
+    required this.ready,
+    required this.stub,
+  });
+
+  final TierColors colours;
+  final bool ready;
+  final double stub;
+
+  static const double _radius = 20;
+  static const double _notch = 8;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    // The card minus the two notches: Path.combine(difference) cuts the
+    // circles out of the rounded rectangle.
+    final card = Path()
+      ..addRRect(RRect.fromRectAndRadius(rect, const Radius.circular(_radius)));
+    final notches = Path()
+      ..addOval(Rect.fromCircle(center: Offset(stub, 0), radius: _notch))
+      ..addOval(
+        Rect.fromCircle(center: Offset(stub, size.height), radius: _notch),
+      );
+    final shape = Path.combine(PathOperation.difference, card, notches);
+
+    canvas.drawPath(
+      shape,
+      Paint()
+        ..shader = LinearGradient(
+          colors: [
+            ready ? colours.glow.withValues(alpha: 0.2) : AppColors.surfaceHigh,
+            AppColors.cardTop,
+            AppColors.cardBottom,
+          ],
+          stops: [0, stub / size.width, 1],
+        ).createShader(rect),
+    );
+    canvas.drawPath(
+      shape,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 0.8
+        ..color = ready
+            ? colours.mid.withValues(alpha: 0.45)
+            : AppColors.cardEdge,
+    );
+    // The tear line: short dashes between the notches.
+    final dash = Paint()
+      ..strokeWidth = 1
+      ..color = AppColors.textPrimary.withValues(alpha: 0.18);
+    for (var y = _notch + 4; y < size.height - _notch - 4; y += 7) {
+      canvas.drawLine(Offset(stub, y), Offset(stub, y + 3.5), dash);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_TicketPainter old) =>
+      old.colours != colours || old.ready != ready || old.stub != stub;
 }
