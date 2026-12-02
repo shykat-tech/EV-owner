@@ -1,37 +1,40 @@
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/destinations.dart';
+import '../../providers/location_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/section_label.dart';
+import 'route_screen.dart';
 
-/// The trip planner, step one: where from, where to. Opened by the Plan
-/// button next to the tab bar, full screen over the tabs.
-///
-/// Feature 6 adds what happens after "Plan route": the animated route,
-/// drive time and charging stops.
-class PlanScreen extends StatefulWidget {
+/// The trip planner, step one: where to, and the battery now. Opened by
+/// the Plan button next to the tab bar, full screen over the tabs.
+/// "Plan route" opens the route with its charging stops ([RouteScreen]).
+class PlanScreen extends ConsumerStatefulWidget {
   const PlanScreen({super.key});
 
   static const path = '/plan';
 
   @override
-  State<PlanScreen> createState() => _PlanScreenState();
+  ConsumerState<PlanScreen> createState() => _PlanScreenState();
 }
 
-class _PlanScreenState extends State<PlanScreen> {
-  static const _currentLocation = 'Current location';
-
-  final _from = TextEditingController(text: _currentLocation);
+class _PlanScreenState extends ConsumerState<PlanScreen> {
   final _to = TextEditingController();
+
+  /// Battery when you leave, in percent. We can't read the car, so the
+  /// owner sets it.
+  double _battery = 80;
 
   @override
   void initState() {
     super.initState();
-    // Rebuild when "To" changes: the ticks in the list follow it.
+    // Rebuild while typing: the list filters as you type.
     _to.addListener(_refresh);
   }
 
@@ -39,17 +42,29 @@ class _PlanScreenState extends State<PlanScreen> {
 
   @override
   void dispose() {
-    _from.dispose();
     _to.dispose();
     super.dispose();
   }
 
-  /// Swaps From and To (Dhaka → Cox's Bazar becomes Cox's Bazar → Dhaka).
-  void _swap() {
-    HapticFeedback.selectionClick();
-    final from = _from.text;
-    _from.text = _to.text;
-    _to.text = from;
+  /// The destination whose name is in "To", if any.
+  Destination? get _picked {
+    for (final destination in Destinations.popular) {
+      if (destination.name == _to.text) return destination;
+    }
+    return null;
+  }
+
+  /// Destinations matching what's typed (all of them when it's empty or
+  /// already a full name).
+  List<Destination> get _matches {
+    final query = _to.text.trim().toLowerCase();
+    if (query.isEmpty || _picked != null) return Destinations.popular;
+    return [
+      for (final destination in Destinations.popular)
+        if (destination.name.toLowerCase().contains(query) ||
+            destination.region.toLowerCase().contains(query))
+          destination,
+    ];
   }
 
   void _pick(Destination destination) {
@@ -58,9 +73,24 @@ class _PlanScreenState extends State<PlanScreen> {
     FocusScope.of(context).unfocus(); // close the keyboard if it's open
   }
 
+  void _plan(Destination destination) {
+    HapticFeedback.lightImpact();
+    context.push(RouteScreen.location(destination.id, _battery.round()));
+  }
+
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    final picked = _picked;
+    final matches = _matches;
+    // null while loading, or if location is off.
+    final here = ref.watch(currentLocationProvider);
+    final fromLabel = here.when(
+      data: (point) =>
+          point == null ? 'Dhaka (location is off)' : 'Current location',
+      loading: () => 'Finding your location…',
+      error: (_, _) => 'Dhaka (location is off)',
+    );
 
     return Scaffold(
       appBar: AppBar(title: const Text('Plan a trip')),
@@ -72,48 +102,55 @@ class _PlanScreenState extends State<PlanScreen> {
           AppSpacing.xxl,
         ),
         children: staggered([
-          _RouteFields(from: _from, to: _to, onSwap: _swap),
+          _RouteFields(fromLabel: fromLabel, to: _to),
+          const SizedBox(height: AppSpacing.md),
+          _BatterySlider(
+            value: _battery,
+            onChanged: (value) => setState(() => _battery = value),
+          ),
           const SizedBox(height: AppSpacing.lg),
-          const SectionLabel('Popular from Dhaka'),
-          for (final destination in Destinations.popular)
+          FilledButton(
+            // null (disabled) until a destination is picked.
+            onPressed: picked == null ? null : () => _plan(picked),
+            child: const Text('Plan route'),
+          ),
+          const SizedBox(height: AppSpacing.lg),
+          SectionLabel(_to.text.isEmpty ? 'Popular from Dhaka' : 'Places'),
+          if (matches.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+              child: Text(
+                'No match. More places are coming; for now, pick one of '
+                'the popular trips.',
+                style: textTheme.bodyMedium?.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ),
+          for (final destination in matches)
             _DestinationRow(
               destination: destination,
-              selected: _to.text == destination.name,
+              selected: picked == destination,
               onTap: () => _pick(destination),
             ),
-          const SizedBox(height: AppSpacing.lg),
-          const FilledButton(
-            onPressed: null, // Feature 6: the route itself
-            child: Text('Plan route'),
-          ),
-          const SizedBox(height: AppSpacing.sm),
-          Text(
-            'Coming soon: the route, drive time and charging stops.',
-            textAlign: TextAlign.center,
-            style: textTheme.bodySmall?.copyWith(color: AppColors.textTertiary),
-          ),
         ]),
       ),
     );
   }
 }
 
-/// From and To, one above the other like a map app: a dot, a dotted line
-/// and a pin on the left, the swap button on the right.
+/// From (where you are) and To (a search), one above the other like a
+/// map app: a dot, a dotted line and a pin on the left.
 class _RouteFields extends StatelessWidget {
-  const _RouteFields({
-    required this.from,
-    required this.to,
-    required this.onSwap,
-  });
+  const _RouteFields({required this.fromLabel, required this.to});
 
-  final TextEditingController from;
+  final String fromLabel;
   final TextEditingController to;
-  final VoidCallback onSwap;
 
   @override
   Widget build(BuildContext context) {
-    // Plain fields inside the card: the card is the frame.
+    final textTheme = Theme.of(context).textTheme;
+    // A plain field inside the card: the card is the frame.
     const bare = InputDecoration(
       border: InputBorder.none,
       enabledBorder: InputBorder.none,
@@ -127,7 +164,7 @@ class _RouteFields extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.md,
         AppSpacing.xs,
-        AppSpacing.xs,
+        AppSpacing.md,
         AppSpacing.xs,
       ),
       decoration: ShapeDecoration(
@@ -149,11 +186,11 @@ class _RouteFields extends StatelessWidget {
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TextField(
-                  controller: from,
-                  decoration: bare.copyWith(hintText: 'From'),
-                  textInputAction: TextInputAction.next,
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
+                  child: Text(fromLabel, style: textTheme.bodyLarge),
                 ),
                 const Divider(height: 0.5, thickness: 0.5),
                 TextField(
@@ -164,10 +201,54 @@ class _RouteFields extends StatelessWidget {
               ],
             ),
           ),
-          IconButton(
-            onPressed: onSwap,
-            tooltip: 'Swap',
-            icon: const Icon(AppIcons.swap, color: AppColors.textSecondary),
+        ],
+      ),
+    );
+  }
+}
+
+/// "Battery now": a slider from 20% to 100% in steps of 5.
+class _BatterySlider extends StatelessWidget {
+  const _BatterySlider({required this.value, required this.onChanged});
+
+  final double value;
+  final ValueChanged<double> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.xs,
+      ),
+      decoration: ShapeDecoration(
+        color: AppColors.surfaceHigh,
+        shape: AppShapes.continuous(AppRadius.lg),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              const Icon(
+                AppIcons.chargingFill,
+                size: 18,
+                color: AppColors.textSecondary,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(child: Text('Battery now', style: textTheme.bodyLarge)),
+              Text('${value.round()}%', style: textTheme.titleMedium),
+            ],
+          ),
+          Slider(
+            value: value,
+            min: 20,
+            max: 100,
+            divisions: 16, // 5% steps
+            label: '${value.round()}%',
+            onChanged: onChanged,
           ),
         ],
       ),
@@ -216,7 +297,7 @@ class _DottedLine extends StatelessWidget {
   }
 }
 
-/// One popular destination: name, what it is, and roughly how far.
+/// One destination: name, what it is, and roughly how far from Dhaka.
 class _DestinationRow extends StatelessWidget {
   const _DestinationRow({
     required this.destination,

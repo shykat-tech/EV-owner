@@ -4,6 +4,7 @@ import 'package:ev_club/models/vehicle_document.dart';
 import 'package:ev_club/providers/location_provider.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:ev_club/services/notification_service.dart';
+import 'package:ev_club/services/route_service.dart';
 
 /// A stand-in for [NotificationService] in tests: no real notifications
 /// (tests can't show them), it just remembers what was asked.
@@ -82,4 +83,46 @@ class FakeLocationService implements LocationService {
 
   @override
   Stream<LatLng> track() => _positions.stream;
+}
+
+/// A stand-in for [RouteService]: no network in tests. Every route goes
+/// along the Dhaka → Cumilla → Feni → Chattogram → Cox’s Bazar highway
+/// (the real one's shape, roughly), so highway chargers lie on it.
+class FakeRouteService implements RouteService {
+  static const highway = [
+    LatLng(23.7925, 90.4078), // Gulshan
+    LatLng(23.4607, 91.1809), // Cumilla
+    LatLng(23.0159, 91.3976), // Feni
+    LatLng(22.3569, 91.7832), // Chattogram
+    LatLng(21.7700, 92.0800), // Chakaria
+    LatLng(21.4272, 92.0058), // Cox’s Bazar
+  ];
+
+  int requests = 0;
+
+  @override
+  Future<RoadRoute> route(LatLng from, LatLng to) async {
+    requests++;
+    const distance = Distance(roundResult: false);
+    final points = <LatLng>[];
+    var km = 0.0;
+    for (var i = 1; i < highway.length; i++) {
+      final a = highway[i - 1], b = highway[i];
+      km += distance.as(LengthUnit.Kilometer, a, b);
+      for (var s = 0; s < 20; s++) {
+        points.add(
+          LatLng(
+            a.latitude + (b.latitude - a.latitude) * s / 20,
+            a.longitude + (b.longitude - a.longitude) * s / 20,
+          ),
+        );
+      }
+    }
+    points.add(highway.last);
+    return RoadRoute(
+      points: points,
+      distanceKm: km,
+      driveTime: Duration(minutes: (km / 50 * 60).round()),
+    );
+  }
 }

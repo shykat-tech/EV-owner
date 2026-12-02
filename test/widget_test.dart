@@ -20,6 +20,7 @@ import 'package:ev_club/providers/location_provider.dart';
 import 'package:ev_club/providers/storage_provider.dart';
 import 'package:ev_club/screens/sos/sos_screen.dart';
 import 'package:ev_club/services/notification_service.dart';
+import 'package:ev_club/services/route_service.dart';
 import 'package:ev_club/utils/date_format.dart';
 import 'package:ev_club/widgets/badge_medal.dart';
 import 'package:ev_club/widgets/pill_nav_bar.dart';
@@ -30,6 +31,7 @@ import 'fakes.dart';
 /// The fakes of the current test (set by startApp).
 late FakeNotificationService notifications;
 late FakeLocationService location;
+late FakeRouteService routes;
 
 /// An owner who already finished onboarding.
 final testOwner = Owner(
@@ -86,6 +88,7 @@ Future<SharedPreferences> startApp(
   final prefs = await SharedPreferences.getInstance();
   notifications = FakeNotificationService();
   location = FakeLocationService();
+  routes = FakeRouteService();
 
   await tester.pumpWidget(
     ProviderScope(
@@ -93,6 +96,7 @@ Future<SharedPreferences> startApp(
         sharedPreferencesProvider.overrideWithValue(prefs),
         notificationServiceProvider.overrideWithValue(notifications),
         locationServiceProvider.overrideWithValue(location),
+        routeServiceProvider.overrideWithValue(routes),
       ],
       child: const EvClubApp(),
     ),
@@ -322,42 +326,47 @@ void main() {
     });
 
     testWidgets('Plan opens the trip planner over the tabs', (tester) async {
-      await startApp(tester, owner: testOwner);
+      await startApp(tester, owner: rahim);
       await tapOn(tester, find.byTooltip('Plan a trip'));
 
       expect(find.text('Plan a trip'), findsOneWidget); // the title
       expect(find.byType(PillNavBar), findsNothing); // full screen
-      expect(find.text('Current location'), findsOneWidget);
+      expect(find.text('Current location'), findsOneWidget); // fake GPS
+      expect(find.text('80%'), findsOneWidget); // battery slider
 
-      // Picking a popular place fills "To"; Swap turns the trip around.
-      // Already on screen: a plain tap (tapOn would scroll it to the top
-      // and take the From/To card off screen).
+      // No destination yet: Plan route is off.
+      final planRoute = find.widgetWithText(FilledButton, 'Plan route');
+      expect(tester.widget<FilledButton>(planRoute).onPressed, isNull);
+
+      // Typing filters the list.
+      await tester.enterText(find.byType(TextField), 'cox');
+      await tester.pumpAndSettle();
+      expect(find.text('Sylhet'), findsNothing);
+
+      // Picking it switches Plan route on.
+      await tester.tap(find.text('Cox’s Bazar').last);
+      await tester.pumpAndSettle();
+      expect(tester.widget<FilledButton>(planRoute).onPressed, isNotNull);
+    });
+
+    testWidgets('Plan route: map, charging stop and Start this trip', (
+      tester,
+    ) async {
+      await startApp(tester, owner: rahim); // BYD Seal: ~460 km range
+      await tapOn(tester, find.byTooltip('Plan a trip'));
       await tester.tap(find.text('Cox’s Bazar'));
       await tester.pumpAndSettle();
-      final fields = find.byType(TextField);
-      expect(
-        tester.widget<TextField>(fields.at(1)).controller!.text,
-        'Cox’s Bazar',
-      );
-      await tester.tap(find.byTooltip('Swap'));
-      await tester.pumpAndSettle();
-      expect(
-        tester.widget<TextField>(fields.at(0)).controller!.text,
-        'Cox’s Bazar',
-      );
-      expect(
-        tester.widget<TextField>(fields.at(1)).controller!.text,
-        'Current location',
-      );
+      await tapOn(tester, find.text('Plan route'));
 
-      // The route itself comes in Feature 6.
-      final planRoute = find.widgetWithText(FilledButton, 'Plan route');
-      await tester.scrollUntilVisible(
-        planRoute,
-        200,
-        scrollable: find.byType(Scrollable).first,
-      );
-      expect(tester.widget<FilledButton>(planRoute).onPressed, isNull);
+      expect(routes.requests, 1);
+      expect(find.text('To Cox’s Bazar'), findsOneWidget);
+      // ~335 km from 80%: one fast charge on the way, nothing portable.
+      expect(find.text('CHARGE'), findsOneWidget);
+      expect(find.textContaining('→ charge to 80%'), findsOneWidget);
+      expect(find.text('No charger in reach'), findsNothing);
+
+      await tapOn(tester, find.text('Start this trip'));
+      expect(find.text('Live trip'), findsOneWidget);
     });
 
     testWidgets('The Plan button shows its label when there is room', (

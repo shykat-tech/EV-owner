@@ -29,6 +29,7 @@ import 'screens/onboarding/phone_screen.dart';
 import 'screens/onboarding/welcome_screen.dart';
 import 'data/badge_catalog.dart';
 import 'screens/plan/plan_screen.dart';
+import 'screens/plan/route_screen.dart';
 import 'screens/profile/car_details_screen.dart';
 import 'screens/profile/member_pass_screen.dart';
 import 'screens/profile/profile_screen.dart';
@@ -129,6 +130,21 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: PlanScreen.path,
         builder: (context, state) => const PlanScreen(),
+        routes: [
+          // /plan/route?to=coxs-bazar&battery=80 (query parameters, like
+          // useSearchParams in React Router).
+          GoRoute(
+            path: 'route',
+            builder: (context, state) => RouteScreen(
+              request: (
+                destinationId: state.uri.queryParameters['to'] ?? '',
+                batteryPercent:
+                    int.tryParse(state.uri.queryParameters['battery'] ?? '') ??
+                    80,
+              ),
+            ),
+          ),
+        ],
       ),
 
       // Profile: no longer a tab. Opened from the avatar on Home with
