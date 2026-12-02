@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../models/club_badge.dart';
 import '../../models/vehicle_document.dart';
 import '../../providers/badges_provider.dart';
+import '../../providers/charging_estimate_provider.dart';
 import '../../providers/charging_provider.dart';
 import '../../providers/documents_provider.dart';
 import '../../theme/app_colors.dart';
@@ -29,7 +30,8 @@ class GaugeRow extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final documents = ref.watch(documentsProvider);
     final sessions = ref.watch(chargingProvider);
-    final thisMonth = ref.watch(thisMonthChargingProvider);
+    // Logged + estimated home charging (charging_estimate_provider).
+    final month = ref.watch(monthChargingProvider);
     final km = ref.watch(drivenKmProvider); // odometer + recent trips
     final nextBadge = ref.watch(nextBadgeProvider);
     final today = DateTime.now();
@@ -40,7 +42,7 @@ class GaugeRow extends ConsumerWidget {
         : (km % 1000) / 1000;
 
     // Charging price this month, on a 0–25 ৳/kWh dial.
-    final price = thisMonth.averageCostPerKwh;
+    final price = month.averagePerKwh;
 
     // Next document: the tick arc fills over its last 30 days.
     final VehicleDocument? next = documents.isEmpty ? null : documents.first;
@@ -64,7 +66,7 @@ class GaugeRow extends ConsumerWidget {
           values: [for (final s in sessions.take(7).toList().reversed) s.kWh],
           glow: glow,
         ),
-        value: formatNumber(thisMonth.kWh),
+        value: formatNumber(month.totalKwh),
         unit: 'kWh',
         onTap: () => context.go('/garage/charging'),
       ),

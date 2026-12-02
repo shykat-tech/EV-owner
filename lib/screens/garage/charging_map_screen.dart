@@ -12,25 +12,40 @@ import '../../widgets/dark_map.dart';
 import '../../widgets/glass_panel.dart';
 import '../../theme/app_icons.dart';
 
-/// Garage → Charging map: Dhaka stations on an OpenStreetMap map, plus a
-/// list sorted by distance from you. Directions opens Google Maps.
-/// No live availability (fixed list): CLAUDE.md flow 4.
-class ChargingMapScreen extends ConsumerWidget {
+/// Garage → Charging map: every charger in Bangladesh, filtered by area
+/// (All · Dhaka · Outside Dhaka · Chattogram · Cox’s Bazar…). The map
+/// zooms to the filtered stations; the list below is sorted by distance
+/// from you. Directions opens Google Maps. No live availability.
+class ChargingMapScreen extends ConsumerStatefulWidget {
   const ChargingMapScreen({super.key});
 
   static const path = '/garage/map';
-  static const _dhakaCenter = LatLng(23.8041, 90.4152);
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ChargingMapScreen> createState() => _ChargingMapScreenState();
+}
+
+class _ChargingMapScreenState extends ConsumerState<ChargingMapScreen> {
+  StationFilter _filter = StationFilter.all;
+
+  static LatLng _pointOf(ChargingStation station) =>
+      LatLng(station.latitude, station.longitude);
+
+  @override
+  Widget build(BuildContext context) {
     // AsyncValue: loading / data / error. `.value` is null while loading
     // or on error, so the screen works with or without a location.
     final myLocation = ref.watch(currentLocationProvider).value;
+    final textTheme = Theme.of(context).textTheme;
 
+    final filtered = [
+      for (final station in ChargingStations.all)
+        if (_filter.matches(station)) station,
+    ];
     // Each station + its distance (null if we don't know where you are),
     // closest first.
     final stations = [
-      for (final station in DhakaStations.all)
+      for (final station in filtered)
         (
           station: station,
           km: myLocation == null
@@ -44,32 +59,59 @@ class ChargingMapScreen extends ConsumerWidget {
       body: Column(
         children: [
           SizedBox(
-            height: 280,
+            height: 300,
             child: _StationMap(
-              center: myLocation ?? _dhakaCenter,
+              // A new key per filter: the map starts again, framing the
+              // filtered stations.
+              key: ValueKey(_filter),
+              stations: filtered,
               myLocation: myLocation,
               onStationTap: (station, km) => _showStation(context, station, km),
+            ),
+          ),
+          // The filter chips, in one scrolling row.
+          SizedBox(
+            height: 56,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.sm,
+                AppSpacing.md,
+                AppSpacing.xs,
+              ),
+              itemCount: StationFilter.values.length,
+              separatorBuilder: (_, _) => const SizedBox(width: AppSpacing.sm),
+              itemBuilder: (context, index) {
+                final filter = StationFilter.values[index];
+                return ChoiceChip(
+                  label: Text(filter.label),
+                  selected: filter == _filter,
+                  onSelected: (_) => setState(() => _filter = filter),
+                );
+              },
             ),
           ),
           Expanded(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.md,
-                AppSpacing.md,
+                AppSpacing.sm,
                 AppSpacing.md,
                 AppSpacing.bottomClearance,
               ),
               children: [
-                if (myLocation == null)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: AppSpacing.md),
-                    child: Text(
-                      'Turn on location to see distances.',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                  child: Text(
+                    '${stations.length} '
+                    '${stations.length == 1 ? 'station' : 'stations'}'
+                    '${myLocation == null ? ' · turn on location to see distances' : ''}',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
+                ),
                 for (final item in stations)
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.sm),
@@ -87,9 +129,6 @@ class ChargingMapScreen extends ConsumerWidget {
     );
   }
 
-  static LatLng _pointOf(ChargingStation station) =>
-      LatLng(station.latitude, station.longitude);
-
   /// A bottom sheet with the station's details and a Directions button.
   void _showStation(BuildContext context, ChargingStation station, double? km) {
     showModalBottomSheet<void>(
@@ -103,12 +142,13 @@ class ChargingMapScreen extends ConsumerWidget {
 /// The map: OpenStreetMap tiles (darkened), a pin per station, and you.
 class _StationMap extends StatelessWidget {
   const _StationMap({
-    required this.center,
+    super.key,
+    required this.stations,
     required this.myLocation,
     required this.onStationTap,
   });
 
-  final LatLng center;
+  final List<ChargingStation> stations;
   final LatLng? myLocation;
   final void Function(ChargingStation station, double? km) onStationTap;
 
@@ -118,13 +158,29 @@ class _StationMap extends StatelessWidget {
     final me = myLocation;
 
     return FlutterMap(
-      options: MapOptions(initialCenter: center, initialZoom: 11.5),
+      // Frame the stations shown (one station: zoom in on it).
+      options: stations.length >= 2
+          ? MapOptions(
+              initialCameraFit: CameraFit.coordinates(
+                coordinates: [
+                  for (final s in stations) LatLng(s.latitude, s.longitude),
+                ],
+                padding: const EdgeInsets.all(AppSpacing.xl),
+                maxZoom: 14,
+              ),
+            )
+          : MapOptions(
+              initialCenter: stations.isEmpty
+                  ? const LatLng(23.8041, 90.4152)
+                  : LatLng(stations.first.latitude, stations.first.longitude),
+              initialZoom: 13,
+            ),
       // Layers, drawn bottom to top (like a Stack).
       children: [
         const DarkTileLayer(),
         MarkerLayer(
           markers: [
-            for (final station in DhakaStations.all)
+            for (final station in stations)
               Marker(
                 point: LatLng(station.latitude, station.longitude),
                 width: 40,

@@ -6,6 +6,7 @@ import '../models/car.dart';
 import '../models/number_plate.dart';
 import '../models/owner.dart';
 import 'storage_provider.dart';
+import 'charging_estimate_provider.dart';
 import 'streak_provider.dart';
 
 /// The signed-in owner, or null if nobody has signed in yet.
@@ -64,8 +65,10 @@ class OwnerNotifier extends Notifier<Owner?> {
     if (owner == null) return;
     final reading = OdometerReading(km: km, readAt: DateTime.now());
     await save(owner.withCar(owner.car.copyWith(odometer: reading)));
-    // Logging the odometer counts as today's drive for the streak.
+    // Logging the odometer counts as today's drive for the streak…
     await ref.read(checkInsProvider.notifier).checkIn(reading.readAt);
+    // …and is kept, to know the km driven in any month (charging estimate).
+    await ref.read(odometerHistoryProvider.notifier).add(reading);
   }
 
   /// Forgets the owner: signs out, back to Welcome.

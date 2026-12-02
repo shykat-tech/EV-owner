@@ -7,7 +7,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/club_data.dart';
 import '../../models/owner.dart';
+import '../../models/charging_session.dart';
 import '../../providers/badges_provider.dart';
+import '../../providers/charging_estimate_provider.dart';
+import '../../providers/charging_provider.dart';
+import '../../utils/number_format.dart';
 import '../../providers/concierge_provider.dart';
 import '../../providers/owner_provider.dart';
 import '../../providers/streak_provider.dart';
@@ -57,6 +61,8 @@ class HomeScreen extends ConsumerWidget {
             HeroCarCard(owner: owner),
             const SizedBox(height: AppSpacing.md),
             const GaugeRow(),
+            // "Plugged in at home?": only when there's driving to log.
+            const _HomeChargeCard(),
             // "If any event comes, show it on the homepage."
             if (events.isNotEmpty) ...[
               _SectionHeader(
@@ -294,6 +300,115 @@ class _Card extends StatelessWidget {
           padding: const EdgeInsets.all(AppSpacing.md),
           decoration: AppShapes.frostedCard(AppRadius.lg - 4),
           child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// "Plugged in at home?": after driving, offers to log a home charge in
+/// one tap, pre-filled from the km since the last charge. Hidden when
+/// there's nothing to ask (see homeChargeSuggestionProvider).
+class _HomeChargeCard extends ConsumerWidget {
+  const _HomeChargeCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final suggestion = ref.watch(homeChargeSuggestionProvider);
+    if (suggestion == null) return const SizedBox.shrink();
+    final textTheme = Theme.of(context).textTheme;
+
+    Future<void> logIt() async {
+      final now = DateTime.now();
+      await ref
+          .read(chargingProvider.notifier)
+          .add(
+            ChargingSession(
+              id: now.microsecondsSinceEpoch.toString(),
+              date: now,
+              stationName: suggestion.type.label,
+              kWh: suggestion.kWh,
+              costBdt: suggestion.costBdt,
+              type: suggestion.type,
+            ),
+          );
+      HapticFeedback.lightImpact();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        0,
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        decoration: ShapeDecoration(
+          gradient: LinearGradient(
+            colors: [
+              AppColors.accentBlue.withValues(alpha: 0.14),
+              AppColors.accentBlue.withValues(alpha: 0.04),
+            ],
+          ),
+          shape: AppShapes.continuous(
+            AppRadius.lg,
+            side: BorderSide(
+              color: AppColors.accentBlue.withValues(alpha: 0.35),
+              width: 0.8,
+            ),
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  suggestion.type.icon,
+                  size: 18,
+                  color: AppColors.accentBlue,
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Text(
+                    suggestion.type == ChargeType.home
+                        ? 'Plugged in at home?'
+                        : 'Charged with your portable charger?',
+                    style: textTheme.titleSmall,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xs),
+            Text(
+              'You drove ~${formatNumber(suggestion.kmSince)} km since your '
+              'last charge. Log ~${formatKwh(suggestion.kWh)} '
+              '(~${formatTaka(suggestion.costBdt)})?',
+              style: textTheme.bodySmall?.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            // Wrap: the buttons move to two lines if they don't fit.
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.xs,
+              children: [
+                FilledButton(
+                  onPressed: logIt,
+                  style: FilledButton.styleFrom(minimumSize: const Size(0, 40)),
+                  child: const Text('Yes, log it'),
+                ),
+                TextButton(
+                  onPressed: () => ref
+                      .read(homeNudgeDismissedProvider.notifier)
+                      .dismissToday(),
+                  child: const Text('Not now'),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

@@ -72,7 +72,7 @@ final tripPlanProvider = FutureProvider.autoDispose
         route: road.points,
         distanceKm: road.distanceKm,
         driveTime: road.driveTime,
-        stations: [...DhakaStations.all, ...HighwayStations.all],
+        stations: ChargingStations.all,
         rangeKm: specs?.rangeKm ?? 300,
         batteryKwh: specs?.batteryKwh ?? 60,
         maxDcKw: specs?.maxDcKw ?? 50,

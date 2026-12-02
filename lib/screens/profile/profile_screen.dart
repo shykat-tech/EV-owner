@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../providers/badges_provider.dart';
+import '../../providers/charging_estimate_provider.dart';
 import '../../providers/charging_provider.dart';
 import '../../providers/concierge_provider.dart';
 import '../../providers/documents_provider.dart';
@@ -42,6 +43,8 @@ class ProfileScreen extends ConsumerWidget {
     ref.invalidate(signInProvider);
     await ref.read(seenBadgesProvider.notifier).clear();
     await ref.read(checkInsProvider.notifier).clear();
+    await ref.read(chargingSetupProvider.notifier).clear();
+    await ref.read(odometerHistoryProvider.notifier).clear();
     // ...and the owner LAST: once the owner is gone, the router's redirect
     // closes this screen, and `ref` can't be used any more.
     await ref.read(ownerProvider.notifier).clear();

@@ -48,6 +48,18 @@ class _AddChargingSessionScreenState
     super.dispose();
   }
 
+  /// Fills in the station, and the cost from its price when the kWh is
+  /// known and no cost is typed yet.
+  void _pickStation(ChargingStation station) {
+    setState(() {
+      _stationController.text = station.name;
+      final kWh = double.tryParse(_kwhController.text);
+      if (kWh != null && kWh > 0 && _costController.text.isEmpty) {
+        _costController.text = (kWh * station.pricePerKwh).toStringAsFixed(0);
+      }
+    });
+  }
+
   Future<void> _pickDate() async {
     final now = DateTime.now();
     final picked = await showDatePicker(
@@ -141,8 +153,7 @@ class _AddChargingSessionScreenState
                 for (final station in DhakaStations.all)
                   ActionChip(
                     label: Text(station.area),
-                    onPressed: () =>
-                        setState(() => _stationController.text = station.name),
+                    onPressed: () => _pickStation(station),
                   ),
               ],
             ),

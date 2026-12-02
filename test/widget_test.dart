@@ -613,9 +613,11 @@ void main() {
       await startApp(tester, owner: testOwner);
       await tapOn(tester, find.byTooltip('Garage'));
       await tapOn(tester, find.text('Charging log'));
-      expect(find.text('No charging sessions yet'), findsOneWidget);
+      expect(find.text('Nothing logged yet'), findsOneWidget);
 
-      await tapOn(tester, find.text('Log a session'));
+      // Log a charge → the quick sheet → Station opens the full form.
+      await tapOn(tester, find.text('Log a charge'));
+      await tapOn(tester, find.text('Station'));
       await tapOn(tester, find.text('Gulshan 2')); // quick-pick a station
       await tester.enterText(find.byType(TextFormField).at(1), '30');
       await tester.enterText(find.byType(TextFormField).at(2), '450');
@@ -627,6 +629,51 @@ void main() {
       expect(find.text('Gulshan Avenue Fast Charge'), findsOneWidget);
       expect(find.text('৳450'), findsWidgets); // big headline + row
       expect(find.textContaining('30.0 kWh'), findsWidgets);
+    });
+
+    testWidgets('Quick log: a home charge in two taps, pre-filled', (
+      tester,
+    ) async {
+      await startApp(tester, owner: testOwner);
+      await tapOn(tester, find.byTooltip('Garage'));
+      await tapOn(tester, find.text('Charging log'));
+
+      await tapOn(tester, find.text('Log a charge'));
+      await tapOn(tester, find.text('Home'));
+      // Pre-filled (nothing driven yet → 20 kWh), cost from ৳10/kWh.
+      expect(find.textContaining('~৳200'), findsOneWidget);
+      await tapOn(tester, find.text('Save'));
+
+      expect(find.text('Home charge'), findsOneWidget);
+      expect(find.text('৳200'), findsWidgets);
+    });
+
+    testWidgets('Home: "Plugged in at home?" logs a charge in one tap', (
+      tester,
+    ) async {
+      // Sample drives after the odometer reading: km to account for.
+      await startApp(
+        tester,
+        owner: rahim,
+        trips: DemoTrips.samples(DateTime.now()),
+      );
+      await tapOn(tester, find.text('Yes, log it'));
+      expect(find.text('Plugged in at home?'), findsNothing);
+
+      await tapOn(tester, find.byTooltip('Garage'));
+      await tapOn(tester, find.text('Charging log'));
+      expect(find.text('Home charge'), findsOneWidget);
+    });
+
+    testWidgets('Charging map: filters by area', (tester) async {
+      await startApp(tester, owner: testOwner);
+      await tapOn(tester, find.byTooltip('Garage'));
+      await tapOn(tester, find.text('Charging map'));
+
+      await tapOn(tester, find.text('Cox’s Bazar'));
+      expect(find.text('Kolatoli Beach Charge'), findsOneWidget);
+      expect(find.text('Gulshan Avenue Fast Charge'), findsNothing);
+      expect(find.text('3 stations'), findsOneWidget);
     });
 
     testWidgets('Home: the Rewards card opens Rewards', (tester) async {
@@ -688,7 +735,7 @@ void main() {
       await tapOn(tester, find.text('Charging map'));
 
       // The fake GPS puts us in Gulshan: distances are shown.
-      expect(find.text('Turn on location to see distances.'), findsNothing);
+      expect(find.textContaining('turn on location'), findsNothing);
       expect(find.textContaining(' km'), findsWidgets);
     });
 
@@ -698,7 +745,7 @@ void main() {
       await tapOn(tester, find.byTooltip('Garage'));
       await tapOn(tester, find.text('Charging map'));
 
-      expect(find.text('Turn on location to see distances.'), findsOneWidget);
+      expect(find.textContaining('turn on location'), findsOneWidget);
       expect(find.text('Gulshan Avenue Fast Charge'), findsOneWidget);
     });
 

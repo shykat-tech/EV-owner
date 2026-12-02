@@ -360,7 +360,7 @@ class _DestinationRow extends StatelessWidget {
               ),
             ),
             Text(
-              '≈ ${destination.roughKmFromDhaka} km',
+              '~${destination.roughKmFromDhaka} km',
               style: textTheme.bodySmall?.copyWith(
                 color: AppColors.textSecondary,
               ),

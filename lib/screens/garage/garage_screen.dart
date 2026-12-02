@@ -159,7 +159,7 @@ class GarageScreen extends ConsumerWidget {
           ),
           const SizedBox(height: AppSpacing.sm),
           _Tile(
-            label: '${DhakaStations.all.length} STATIONS AROUND DHAKA',
+            label: '${ChargingStations.all.length} STATIONS IN BANGLADESH',
             onTap: () => context.go(ChargingMapScreen.path),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

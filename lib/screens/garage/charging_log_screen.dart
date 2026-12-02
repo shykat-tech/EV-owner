@@ -1,16 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../models/charging_session.dart';
+import '../../providers/charging_estimate_provider.dart';
 import '../../providers/charging_provider.dart';
+import '../../theme/app_colors.dart';
+import '../../widgets/charging_quick_log.dart';
 import '../../theme/app_spacing.dart';
 import '../../utils/date_format.dart';
 import '../../utils/number_format.dart';
 import '../../theme/app_icons.dart';
 import '../../widgets/motion.dart';
 
-/// Garage → Charging log: this month's totals, then every session.
+/// Garage → Charging log: this month (logged + estimated home charging),
+/// then every logged charge. + opens the one-tap quick log.
 class ChargingLogScreen extends ConsumerWidget {
   const ChargingLogScreen({super.key});
 
@@ -20,7 +23,8 @@ class ChargingLogScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final sessions = ref.watch(chargingProvider);
-    final thisMonth = ref.watch(thisMonthChargingProvider);
+    final month = ref.watch(monthChargingProvider);
+    void quickLog() => showQuickLogSheet(context, stationPath: addPath);
 
     return Scaffold(
       appBar: AppBar(
@@ -29,7 +33,7 @@ class ChargingLogScreen extends ConsumerWidget {
           IconButton(
             tooltip: 'Log a session',
             icon: const Icon(AppIcons.add),
-            onPressed: () => context.go(addPath),
+            onPressed: quickLog,
           ),
         ],
       ),
@@ -41,52 +45,48 @@ class ChargingLogScreen extends ConsumerWidget {
           AppSpacing.bottomClearance,
         ),
         children: staggered([
-          _MonthHeadline(summary: thisMonth),
+          _MonthHeadline(month: month),
+          const SizedBox(height: AppSpacing.md),
+          _Breakdown(month: month),
+          const SizedBox(height: AppSpacing.lg),
+          FilledButton.icon(
+            onPressed: quickLog,
+            icon: const Icon(AppIcons.add),
+            label: const Text('Log a charge'),
+          ),
           const SizedBox(height: AppSpacing.lg),
           if (sessions.isEmpty)
             const _EmptyState()
-          else ...[
-            Align(
-              alignment: Alignment.centerLeft,
-              child: FilledButton.icon(
-                onPressed: () => context.go(addPath),
-                icon: const Icon(AppIcons.add),
-                label: const Text('Log a charge'),
-              ),
-            ),
-            const SizedBox(height: AppSpacing.lg),
+          else
             for (final session in sessions) _SessionRow(session: session),
-          ],
         ]),
       ),
     );
   }
 }
 
-/// The month in one giant number (Cinematic direction):
-/// "DECEMBER · 7 SESSIONS", "৳2,350", "spent on 186.0 kWh · ৳12.6 per kWh".
+/// The month in one giant number: "DECEMBER · 1,140 KM", "~৳2,050",
+/// "205 kWh · ৳10.0 per kWh". "~" when part of it is estimated.
 class _MonthHeadline extends StatelessWidget {
-  const _MonthHeadline({required this.summary});
+  const _MonthHeadline({required this.month});
 
-  final ChargingSummary summary;
+  final MonthCharging month;
 
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final colors = Theme.of(context).colorScheme;
     final now = DateTime.now();
-    final average = summary.averageCostPerKwh;
-    final sessions = summary.sessions == 1
-        ? '1 session'
-        : '${summary.sessions} sessions';
+    final average = month.averagePerKwh;
+    final approx = month.hasEstimate ? '~' : '';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          '${formatMonthLong(now)} · $sessions'.toUpperCase(),
+          '${formatMonthLong(now)} · ${formatNumber(month.kmDriven)} km driven'
+              .toUpperCase(),
           style: textTheme.labelSmall?.copyWith(
-            color: colors.onSurfaceVariant,
+            color: AppColors.textSecondary,
             letterSpacing: 2,
           ),
         ),
@@ -96,19 +96,93 @@ class _MonthHeadline extends StatelessWidget {
           fit: BoxFit.scaleDown,
           alignment: Alignment.centerLeft,
           child: Text(
-            formatTaka(summary.costBdt),
+            '$approx${formatTaka(month.totalCost)}',
             style: textTheme.displayLarge,
           ),
         ),
         const SizedBox(height: AppSpacing.xs),
         Text(
           [
-            'spent on ${formatKwh(summary.kWh)}',
+            formatKwh(month.totalKwh),
             if (average != null) '${formatTaka(average)} per kWh',
           ].join(' · '),
-          style: textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
+          style: textTheme.bodyMedium?.copyWith(color: AppColors.textSecondary),
         ),
       ],
+    );
+  }
+}
+
+/// Logged vs estimated, side by side, so the "~" is explained.
+class _Breakdown extends StatelessWidget {
+  const _Breakdown({required this.month});
+
+  final MonthCharging month;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+
+    Widget part(IconData icon, String title, String value, String detail) =>
+        Expanded(
+          child: Container(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            decoration: AppShapes.frostedCard(AppRadius.lg),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(icon, size: 14, color: AppColors.accentBlue),
+                    const SizedBox(width: AppSpacing.xs),
+                    Expanded(
+                      child: Text(
+                        title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.labelSmall?.copyWith(
+                          color: AppColors.textTertiary,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: AppSpacing.xs),
+                Text(value, style: textTheme.titleMedium),
+                Text(
+                  detail,
+                  maxLines: 2,
+                  style: textTheme.bodySmall?.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          part(
+            AppIcons.check,
+            'LOGGED',
+            formatTaka(month.loggedCost),
+            '${month.loggedCount} '
+                '${month.loggedCount == 1 ? 'charge' : 'charges'} · '
+                '${formatKwh(month.loggedKwh)}',
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          part(
+            AppIcons.home,
+            'ESTIMATED',
+            '~${formatTaka(month.estimatedCost)}',
+            '${formatKwh(month.estimatedKwh)} at home, from the km you drove',
+          ),
+        ],
+      ),
     );
   }
 }
@@ -155,16 +229,25 @@ class _SessionRow extends ConsumerWidget {
         ),
         child: Row(
           children: [
+            // The charge's type: home, portable or station.
+            Container(
+              width: 36,
+              height: 36,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                color: AppColors.surfaceHighest,
+              ),
+              child: Icon(session.type.icon, size: 16),
+            ),
+            const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     session.stationName,
-                    // Serif title (Playfair, from the theme's headline*).
-                    style: textTheme.headlineSmall?.copyWith(
-                      fontSize: textTheme.titleMedium?.fontSize,
-                    ),
+                    style: textTheme.titleMedium,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -203,18 +286,13 @@ class _EmptyState extends StatelessWidget {
           color: colors.onSurfaceVariant,
         ),
         const SizedBox(height: AppSpacing.md),
-        Text('No charging sessions yet', style: textTheme.titleMedium),
+        Text('Nothing logged yet', style: textTheme.titleMedium),
         const SizedBox(height: AppSpacing.xs),
         Text(
-          'Log each charge to see your monthly kWh and cost.',
+          'No need to log every charge: we estimate home charging from '
+          'the km you drive. Log station charges for exact costs.',
           style: textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant),
           textAlign: TextAlign.center,
-        ),
-        const SizedBox(height: AppSpacing.lg),
-        FilledButton.icon(
-          onPressed: () => context.go(ChargingLogScreen.addPath),
-          icon: const Icon(AppIcons.add),
-          label: const Text('Log a session'),
         ),
       ],
     );

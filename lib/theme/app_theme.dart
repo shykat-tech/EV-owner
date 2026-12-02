@@ -398,6 +398,18 @@ class AppTheme {
         ),
       ),
 
+      // Switches: a light-blue track when on, graphite when off, a white
+      // thumb, no outline (iOS-like).
+      switchTheme: SwitchThemeData(
+        thumbColor: const WidgetStatePropertyAll(AppColors.pill),
+        trackColor: WidgetStateProperty.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.accentBlue
+              : AppColors.surfaceHighest,
+        ),
+        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+      ),
+
       dividerTheme: const DividerThemeData(
         color: AppColors.hairline,
         thickness: 0.5,

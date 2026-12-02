@@ -1,4 +1,4 @@
-/// A public EV charging station (in Dhaka, or along a highway).
+/// A public EV charging station somewhere in Bangladesh.
 class ChargingStation {
   const ChargingStation({
     required this.name,
@@ -6,6 +6,7 @@ class ChargingStation {
     required this.latitude,
     required this.longitude,
     required this.powerKw,
+    this.region = 'Dhaka',
   });
 
   final String name;
@@ -13,6 +14,15 @@ class ChargingStation {
   final double latitude;
   final double longitude;
   final int powerKw; // charger power, e.g. 60 kW fast / 7 kW slow
+
+  /// The district or city, for the map's filters ('Dhaka', 'Chattogram',
+  /// 'Cox’s Bazar'…).
+  final String region;
+
+  bool get inDhaka => region == 'Dhaka';
+
+  /// Taka per kWh (demo: fast DC chargers cost more than slow AC ones).
+  double get pricePerKwh => powerKw >= 50 ? 18 : 14;
 }
 
 /// Fixed list of Dhaka stations for the prototype (fake names, rough
@@ -94,6 +104,7 @@ class HighwayStations {
       latitude: 23.999,
       longitude: 90.421,
       powerKw: 60,
+      region: 'Gazipur',
     ),
     ChargingStation(
       name: 'Meghna Bridge Charge Hub',
@@ -101,6 +112,7 @@ class HighwayStations {
       latitude: 23.535,
       longitude: 90.71,
       powerKw: 60,
+      region: 'Cumilla',
     ),
     ChargingStation(
       name: 'Cumilla Bishwa Road Charger',
@@ -108,6 +120,7 @@ class HighwayStations {
       latitude: 23.445,
       longitude: 91.175,
       powerKw: 60,
+      region: 'Cumilla',
     ),
     ChargingStation(
       name: 'Feni Mohipal EV Point',
@@ -115,6 +128,7 @@ class HighwayStations {
       latitude: 23.012,
       longitude: 91.398,
       powerKw: 50,
+      region: 'Feni',
     ),
     ChargingStation(
       name: 'Mirsharai Highway Stop',
@@ -122,6 +136,7 @@ class HighwayStations {
       latitude: 22.77,
       longitude: 91.57,
       powerKw: 60,
+      region: 'Chattogram',
     ),
     ChargingStation(
       name: 'Chattogram GEC Charge',
@@ -129,6 +144,7 @@ class HighwayStations {
       latitude: 22.359,
       longitude: 91.822,
       powerKw: 120,
+      region: 'Chattogram',
     ),
     ChargingStation(
       name: 'Chakaria Highway Charger',
@@ -136,6 +152,7 @@ class HighwayStations {
       latitude: 21.77,
       longitude: 92.078,
       powerKw: 50,
+      region: 'Cox’s Bazar',
     ),
     ChargingStation(
       name: 'Kolatoli Beach Charge',
@@ -143,6 +160,7 @@ class HighwayStations {
       latitude: 21.422,
       longitude: 92.006,
       powerKw: 60,
+      region: 'Cox’s Bazar',
     ),
     ChargingStation(
       name: 'Bhairab Bridge Charge',
@@ -150,6 +168,7 @@ class HighwayStations {
       latitude: 24.05,
       longitude: 90.98,
       powerKw: 50,
+      region: 'Kishoreganj',
     ),
     ChargingStation(
       name: 'Sreemangal Tea Country Charger',
@@ -157,6 +176,7 @@ class HighwayStations {
       latitude: 24.31,
       longitude: 91.73,
       powerKw: 22,
+      region: 'Sylhet',
     ),
     ChargingStation(
       name: 'Sylhet Upashahar EV',
@@ -164,6 +184,7 @@ class HighwayStations {
       latitude: 24.89,
       longitude: 91.87,
       powerKw: 60,
+      region: 'Sylhet',
     ),
     ChargingStation(
       name: 'Padma Bridge North Charge',
@@ -171,6 +192,7 @@ class HighwayStations {
       latitude: 23.47,
       longitude: 90.315,
       powerKw: 60,
+      region: 'Munshiganj',
     ),
     ChargingStation(
       name: 'Bhanga Expressway Charge',
@@ -178,6 +200,7 @@ class HighwayStations {
       latitude: 23.385,
       longitude: 89.98,
       powerKw: 60,
+      region: 'Faridpur',
     ),
     ChargingStation(
       name: 'Barishal Rupatoli EV',
@@ -185,6 +208,7 @@ class HighwayStations {
       latitude: 22.68,
       longitude: 90.36,
       powerKw: 50,
+      region: 'Barishal',
     ),
     ChargingStation(
       name: 'Kuakata Beach Charger',
@@ -192,6 +216,129 @@ class HighwayStations {
       latitude: 21.82,
       longitude: 90.12,
       powerKw: 22,
+      region: 'Barishal',
     ),
   ];
+}
+
+/// Chargers in the other major cities (demo, until Phase 8).
+class CityStations {
+  CityStations._();
+
+  static const List<ChargingStation> all = [
+    ChargingStation(
+      name: 'Khulna Shibbari EV Point',
+      area: 'Shibbari, Khulna',
+      latitude: 22.8136,
+      longitude: 89.556,
+      powerKw: 60,
+      region: 'Khulna',
+    ),
+    ChargingStation(
+      name: 'Khulna Rupsha Bridge Charge',
+      area: 'Rupsha, Khulna',
+      latitude: 22.799,
+      longitude: 89.575,
+      powerKw: 22,
+      region: 'Khulna',
+    ),
+    ChargingStation(
+      name: 'Rajshahi Shaheb Bazar Charge',
+      area: 'Shaheb Bazar, Rajshahi',
+      latitude: 24.368,
+      longitude: 88.602,
+      powerKw: 60,
+      region: 'Rajshahi',
+    ),
+    ChargingStation(
+      name: 'Rajshahi University Road EV',
+      area: 'Binodpur, Rajshahi',
+      latitude: 24.37,
+      longitude: 88.638,
+      powerKw: 22,
+      region: 'Rajshahi',
+    ),
+    ChargingStation(
+      name: 'Bogura Satmatha Charger',
+      area: 'Satmatha, Bogura',
+      latitude: 24.848,
+      longitude: 89.372,
+      powerKw: 50,
+      region: 'Bogura',
+    ),
+    ChargingStation(
+      name: 'Mymensingh Town Hall EV',
+      area: 'Mymensingh',
+      latitude: 24.756,
+      longitude: 90.406,
+      powerKw: 50,
+      region: 'Mymensingh',
+    ),
+    ChargingStation(
+      name: 'Agrabad Fast Charge',
+      area: 'Agrabad, Chattogram',
+      latitude: 22.326,
+      longitude: 91.813,
+      powerKw: 60,
+      region: 'Chattogram',
+    ),
+    ChargingStation(
+      name: 'Patenga Beach EV Point',
+      area: 'Patenga, Chattogram',
+      latitude: 22.236,
+      longitude: 91.792,
+      powerKw: 22,
+      region: 'Chattogram',
+    ),
+    ChargingStation(
+      name: 'Zindabazar EV Hub',
+      area: 'Zindabazar, Sylhet',
+      latitude: 24.896,
+      longitude: 91.868,
+      powerKw: 50,
+      region: 'Sylhet',
+    ),
+    ChargingStation(
+      name: 'Inani Beach Charge',
+      area: 'Inani, Cox’s Bazar',
+      latitude: 21.228,
+      longitude: 92.045,
+      powerKw: 22,
+      region: 'Cox’s Bazar',
+    ),
+  ];
+}
+
+/// Every charger in Bangladesh we know of: Dhaka, the highways, cities.
+class ChargingStations {
+  ChargingStations._();
+
+  static const List<ChargingStation> all = [
+    ...DhakaStations.all,
+    ...HighwayStations.all,
+    ...CityStations.all,
+  ];
+}
+
+/// The charging map's filter chips, in order.
+enum StationFilter {
+  all('All'),
+  dhaka('Dhaka'),
+  outsideDhaka('Outside Dhaka'),
+  chattogram('Chattogram'),
+  coxsBazar('Cox’s Bazar'),
+  sylhet('Sylhet'),
+  khulna('Khulna'),
+  rajshahi('Rajshahi');
+
+  const StationFilter(this.label);
+
+  final String label;
+
+  bool matches(ChargingStation station) => switch (this) {
+    StationFilter.all => true,
+    StationFilter.dhaka => station.inDhaka,
+    StationFilter.outsideDhaka => !station.inDhaka,
+    _ => station.region == label,
+  };
 }

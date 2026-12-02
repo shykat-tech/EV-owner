@@ -1,3 +1,19 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../theme/app_icons.dart';
+
+/// Where a charge happened. Most owners charge at home, overnight.
+enum ChargeType {
+  home('Home charge', AppIcons.home),
+  portable('Portable charger', AppIcons.chargingFill),
+  station('Station', AppIcons.place);
+
+  const ChargeType(this.label, this.icon);
+
+  final String label;
+  final IconData icon;
+}
+
 /// One charge: where, when, how much energy and what it cost.
 class ChargingSession {
   const ChargingSession({
@@ -6,6 +22,7 @@ class ChargingSession {
     required this.stationName,
     required this.kWh,
     required this.costBdt,
+    this.type = ChargeType.station,
   });
 
   final String id;
@@ -13,6 +30,7 @@ class ChargingSession {
   final String stationName;
   final double kWh;
   final double costBdt; // Bangladeshi taka
+  final ChargeType type;
 
   /// Taka per kWh for this session (e.g. 12.6).
   double get costPerKwh => kWh == 0 ? 0 : costBdt / kWh;
@@ -27,6 +45,7 @@ class ChargingSession {
     'stationName': stationName,
     'kWh': kWh,
     'costBdt': costBdt,
+    'type': type.name, // 'home', 'portable', 'station'
   };
 
   factory ChargingSession.fromJson(Map<String, Object?> json) {
@@ -37,6 +56,8 @@ class ChargingSession {
       // JSON may give an int (12) or a double (12.5): `num` covers both.
       kWh: (json['kWh'] as num).toDouble(),
       costBdt: (json['costBdt'] as num).toDouble(),
+      // Saves from before types existed were all station charges.
+      type: ChargeType.values.asNameMap()[json['type']] ?? ChargeType.station,
     );
   }
 }
