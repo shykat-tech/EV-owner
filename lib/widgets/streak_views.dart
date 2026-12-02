@@ -7,8 +7,8 @@ import '../theme/app_spacing.dart';
 import '../utils/date_format.dart';
 
 /// One day as a small circle:
-/// - active: filled silver with a flame
-/// - pending (today, not logged): a silver ring
+/// - active: filled light blue with a flame
+/// - pending (today, not logged): a light blue ring
 /// - rest: a short dash (covered by the weekly rest day)
 /// - missed: an empty dark circle
 /// - future: a faint outline
@@ -41,14 +41,14 @@ class StreakDot extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: switch (status) {
-          StreakDayStatus.active => AppColors.accent,
+          StreakDayStatus.active => AppColors.accentBlue,
           StreakDayStatus.rest ||
           StreakDayStatus.missed => AppColors.surfaceHighest,
           _ => null, // pending and future: only an outline
         },
         border: switch (status) {
           StreakDayStatus.pending => Border.all(
-            color: AppColors.accent,
+            color: AppColors.accentBlue,
             width: 1.5,
           ),
           StreakDayStatus.future => Border.all(

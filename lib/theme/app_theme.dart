@@ -4,6 +4,7 @@ import 'app_accent.dart';
 import 'app_colors.dart';
 import 'app_icons.dart';
 import 'app_spacing.dart';
+import '../widgets/app_backdrop.dart';
 
 /// Builds the app's [ThemeData]: colours, text styles and the default look
 /// of every widget (buttons, cards, inputs, sheets, page transitions).
@@ -190,7 +191,9 @@ class AppTheme {
       colorScheme: colorScheme,
       // Our own theme section: read with AppAccent.of(context).
       extensions: const [accent],
-      scaffoldBackgroundColor: AppColors.background,
+      // Screens are see-through: every page sits on the AppBackdrop
+      // (added by the page transition below), so the glow shows.
+      scaffoldBackgroundColor: Colors.transparent,
       canvasColor: AppColors.background,
       textTheme: textTheme,
       fontFamily: sans,
@@ -203,7 +206,8 @@ class AppTheme {
 
       pageTransitionsTheme: PageTransitionsTheme(
         builders: {
-          for (final platform in TargetPlatform.values) platform: iosTransition,
+          for (final platform in TargetPlatform.values)
+            platform: _OnBackdrop(iosTransition),
         },
       ),
 
@@ -218,7 +222,7 @@ class AppTheme {
       ),
 
       appBarTheme: AppBarTheme(
-        backgroundColor: AppColors.background,
+        backgroundColor: Colors.transparent, // the backdrop shows
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -270,8 +274,8 @@ class AppTheme {
       ),
 
       bottomSheetTheme: BottomSheetThemeData(
-        backgroundColor: AppColors.surfaceHigh,
-        modalBackgroundColor: AppColors.surfaceHigh,
+        backgroundColor: AppColors.surface, // opaque: sits over content
+        modalBackgroundColor: AppColors.surface,
         shape: AppShapes.sheet,
         showDragHandle: true,
         dragHandleColor: AppColors.textTertiary,
@@ -279,7 +283,7 @@ class AppTheme {
       ),
 
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: AppColors.surfaceHighest,
+        backgroundColor: AppColors.surface,
         contentTextStyle: textTheme.bodyMedium,
         actionTextColor: accent.base,
         behavior: SnackBarBehavior.floating,
@@ -289,13 +293,24 @@ class AppTheme {
 
       tooltipTheme: TooltipThemeData(
         decoration: ShapeDecoration(
-          color: AppColors.surfaceHighest,
+          color: AppColors.surface,
           shape: AppShapes.continuous(AppRadius.sm),
         ),
         textStyle: textTheme.labelMedium,
       ),
 
-      progressIndicatorTheme: ProgressIndicatorThemeData(color: accent.base),
+      // Progress and live values: the light blue (accent 2).
+      progressIndicatorTheme: const ProgressIndicatorThemeData(
+        color: AppColors.accentBlue,
+        linearTrackColor: AppColors.surfaceHighest,
+      ),
+      sliderTheme: const SliderThemeData(
+        activeTrackColor: AppColors.accentBlue,
+        inactiveTrackColor: AppColors.surfaceHighest,
+        thumbColor: AppColors.pill,
+        overlayColor: Colors.transparent,
+        valueIndicatorColor: AppColors.surface,
+      ),
 
       dividerTheme: const DividerThemeData(
         color: AppColors.hairline,
@@ -374,4 +389,30 @@ class AppScrollBehavior extends MaterialScrollBehavior {
     Widget child,
     ScrollableDetails details,
   ) => child; // no glow / stretch: the bounce is the feedback
+}
+
+/// Wraps another page transition and puts the [AppBackdrop] behind the
+/// page. Pages are see-through (transparent Scaffolds), so without this
+/// the page underneath would show through while the new one slides in.
+class _OnBackdrop extends PageTransitionsBuilder {
+  const _OnBackdrop(this.inner);
+
+  final PageTransitionsBuilder inner;
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    return inner.buildTransitions(
+      route,
+      context,
+      animation,
+      secondaryAnimation,
+      AppBackdrop(child: child),
+    );
+  }
 }

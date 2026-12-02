@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'providers/storage_provider.dart';
 import 'router.dart';
 import 'services/notification_service.dart';
+import 'widgets/app_backdrop.dart';
 import 'theme/app_theme.dart';
 
 // `async`: main waits for the phone storage before starting the app.
@@ -41,11 +42,15 @@ class EvClubApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'EV Club',
       debugShowCheckedModeBanner: false,
-      // One monochrome theme for every owner.
+      // One dark theme for every owner (blue-black, slate glass).
       theme: AppTheme.dark(),
       // Bouncy, glow-free scrolling everywhere (iOS feel).
       scrollBehavior: const AppScrollBehavior(),
       routerConfig: router,
+      // The backdrop once more, behind everything: full-screen scenes
+      // with their own transition (arrival, badge unlock) sit on it.
+      builder: (context, child) =>
+          AppBackdrop(child: child ?? const SizedBox.shrink()),
     );
   }
 }

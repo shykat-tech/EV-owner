@@ -271,7 +271,7 @@ class _MedalPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = stroke
         ..strokeCap = StrokeCap.round
-        ..color = AppColors.accent,
+        ..color = AppColors.accentBlue,
     );
   }
 

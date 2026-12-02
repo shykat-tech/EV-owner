@@ -3,56 +3,70 @@ import 'package:material_ui/material_ui.dart';
 /// Every raw colour in the app lives here. Screens never use hex values;
 /// they use `Theme.of(context).colorScheme`, [AppAccent], or these tokens.
 ///
-/// The palette follows Apple's dark appearance: true black for OLED
-/// screens, a few carefully stepped greys for raised surfaces, hairline
-/// borders, and no colour at all except SOS red: a monochrome app.
+/// The palette (Shykat's reference, Dec 2026): a deep blue-black
+/// background (#050709) with a slate-blue glow from the top ([AppBackdrop]),
+/// translucent slate glass for cards, cool white text (#EFEFEF), a grey
+/// accent (#D2D2D2), and light blue (#97CFFF) only for progress and live
+/// values. SOS stays red.
 class AppColors {
   AppColors._();
 
-  // Backgrounds, from the bottom layer up (like iOS system backgrounds).
-  static const Color background = Color(0xFF000000); // true black (OLED)
-  static const Color surface = Color(0xFF111113); // sheets, tab bar
-  static const Color surfaceHigh = Color(0xFF1C1C1E); // raised cards, snackbars
-  static const Color surfaceHighest = Color(0xFF2C2C2E); // pressed, inputs
+  // Backgrounds, from the bottom layer up.
+  static const Color background = Color(0xFF050709); // blue-black
+  /// The glow at the top of every screen: slate blue, fading to black.
+  static const Color backgroundGlow = Color(0xFF22324A);
+  static const Color backgroundGlowSoft = Color(0xFF2F4462);
 
-  // The floating tab bar and SOS circle: a solid soft graphite.
-  static const Color navBar = Color(0xFF232325);
+  /// Opaque slate: things that float over everything (sheets, snackbars,
+  /// tooltips), where see-through would hurt reading.
+  static const Color surface = Color(0xFF111822);
 
-  // The "studio" grey behind car pictures.
-  static const Color studioLight = Color(0xFF3A3A3C);
+  // Glass cards: translucent slate, so the glow behind shows through
+  // (lighter near the top of the screen, darker lower down).
+  static const Color surfaceHigh = Color(0x8C1F2935); // 55% slate
+  static const Color surfaceHighest = Color(0xB32A3644); // 70%: pressed, inputs
 
-  // Frosted glass: a whisper of white over the blur, and a hairline edge.
-  static const Color glass = Color(0x0FFFFFFF); // 6% white
-  static const Color glassBorder = Color(0x1FFFFFFF); // 12% white
+  // The floating tab bar: kept for reference (the bar is glass now).
+  static const Color navBar = Color(0xFF17202B);
 
-  // Bar glass (tab bar, Plan button): a dark tint keeps icons readable
-  // over bright pictures, a white gradient lights it from the top.
-  static const Color barGlassTint = Color(0x8C1C1C1E); // 55% graphite
-  static const Color barGlassTop = Color(0x24FFFFFF); // 14% white
-  static const Color barGlassBottom = Color(0x08FFFFFF); // 3% white
-  static const Color barGlassEdge = Color(0x33FFFFFF); // 20%: the rim
-  static const Color hairline = Color(0x2EFFFFFF); // 18%: separators
-  static const Color pressed = Color(0x14FFFFFF); // 8%: press highlight
+  // The "studio" light behind car pictures and celebrations: slate.
+  static const Color studioLight = Color(0xFF2A3A50);
 
-  // Shadows (black at 60% opacity).
-  static const Color shadow = Color(0x99000000);
+  // Frosted glass: a whisper of cool white over the blur, a hairline edge.
+  static const Color glass = Color(0x0FD6E4F5); // 6%
+  static const Color glassBorder = Color(0x24D6E4F5); // 14%
 
-  // Primary buttons: white capsules with near-black text (Apple style).
-  static const Color pill = Color(0xFFF5F5F7);
-  static const Color onPill = Color(0xFF1D1D1F);
+  // Bar glass (tab bar, Plan button): a slate tint keeps icons readable
+  // over bright pictures, a cool white gradient lights it from the top.
+  static const Color barGlassTint = Color(0x8C17202B); // 55% slate
+  static const Color barGlassTop = Color(0x24D6E4F5); // 14%
+  static const Color barGlassBottom = Color(0x08D6E4F5); // 3%
+  static const Color barGlassEdge = Color(0x33D6E4F5); // 20%: the rim
+  static const Color hairline = Color(0x29D6E4F5); // 16%: separators
+  static const Color pressed = Color(0x14D6E4F5); // 8%: press highlight
 
-  // THE accent: monochrome. EV Club uses only black, white and greys;
-  // "accent" means the brightest tone (white), with a silver gradient
-  // (white → light grey → mid grey) for the member card and highlights.
+  // Shadows (blue-black at 60% opacity).
+  static const Color shadow = Color(0x99050709);
+
+  // Primary buttons: white capsules with blue-black text.
+  static const Color pill = Color(0xFFEFEFEF);
+  static const Color onPill = Color(0xFF050709);
+
+  // The accent: grey (#D2D2D2), with a white → grey gradient for
+  // highlights and the avatar.
   static const Color accentLight = Color(0xFFFFFFFF);
-  static const Color accent = Color(0xFFE5E5EA);
-  static const Color accentDeep = Color(0xFF8E8E93);
-  static const Color onAccent = Color(0xFF111113); // text on the accent
+  static const Color accent = Color(0xFFD2D2D2);
+  static const Color accentDeep = Color(0xFF8A929E);
+  static const Color onAccent = Color(0xFF050709); // text on the accent
 
-  // Text (Apple's label colours on black).
-  static const Color textPrimary = Color(0xFFF5F5F7);
-  static const Color textSecondary = Color(0xFF98989D); // labels, captions
-  static const Color textTertiary = Color(0xFF636366); // hints, disabled
+  /// Accent 2, light blue: ONLY progress and live values (progress bars,
+  /// gauge fills, streak days, the slider).
+  static const Color accentBlue = Color(0xFF97CFFF);
+
+  // Text: cool white, and cool blue-greys for the quieter levels.
+  static const Color textPrimary = Color(0xFFEFEFEF);
+  static const Color textSecondary = Color(0xFF9AA3AF); // labels, captions
+  static const Color textTertiary = Color(0xFF5E6875); // hints, disabled
 
   // "Due soon" emphasis: monochrome, so it's the brightest white (the
   // text says what's wrong). Only SOS is ever red.

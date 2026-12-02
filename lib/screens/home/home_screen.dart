@@ -535,7 +535,7 @@ class _TickArcPainter extends CustomPainter {
         centre + dir * outer,
         Paint()
           ..color = i <= lit && progress > 0
-              ? AppColors.textPrimary
+              ? AppColors.accentBlue
               : AppColors.textPrimary.withValues(alpha: 0.16)
           ..strokeWidth = i == lit && progress > 0 ? 2.4 : 1.6
           ..strokeCap = StrokeCap.round,
@@ -602,7 +602,7 @@ class _DialPainter extends CustomPainter {
         start,
         sweep * progress,
         false,
-        stroke(AppColors.textPrimary),
+        stroke(AppColors.accentBlue),
       );
     }
   }
@@ -638,7 +638,7 @@ class _MiniBars extends StatelessWidget {
                     : 6,
                 decoration: BoxDecoration(
                   color: i == values.length - 1
-                      ? AppColors.textPrimary
+                      ? AppColors.accentBlue
                       : AppColors.textPrimary.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(3),
                 ),
@@ -1034,7 +1034,7 @@ class _RewardsCard extends ConsumerWidget {
                     child: LinearProgressIndicator(
                       value: shown.progress,
                       minHeight: 3,
-                      color: AppColors.accent,
+                      color: AppColors.accentBlue,
                       backgroundColor: AppColors.surfaceHighest,
                     ),
                   ),

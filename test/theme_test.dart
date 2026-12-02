@@ -5,16 +5,33 @@ import 'package:ev_club/theme/app_accent.dart';
 import 'package:ev_club/theme/app_colors.dart';
 import 'package:ev_club/theme/app_theme.dart';
 import 'package:ev_club/data/badge_catalog.dart';
+import 'package:ev_club/widgets/app_backdrop.dart';
 import 'package:ev_club/widgets/badge_medal.dart';
 
 void main() {
-  test('Monochrome: the accent is silver for everyone', () {
+  test('Grey accent, light blue only for progress, see-through screens', () {
     final theme = AppTheme.dark();
 
     expect(theme.brightness, Brightness.dark);
     expect(theme.colorScheme.primary, AppColors.accent);
     expect(theme.extension<AppAccent>(), AppAccent.mono);
-    expect(theme.scaffoldBackgroundColor, AppColors.background);
+    // Screens are transparent: the AppBackdrop (glow) shows behind them.
+    expect(theme.scaffoldBackgroundColor, Colors.transparent);
+    expect(theme.progressIndicatorTheme.color, AppColors.accentBlue);
+    expect(theme.sliderTheme.activeTrackColor, AppColors.accentBlue);
+  });
+
+  testWidgets('Every page sits on the backdrop', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: const Scaffold(body: Text('Page')),
+      ),
+    );
+    expect(
+      find.ancestor(of: find.text('Page'), matching: find.byType(AppBackdrop)),
+      findsOneWidget,
+    );
   });
 
   test('Red is only for SOS: no theme colour is red', () {
