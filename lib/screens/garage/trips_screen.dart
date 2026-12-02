@@ -14,6 +14,7 @@ import '../../theme/app_spacing.dart';
 import '../../utils/date_format.dart';
 import '../../utils/number_format.dart';
 import '../../widgets/circuit_view.dart';
+import '../../widgets/route_sketch.dart';
 import '../../widgets/route_thumbnail.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/speed_trace.dart';
@@ -216,8 +217,8 @@ class _SeasonStat extends StatelessWidget {
   }
 }
 
-/// One trip as a card: the route on a map thumbnail (edge to edge), the
-/// title and date, three numbers. Tap to open: a bigger map, the speed
+/// One trip as a card: a minimal sketch of the route (edge to edge), the
+/// title and date, three numbers. Tap to open: the real map, the speed
 /// trace, and the actions.
 class _TripCard extends StatelessWidget {
   const _TripCard({
@@ -250,12 +251,25 @@ class _TripCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                // The map grows when the card opens.
+                // Closed: a quiet sketch of the route. Open: the real map
+                // (it grows and cross-fades in).
                 AnimatedContainer(
                   duration: AppMotion.slow,
                   curve: AppMotion.ease,
-                  height: open ? 240 : 160,
-                  child: RouteThumbnail(route: trip.route),
+                  height: open ? 240 : 150,
+                  child: AnimatedSwitcher(
+                    duration: AppMotion.slow,
+                    child: open
+                        ? RouteThumbnail(
+                            key: const ValueKey('map'),
+                            route: trip.route,
+                          )
+                        : RouteSketch(
+                            key: const ValueKey('sketch'),
+                            route: trip.route,
+                            seed: trip.id.hashCode,
+                          ),
+                  ),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(

@@ -27,6 +27,7 @@ import 'package:ev_club/screens/sos/sos_screen.dart';
 import 'package:ev_club/services/notification_service.dart';
 import 'package:ev_club/services/route_service.dart';
 import 'package:ev_club/utils/date_format.dart';
+import 'package:ev_club/widgets/route_sketch.dart';
 import 'package:ev_club/widgets/route_thumbnail.dart';
 import 'package:ev_club/widgets/pill_nav_bar.dart';
 import 'package:ev_club/widgets/sos_button.dart';
@@ -409,13 +410,16 @@ void main() {
 
       expect(find.text('KM DRIVEN'), findsOneWidget);
       expect(find.text('${trips.length}'), findsOneWidget); // TRIPS
-      expect(find.byType(RouteThumbnail), findsWidgets); // map thumbnails
+      // Closed cards: quiet sketches, no map tiles.
+      expect(find.byType(RouteSketch), findsWidgets);
+      expect(find.byType(RouteThumbnail), findsNothing);
       expect(find.text('SPEED'), findsNothing); // all closed
 
       // Open the newest trip (the evening drive): telemetry appears.
       await tapOn(tester, find.text('Evening drive'));
       expect(find.text('SPEED'), findsOneWidget);
       expect(find.text('Full map'), findsOneWidget);
+      expect(find.byType(RouteThumbnail), findsOneWidget); // the real map
       expect(find.text('S1'), findsNothing); // no F1 sectors any more
 
       // Tapping it again closes it.
@@ -458,7 +462,7 @@ void main() {
       await tapOn(tester, find.text('Done'));
 
       expect(find.text('Evening drive'), findsOneWidget); // the newest
-      expect(find.byType(RouteThumbnail), findsWidgets);
+      expect(find.byType(RouteSketch), findsWidgets);
       expect(find.text('No route recorded'), findsNothing);
       // Something to draw now: the offer is gone.
       expect(find.text('Add sample trips'), findsNothing);
