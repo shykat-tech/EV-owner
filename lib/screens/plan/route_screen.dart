@@ -78,6 +78,28 @@ class RouteScreen extends ConsumerWidget {
                 creditAlignment: Alignment.topRight,
               ),
             ),
+            // Dark fades, like the live trip: at the top (behind the back
+            // button and status bar) and at the bottom, so the map melts
+            // into the panel. IgnorePointer: touches pass to the map.
+            Positioned.fill(
+              child: IgnorePointer(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        AppColors.background.withValues(alpha: 0.9),
+                        AppColors.background.withValues(alpha: 0),
+                        AppColors.background.withValues(alpha: 0),
+                        AppColors.background.withValues(alpha: 0.95),
+                      ],
+                      stops: const [0, 0.22, 0.38, 0.6],
+                    ),
+                  ),
+                ),
+              ),
+            ),
             _RouteSheet(
               children: [
                 Text(

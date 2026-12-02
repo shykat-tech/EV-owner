@@ -3,7 +3,7 @@ import 'dart:ui' show PathMetric;
 
 // `show LatLng`: latlong2 also has a class called Path, which would hide
 // Flutter's drawing Path. We only need LatLng from it.
-import 'package:latlong2/latlong.dart' show LatLng;
+import 'package:latlong2/latlong.dart' show Distance, LatLng, LengthUnit;
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
@@ -13,6 +13,23 @@ import '../theme/app_colors.dart';
 ///
 /// Plain functions (no widgets), so they're easy to test.
 abstract final class CircuitGeometry {
+  /// A route that never gets further than this from its start (metres)
+  /// has nothing to draw: the car (or the emulator) didn't move.
+  static const minSpreadMetres = 30.0;
+
+  /// True if the route moved far enough to be drawn as a circuit.
+  static bool isDrawable(List<LatLng> route) {
+    if (route.length < 2) return false;
+    const distance = Distance(roundResult: false);
+    for (final point in route) {
+      if (distance.as(LengthUnit.Meter, route.first, point) >=
+          minSpreadMetres) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   /// More points than this are thinned out first (smoothing is per point).
   static const _maxPoints = 120;
 
@@ -179,6 +196,10 @@ class _CircuitViewState extends State<CircuitView>
 
   @override
   Widget build(BuildContext context) {
+    // Nothing to draw: say so, instead of an empty card.
+    if (!CircuitGeometry.isDrawable(widget.route)) {
+      return const _NoRoute();
+    }
     return Semantics(
       label: 'Route of the trip',
       image: true,
@@ -232,7 +253,12 @@ class _CircuitPainter extends CustomPainter {
     final path = _pathFor(size);
     if (path == null) return;
     // PathMetric: measures the line, so we can cut pieces out of it.
-    final metric = path.computeMetrics().first;
+    // A line with no length (all points in one spot) can't be measured.
+    // toList(): the metrics can only be walked ONCE, so keep them.
+    final metrics = path.computeMetrics().toList();
+    if (metrics.isEmpty) return;
+    final metric = metrics.first;
+    if (metric.length < 1) return;
     final length = metric.length;
     final drawn = length * progress.value;
     final width = (size.shortestSide / 40).clamp(2.5, 5.0);
@@ -359,4 +385,55 @@ class _CircuitPainter extends CustomPainter {
   @override
   bool shouldRepaint(_CircuitPainter old) =>
       old.route != route || old.labelStyle != labelStyle;
+}
+
+/// Shown when a trip has no route to draw (the car didn't move, or GPS
+/// had no fix): a faint dashed loop with a start flag, and a short note.
+class _NoRoute extends StatelessWidget {
+  const _NoRoute();
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const CustomPaint(size: Size(96, 40), painter: _DashedLoopPainter()),
+          const SizedBox(height: 8),
+          Text(
+            'No route recorded',
+            style: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(color: AppColors.textTertiary),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A faint dashed oval (an empty track) with a small dot where it starts.
+class _DashedLoopPainter extends CustomPainter {
+  const _DashedLoopPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final oval = (Offset.zero & size).deflate(2);
+    final metric = (Path()..addOval(oval)).computeMetrics().first;
+    final dash = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round
+      ..color = AppColors.textTertiary.withValues(alpha: 0.6);
+    for (var d = 0.0; d < metric.length; d += 10) {
+      canvas.drawPath(metric.extractPath(d, d + 5), dash);
+    }
+    canvas.drawCircle(
+      metric.getTangentForOffset(0)!.position,
+      3.5,
+      Paint()..color = AppColors.textSecondary,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_DashedLoopPainter old) => false;
 }

@@ -74,6 +74,18 @@ void main() {
     });
   });
 
+  test('A route that never moved is not drawable', () {
+    const spot = LatLng(23.79, 90.40);
+    expect(CircuitGeometry.isDrawable(const []), isFalse);
+    expect(CircuitGeometry.isDrawable(const [spot, spot, spot]), isFalse);
+    // ~11 m of GPS jitter: still "didn't move".
+    expect(
+      CircuitGeometry.isDrawable(const [spot, LatLng(23.7901, 90.40)]),
+      isFalse,
+    );
+    expect(CircuitGeometry.isDrawable(straightNorth().route), isTrue);
+  });
+
   group('CircuitGeometry.fit', () {
     const size = Size(300, 150);
 

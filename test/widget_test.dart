@@ -403,6 +403,28 @@ void main() {
       expect(find.text('SECTORS'), findsNothing);
     });
 
+    testWidgets('Trips: a trip that never moved shows a placeholder', (
+      tester,
+    ) async {
+      final start = DateTime.now().subtract(const Duration(hours: 3));
+      final still = Trip(
+        id: 'still',
+        startedAt: start,
+        endedAt: start.add(const Duration(seconds: 20)),
+        distanceKm: 0,
+        route: const [LatLng(23.79, 90.40), LatLng(23.79, 90.40)],
+        times: [start, start.add(const Duration(seconds: 20))],
+      );
+      await startApp(tester, owner: testOwner, trips: [still]);
+      await tapOn(tester, find.byTooltip('Garage'));
+      await tapOn(tester, find.text('Trips'));
+
+      expect(find.text('No route recorded'), findsOneWidget);
+      // Opening it doesn't crash either.
+      await tapOn(tester, find.text(still.title));
+      expect(find.text('Replay'), findsOneWidget);
+    });
+
     testWidgets('Trips: an old trip without times explains why', (
       tester,
     ) async {
