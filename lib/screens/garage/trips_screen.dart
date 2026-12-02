@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../models/trip.dart';
 import '../../models/trip_telemetry.dart';
+import '../../data/demo_trips.dart';
 import '../../providers/trips_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_icons.dart';
@@ -53,6 +54,18 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
         ),
       );
     }
+  }
+
+  /// Adds the sample drives (around Dhaka, with full telemetry). Skips
+  /// any already added, so tapping twice doesn't duplicate them.
+  Future<void> _addSamples() async {
+    HapticFeedback.lightImpact();
+    final have = {for (final t in ref.read(tripsProvider)) t.id};
+    final samples = [
+      for (final trip in DemoTrips.samples(DateTime.now()))
+        if (!have.contains(trip.id)) trip,
+    ];
+    await ref.read(tripsProvider.notifier).addAll(samples);
   }
 
   void _delete(Trip trip) {
@@ -136,6 +149,10 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
                   color: AppColors.textSecondary,
                 ),
               ),
+            // Prototype: nothing drawable yet → offer sample drives, so
+            // the circuit cards can be seen.
+            if (!trips.any((t) => CircuitGeometry.isDrawable(t.route)))
+              _SampleTripsCard(onAdd: _addSamples),
           ]),
           for (final trip in trips)
             Padding(
@@ -512,6 +529,56 @@ class _SectorTile extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// "No routes to show yet": offers sample drives (prototype only), with a
+/// faint circuit drawn on the card as a hint of what's coming.
+class _SampleTripsCard extends StatelessWidget {
+  const _SampleTripsCard({required this.onAdd});
+
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final textTheme = Theme.of(context).textTheme;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: AppSpacing.md),
+      child: Container(
+        padding: const EdgeInsets.all(AppSpacing.md),
+        decoration: AppShapes.frostedCard(),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Icon(AppIcons.route, size: 28, color: AppColors.accentBlue),
+            const SizedBox(width: AppSpacing.md),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('No routes to show yet', style: textTheme.titleSmall),
+                  Text(
+                    'Add a few sample drives around Dhaka to see them as '
+                    'circuits.',
+                    style: textTheme.bodySmall?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  OutlinedButton(
+                    onPressed: onAdd,
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                    ),
+                    child: const Text('Add sample trips'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

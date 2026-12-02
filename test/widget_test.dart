@@ -23,6 +23,7 @@ import 'package:ev_club/screens/sos/sos_screen.dart';
 import 'package:ev_club/services/notification_service.dart';
 import 'package:ev_club/services/route_service.dart';
 import 'package:ev_club/utils/date_format.dart';
+import 'package:ev_club/widgets/circuit_view.dart';
 import 'package:ev_club/widgets/pill_nav_bar.dart';
 import 'package:ev_club/widgets/sos_button.dart';
 
@@ -423,6 +424,21 @@ void main() {
       // Opening it doesn't crash either.
       await tapOn(tester, find.text(still.title));
       expect(find.text('Replay'), findsOneWidget);
+    });
+
+    testWidgets('Trips: Add sample trips fills the list with circuits', (
+      tester,
+    ) async {
+      await startApp(tester, owner: testOwner);
+      await tapOn(tester, find.byTooltip('Garage'));
+      await tapOn(tester, find.text('Trips'));
+
+      await tapOn(tester, find.text('Add sample trips'));
+      expect(find.text('Evening drive'), findsOneWidget); // the newest
+      expect(find.byType(CircuitView), findsWidgets);
+      expect(find.text('No route recorded'), findsNothing);
+      // Something to draw now: the offer is gone.
+      expect(find.text('Add sample trips'), findsNothing);
     });
 
     testWidgets('Trips: an old trip without times explains why', (

@@ -98,8 +98,28 @@ class DemoTrips {
         _trip('n3', _dhakaToCoxsBazar, at(20, 6, 0), 64),
       ],
       '+8801912345678' => [_trip('t1', _hatirjheelLap, at(2, 17, 50), 30)],
-      _ => const [],
+      _ => samples(now), // any other account
     };
+  }
+
+  /// Five sample drives for any account (Trips → "Add sample trips"):
+  /// a lake loop, a city run, a suburb run, the Padma Bridge road and a
+  /// long road trip to Cox's Bazar, all with full telemetry.
+  static List<Trip> samples(DateTime now) {
+    DateTime at(int daysAgo, int hour, int minute) =>
+        DateTime(now.year, now.month, now.day - daysAgo, hour, minute);
+    return [
+      _trip('s1', [..._hatirjheelLap, ..._hatirjheelLap], at(1, 18, 40), 32),
+      _trip('s2', _gulshanToUttara, at(2, 8, 15), 30),
+      _trip(
+        's3',
+        [..._gulshanToUttara, ..._uttaraToGazipur],
+        at(4, 16, 30),
+        42,
+      ),
+      _trip('s4', _dhakaToPadma, at(6, 7, 10), 68),
+      _trip('s5', _dhakaToCoxsBazar, at(12, 6, 0), 64),
+    ];
   }
 
   /// Builds a trip along [waypoints] starting at [start], cruising at
