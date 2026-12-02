@@ -29,12 +29,21 @@ void main() {
     }
   });
 
-  test('One typeface (Inter), tight tracking on big titles', () {
+  test('Sora for headings, Inter for reading, tight big titles', () {
     final textTheme = AppTheme.dark().textTheme;
 
-    expect(textTheme.displaySmall?.fontFamily, AppTheme.sans);
+    // Headings and big numbers: Sora.
+    expect(textTheme.displayLarge?.fontFamily, AppTheme.display);
+    expect(textTheme.displaySmall?.fontFamily, AppTheme.display);
+    expect(textTheme.headlineMedium?.fontFamily, AppTheme.display);
+    expect(textTheme.titleLarge?.fontFamily, AppTheme.display);
+    // Row titles, body, labels: Inter.
+    expect(textTheme.titleMedium?.fontFamily, AppTheme.sans);
     expect(textTheme.bodyMedium?.fontFamily, AppTheme.sans);
+    expect(textTheme.labelLarge?.fontFamily, AppTheme.sans);
+    // Both keep the Bangla fallback (for ৳ and Bangla text).
     expect(textTheme.bodyMedium?.fontFamilyFallback, AppTheme.banglaFallback);
+    expect(textTheme.displaySmall?.fontFamilyFallback, AppTheme.banglaFallback);
     // Large titles are set tight, like Apple's.
     expect(textTheme.displaySmall!.letterSpacing, lessThan(0));
   });

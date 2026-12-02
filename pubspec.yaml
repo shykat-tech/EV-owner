@@ -108,7 +108,17 @@ flutter:
   # EV Club fonts (all SIL Open Font License, see assets/fonts/licenses).
   # The family names here are what we use in lib/theme/app_theme.dart.
   fonts:
-    - family: Inter # the one typeface (Apple-like, open licence)
+    - family: Sora # headings and big numbers (open licence, OFL)
+      fonts:
+        - asset: assets/fonts/Sora-Light.ttf
+          weight: 300
+        - asset: assets/fonts/Sora-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/Sora-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Sora-Bold.ttf
+          weight: 700
+    - family: Inter # body text, labels and buttons (open licence, OFL)
       fonts:
         - asset: assets/fonts/Inter-Regular.ttf
           weight: 400

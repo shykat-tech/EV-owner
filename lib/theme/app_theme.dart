@@ -8,18 +8,22 @@ import 'app_spacing.dart';
 /// Builds the app's [ThemeData]: colours, text styles and the default look
 /// of every widget (buttons, cards, inputs, sheets, page transitions).
 ///
-/// The goal is Apple-level polish on Android: one typeface used with
-/// care, continuous corners, hairline borders, no Material ink ripples,
+/// The goal is Apple-level polish on Android: two typefaces used with
+/// care (Sora for headings, Inter for reading), continuous corners, hairline borders, no Material ink ripples,
 /// iOS-style page transitions and bouncy scrolling.
 class AppTheme {
   AppTheme._();
 
   // Font family names: must match the `family:` names in pubspec.yaml.
+  /// Inter: body text, labels, buttons, row titles (made for reading).
   static const String sans = 'Inter';
+
+  /// Sora: headings and big numbers (geometric, a bit wider: character).
+  static const String display = 'Sora';
   static const List<String> banglaFallback = ['NotoSansBengali'];
 
-  /// One typeface, Inter (the closest open font to Apple's San Francisco),
-  /// on Apple's type scale. Big sizes get NEGATIVE letter spacing (tight,
+  /// Two typefaces on Apple's type scale: Sora for display, headline and
+  /// titleLarge (see [_withDisplayFont]), Inter for everything else. Big sizes get NEGATIVE letter spacing (tight,
   /// like iPhone large titles), small sizes slightly positive (airy).
   static const TextTheme _textTheme = TextTheme(
     // Hero numbers ("৳2,350", the trip clock).
@@ -122,6 +126,22 @@ class AppTheme {
     ),
   );
 
+  /// Puts Sora on the headline styles: display (hero numbers, large
+  /// titles), headline (titles) and titleLarge. The smaller titles stay
+  /// Inter: Sora is wide, and rows read better in Inter at 14–16 px.
+  static TextTheme _withDisplayFont(TextTheme t) {
+    TextStyle? sora(TextStyle? style) => style?.copyWith(fontFamily: display);
+    return t.copyWith(
+      displayLarge: sora(t.displayLarge),
+      displayMedium: sora(t.displayMedium),
+      displaySmall: sora(t.displaySmall),
+      headlineLarge: sora(t.headlineLarge),
+      headlineMedium: sora(t.headlineMedium),
+      headlineSmall: sora(t.headlineSmall),
+      titleLarge: sora(t.titleLarge),
+    );
+  }
+
   /// The dark theme: monochrome, with silver as the accent.
   static ThemeData dark() {
     const accent = AppAccent.mono;
@@ -148,13 +168,16 @@ class AppTheme {
       onError: AppColors.onPill,
     );
 
-    // Same text styles, plus: one family, default text colour, and the
-    // Bangla fallback (if a character isn't in Inter, try NotoSansBengali).
-    final textTheme = _textTheme.apply(
-      fontFamily: sans,
-      bodyColor: AppColors.textPrimary,
-      displayColor: AppColors.textPrimary,
-      fontFamilyFallback: banglaFallback,
+    // Same text styles, plus: Inter everywhere, default text colour, and
+    // the Bangla fallback (a character missing from the font, like ৳, is
+    // taken from NotoSansBengali). Then Sora for the big styles.
+    final textTheme = _withDisplayFont(
+      _textTheme.apply(
+        fontFamily: sans,
+        bodyColor: AppColors.textPrimary,
+        displayColor: AppColors.textPrimary,
+        fontFamilyFallback: banglaFallback,
+      ),
     );
 
     // The iOS page transition (slide in from the right, previous page
