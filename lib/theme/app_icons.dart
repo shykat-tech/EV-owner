@@ -298,6 +298,11 @@ abstract final class AppIcons {
     fontFamily: _font,
     fontPackage: _package,
   ); // rosette
+  static const badgeFill = IconData(
+    0xf7c4,
+    fontFamily: _font,
+    fontPackage: _package,
+  ); // same glyph (there is no filled rosette)
   static const lock = IconData(
     0xf4c9,
     fontFamily: _font,

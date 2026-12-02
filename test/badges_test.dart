@@ -5,6 +5,7 @@ import 'package:ev_club/models/car.dart';
 import 'package:ev_club/models/club_badge.dart';
 import 'package:ev_club/models/trip.dart';
 import 'package:ev_club/providers/badges_provider.dart';
+import 'package:ev_club/utils/date_format.dart';
 
 /// A car with only what the badges need.
 Car car({DateTime? deliveredAt, OdometerReading? odometer}) => Car(
@@ -134,5 +135,25 @@ void main() {
     );
     expect(loaded.odometer?.km, 860);
     expect(loaded.deliveredAt, DateTime(2025, 3, 12));
+  });
+
+  group('Greeting', () {
+    test('follows the time of day', () {
+      expect(greetingFor(DateTime(2026, 12, 2, 6)), 'Good morning');
+      expect(greetingFor(DateTime(2026, 12, 2, 13)), 'Good afternoon');
+      expect(greetingFor(DateTime(2026, 12, 2, 19)), 'Good evening');
+      expect(greetingFor(DateTime(2026, 12, 2, 2)), 'Good evening');
+    });
+
+    test('knows when it changes next', () {
+      expect(
+        nextGreetingChange(DateTime(2026, 12, 2, 10, 30)),
+        DateTime(2026, 12, 2, 12),
+      );
+      expect(
+        nextGreetingChange(DateTime(2026, 12, 2, 22)),
+        DateTime(2026, 12, 3, 5), // tomorrow morning
+      );
+    });
   });
 }

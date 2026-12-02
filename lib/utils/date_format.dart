@@ -76,3 +76,21 @@ String formatMonthLong(DateTime date) => _monthsLong[date.month - 1];
 
 /// "Mon"
 String formatWeekdayShort(DateTime date) => _weekdays[date.weekday - 1];
+
+/// "Good morning" (5:00–11:59), "Good afternoon" (12:00–16:59) or
+/// "Good evening" (17:00–4:59, so late at night it's still evening).
+String greetingFor(DateTime time) {
+  final hour = time.hour;
+  if (hour >= 5 && hour < 12) return 'Good morning';
+  if (hour >= 12 && hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
+/// The next moment [greetingFor] changes: the coming 5:00, 12:00 or 17:00.
+DateTime nextGreetingChange(DateTime time) {
+  for (final hour in const [5, 12, 17]) {
+    final candidate = DateTime(time.year, time.month, time.day, hour);
+    if (candidate.isAfter(time)) return candidate;
+  }
+  return DateTime(time.year, time.month, time.day + 1, 5); // tomorrow 5:00
+}

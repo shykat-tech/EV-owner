@@ -21,7 +21,8 @@ import '../../widgets/motion.dart';
 import '../../widgets/sos_button.dart';
 import '../sos/sos_screen.dart';
 
-/// Profile tab: the owner's name, earned medals, QR pass and details.
+/// Profile (opened from the avatar on Home, over the tabs): the owner's
+/// name, earned medals, QR pass, SOS and details.
 /// Emergency contacts and language come later.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -74,6 +75,9 @@ class ProfileScreen extends ConsumerWidget {
     final accent = AppAccent.of(context);
 
     return Scaffold(
+      // The back chevron floats over the glow (no bar background).
+      extendBodyBehindAppBar: true,
+      appBar: AppBar(backgroundColor: Colors.transparent),
       body: DecoratedBox(
         // A soft silver glow behind the card, like a product shot.
         decoration: BoxDecoration(
@@ -91,7 +95,7 @@ class ProfileScreen extends ConsumerWidget {
             AppSpacing.lg,
             MediaQuery.paddingOf(context).top + AppSpacing.xxl,
             AppSpacing.lg,
-            AppSpacing.bottomClearance,
+            AppSpacing.xxl, // no tab bar on this page
           ),
           children: staggered([
             // The big name, the owner's medals, then the QR pass.
@@ -114,7 +118,7 @@ class ProfileScreen extends ConsumerWidget {
             const SizedBox(height: AppSpacing.lg),
             Center(
               child: FilledButton.icon(
-                onPressed: () => context.go('/profile/pass'),
+                onPressed: () => context.push('/profile/pass'),
                 icon: const Icon(AppIcons.qrCode),
                 label: const Text('Show my QR'),
               ),
@@ -129,7 +133,7 @@ class ProfileScreen extends ConsumerWidget {
               label: 'Car details',
               // `?.toString()`: the plate as text, or null → "Add plate".
               value: owner.car.plate?.toString() ?? 'Add number plate',
-              onTap: () => context.go('/profile/car'),
+              onTap: () => context.push('/profile/car'),
             ),
             _ListRow(
               label: 'Notifications',
@@ -183,7 +187,7 @@ class _EarnedMedals extends ConsumerWidget {
 
     final extra = earned.length - _shown;
     return Pressable(
-      onTap: () => context.go('/home/rewards'),
+      onTap: () => context.go('/rewards'),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [

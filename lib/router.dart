@@ -122,6 +122,24 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const SosScreen(),
       ),
 
+      // Profile: no longer a tab. Opened from the avatar on Home with
+      // context.push, full screen over the tabs (it's outside the shell),
+      // so Back / edge-swipe returns to Home.
+      GoRoute(
+        path: '/profile',
+        builder: (context, state) => const ProfileScreen(),
+        routes: [
+          GoRoute(
+            path: 'car', // /profile/car: car details, odometer, plate
+            builder: (context, state) => const CarDetailsScreen(),
+          ),
+          GoRoute(
+            path: 'pass', // /profile/pass: member QR
+            builder: (context, state) => const MemberPassScreen(),
+          ),
+        ],
+      ),
+
       // A badge just unlocked: full screen over everything, opened by
       // AppShell with context.push. ?more=2 → "+ 2 more badges".
       GoRoute(
@@ -135,7 +153,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         ),
       ),
 
-      // The shell: the frame with the 5 tabs + SOS around the current screen.
+      // The shell: the frame with the 3 tabs (Home, Garage, Rewards).
       // Each "branch" is one tab with its own back history.
       StatefulShellRoute(
         builder: (context, state, navigationShell) {
@@ -159,36 +177,6 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: '/home',
                 builder: (context, state) => const HomeScreen(),
                 routes: [
-                  GoRoute(
-                    path: 'rewards', // /home/rewards: badges + rewards
-                    builder: (context, state) => const RewardsScreen(),
-                    routes: [
-                      GoRoute(
-                        path: 'badge/:badgeId',
-                        builder: (context, state) => BadgeDetailsScreen(
-                          badgeId: state.pathParameters['badgeId']!,
-                        ),
-                        routes: [
-                          // The QR to show at the partner for this reward.
-                          GoRoute(
-                            path: 'pass',
-                            builder: (context, state) {
-                              final reward = BadgeCatalog.byId(
-                                state.pathParameters['badgeId']!,
-                              )?.reward;
-                              return MemberPassScreen(
-                                title: 'Reward',
-                                note: reward == null
-                                    ? null
-                                    : 'Show this at ${reward.partnerName}: '
-                                          '${reward.offer}.',
-                              );
-                            },
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
                   // Club and Concierge open from Home (3 tabs: Home, Garage,
                   // Profile), so Back returns to Home.
                   GoRoute(
@@ -320,16 +308,32 @@ final routerProvider = Provider<GoRouter>((ref) {
             preload: true,
             routes: [
               GoRoute(
-                path: '/profile',
-                builder: (context, state) => const ProfileScreen(),
+                path: '/rewards', // the Rewards tab: badges + rewards
+                builder: (context, state) => const RewardsScreen(),
                 routes: [
                   GoRoute(
-                    path: 'pass', // /profile/pass: member QR
-                    builder: (context, state) => const MemberPassScreen(),
-                  ),
-                  GoRoute(
-                    path: 'car', // /profile/car: car details + number plate
-                    builder: (context, state) => const CarDetailsScreen(),
+                    path: 'badge/:badgeId',
+                    builder: (context, state) => BadgeDetailsScreen(
+                      badgeId: state.pathParameters['badgeId']!,
+                    ),
+                    routes: [
+                      // The QR to show at the partner for this reward.
+                      GoRoute(
+                        path: 'pass',
+                        builder: (context, state) {
+                          final reward = BadgeCatalog.byId(
+                            state.pathParameters['badgeId']!,
+                          )?.reward;
+                          return MemberPassScreen(
+                            title: 'Reward',
+                            note: reward == null
+                                ? null
+                                : 'Show this at ${reward.partnerName}: '
+                                      '${reward.offer}.',
+                          );
+                        },
+                      ),
+                    ],
                   ),
                 ],
               ),

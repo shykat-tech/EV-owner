@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 import 'dart:ui' show ImageFilter, TileMode;
 
@@ -83,7 +84,7 @@ class HomeScreen extends ConsumerWidget {
                 _SectionHeader(
                   title: 'Rewards',
                   action: 'See all',
-                  onAction: () => context.go('/home/rewards'),
+                  onAction: () => context.go('/rewards'),
                 ),
                 const _RewardsCard(),
               ]),
@@ -95,41 +96,107 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-/// Avatar (opens Profile) on the left, notifications on the right.
-class _Header extends StatelessWidget {
+/// Avatar (opens Profile) with the greeting and name beside it on the
+/// left, notifications on the right.
+///
+/// Stateful only for the greeting: a [Timer] switches "Good morning" to
+/// "Good afternoon" at 12:00 (and so on) if the app stays open.
+class _Header extends StatefulWidget {
   const _Header({required this.owner});
 
   final Owner owner;
 
   @override
+  State<_Header> createState() => _HeaderState();
+}
+
+class _HeaderState extends State<_Header> {
+  Timer? _timer;
+  String _greeting = greetingFor(DateTime.now());
+
+  @override
+  void initState() {
+    super.initState();
+    _scheduleNextGreeting();
+  }
+
+  /// One timer that fires exactly when the greeting changes (no polling),
+  /// then plans the next one.
+  void _scheduleNextGreeting() {
+    final now = DateTime.now();
+    _timer = Timer(nextGreetingChange(now).difference(now), () {
+      setState(() => _greeting = greetingFor(DateTime.now()));
+      _scheduleNextGreeting();
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel(); // like a useEffect cleanup
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final owner = widget.owner;
     final accent = AppAccent.of(context);
+    final textTheme = Theme.of(context).textTheme;
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
       child: Row(
         children: [
-          Pressable(
-            onTap: () => context.go('/profile'),
-            child: Semantics(
-              button: true,
-              label: 'Profile',
-              child: Container(
-                width: 44,
-                height: 44,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: accent.gradient, // silver
-                ),
-                child: Text(
-                  owner.firstName.isEmpty ? '' : owner.firstName[0],
-                  style: Theme.of(context).textTheme.titleMedium
-                      ?.copyWith(color: accent.onAccent),
+          // Avatar + greeting are one tap target: the whole group opens
+          // Profile (push: Back returns here).
+          Expanded(
+            child: Tooltip(
+              message: 'Profile',
+              child: Pressable(
+                onTap: () => context.push('/profile'),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: accent.gradient, // silver
+                      ),
+                      child: Text(
+                        owner.firstName.isEmpty ? '' : owner.firstName[0],
+                        style: textTheme.titleMedium?.copyWith(
+                          color: accent.onAccent,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.sm + AppSpacing.xs),
+                    Flexible(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            _greeting,
+                            style: textTheme.bodySmall?.copyWith(
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                          Text(
+                            owner.firstName,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: textTheme.titleMedium,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
           ),
-          const Spacer(),
+          const SizedBox(width: AppSpacing.md),
           GlassIconButton(
             icon: AppIcons.bell,
             tooltip: 'Notifications',
@@ -164,11 +231,12 @@ class _Welcome extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // The name is in the header now; this line is about the car.
           Text(
-            'Welcome back, ${owner.firstName}.',
+            'Your ${owner.car.displayName},',
             style: style?.copyWith(color: AppColors.textSecondary),
           ),
-          Text('Your ${owner.car.displayName}, at a glance.', style: style),
+          Text('at a glance.', style: style),
         ],
       ),
     );
@@ -880,7 +948,7 @@ class _RewardsCard extends ConsumerWidget {
     if (shown == null) return const SizedBox.shrink();
 
     return _Card(
-      onTap: () => context.go('/home/rewards'),
+      onTap: () => context.go('/rewards'),
       child: Row(
         children: [
           BadgeMedal(

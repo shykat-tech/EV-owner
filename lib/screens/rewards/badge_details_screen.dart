@@ -109,8 +109,7 @@ class BadgeDetailsScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.lg),
           if (reward != null && unlocked != null)
             FilledButton.icon(
-              onPressed: () =>
-                  context.go('/home/rewards/badge/${badge.id}/pass'),
+              onPressed: () => context.go('/rewards/badge/${badge.id}/pass'),
               icon: const Icon(AppIcons.qrCode),
               label: const Text('Use reward'),
             ),

@@ -18,6 +18,7 @@ import 'package:ev_club/providers/location_provider.dart';
 import 'package:ev_club/providers/storage_provider.dart';
 import 'package:ev_club/screens/sos/sos_screen.dart';
 import 'package:ev_club/services/notification_service.dart';
+import 'package:ev_club/utils/date_format.dart';
 import 'package:ev_club/widgets/badge_medal.dart';
 import 'package:ev_club/widgets/pill_nav_bar.dart';
 import 'package:ev_club/widgets/sos_button.dart';
@@ -177,7 +178,7 @@ void main() {
 
       // It ends by itself and opens Home: no button to press.
       await tester.pumpAndSettle();
-      expect(find.text('Welcome back, Nadia.'), findsOneWidget);
+      expect(find.text('Nadia'), findsOneWidget); // header, beside the avatar
       expect(find.byType(PillNavBar), findsOneWidget);
 
       // Saved on the phone, with the car our team set up.
@@ -198,8 +199,9 @@ void main() {
     testWidgets('Splash goes straight to Home', (tester) async {
       await startApp(tester, owner: testOwner);
 
-      expect(find.text('Welcome back, Rahim.'), findsOneWidget);
-      expect(find.textContaining('BYD Seal'), findsWidgets);
+      expect(find.text('Rahim'), findsOneWidget);
+      expect(find.text(greetingFor(DateTime.now())), findsOneWidget);
+      expect(find.text('Your BYD Seal,'), findsOneWidget);
     });
 
     testWidgets('Home fits a small phone without overflow', (tester) async {
@@ -213,13 +215,48 @@ void main() {
       expect(find.text('Coming up'), findsOneWidget);
     });
 
+    testWidgets('Three tabs: Home, Garage, Rewards (no Profile tab)', (
+      tester,
+    ) async {
+      await startApp(tester, owner: rahim);
+      final bar = find.byType(PillNavBar);
+      for (final tab in ['Home', 'Garage', 'Rewards']) {
+        expect(
+          find.descendant(of: bar, matching: find.byTooltip(tab)),
+          findsOneWidget,
+        );
+      }
+      expect(
+        find.descendant(of: bar, matching: find.byTooltip('Profile')),
+        findsNothing,
+      );
+
+      await tapOn(tester, find.byTooltip('Rewards'));
+      expect(find.text('NEXT UP'), findsOneWidget);
+    });
+
+    testWidgets('The avatar opens Profile over the tabs; Back returns', (
+      tester,
+    ) async {
+      await startApp(tester, owner: testOwner);
+      await tapOn(tester, find.byTooltip('Profile')); // avatar + greeting
+
+      expect(find.text('Rahim Ahmed'), findsOneWidget);
+      expect(find.byType(PillNavBar), findsNothing); // full screen
+
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(find.text('Your BYD Seal,'), findsOneWidget);
+      expect(find.byType(PillNavBar), findsOneWidget);
+    });
+
     testWidgets('Tapping a tab shows that screen', (tester) async {
       await startApp(tester, owner: testOwner);
 
       await tapOn(tester, find.byTooltip('Garage'));
 
       expect(find.text('Charging log'), findsOneWidget);
-      expect(find.text('Welcome back, Rahim.'), findsNothing);
+      expect(find.text('at a glance.'), findsNothing);
     });
 
     testWidgets('Documents opens on top of Garage, tabs stay visible', (
@@ -503,7 +540,7 @@ void main() {
 
       await tapOn(tester, find.text('Cancel'));
       expect(find.text('Sending SOS in'), findsNothing);
-      expect(find.byType(PillNavBar), findsOneWidget);
+      expect(find.text('Emergency SOS'), findsOneWidget); // back on Profile
     });
 
     testWidgets('SOS: countdown ends → Help screen → I am safe', (
@@ -524,7 +561,7 @@ void main() {
 
       await tapOn(tester, find.text('I am safe'));
       expect(find.text("Glad you're safe. SOS closed."), findsOneWidget);
-      expect(find.byType(PillNavBar), findsOneWidget);
+      expect(find.text('Emergency SOS'), findsOneWidget); // back on Profile
     });
 
     testWidgets('SOS: Request flatbed tow opens a concierge chat', (

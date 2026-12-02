@@ -13,12 +13,12 @@ import '../../widgets/badge_medal.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/section_label.dart';
 
-/// Home → Rewards: the next badge, km and years, every medal (earned and
+/// The Rewards tab: the next badge, km and years, every medal (earned and
 /// locked) and the partner rewards that come with them.
 class RewardsScreen extends ConsumerWidget {
   const RewardsScreen({super.key});
 
-  static const path = '/home/rewards';
+  static const path = '/rewards';
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -75,7 +75,7 @@ class RewardsScreen extends ConsumerWidget {
           Align(
             alignment: Alignment.centerRight,
             child: TextButton(
-              onPressed: () => context.go('/profile/car'),
+              onPressed: () => context.push('/profile/car'),
               child: const Text('Update odometer'),
             ),
           ),

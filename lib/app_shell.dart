@@ -9,7 +9,8 @@ import 'screens/rewards/badge_unlocked_screen.dart';
 import 'widgets/pill_nav_bar.dart';
 import 'theme/app_icons.dart';
 
-/// The main frame of the app: 3 bottom tabs (Home, Garage, Profile).
+/// The main frame of the app: 3 bottom tabs (Home, Garage, Rewards).
+/// Profile opens from the avatar on Home.
 ///
 /// go_router builds this and passes in [navigationShell], which knows
 /// the current tab and shows that tab's screen.
@@ -75,9 +76,9 @@ class _AppShellState extends ConsumerState<AppShell> {
       label: 'Garage',
     ),
     PillNavItem(
-      icon: AppIcons.profile,
-      selectedIcon: AppIcons.profileFill,
-      label: 'Profile',
+      icon: AppIcons.badge,
+      selectedIcon: AppIcons.badgeFill,
+      label: 'Rewards',
     ),
   ];
 
@@ -97,7 +98,7 @@ class _AppShellState extends ConsumerState<AppShell> {
       // so the glass blur has something to blur.
       extendBody: true,
       body: navigationShell,
-      // Three tabs: Home, Garage, Profile. (SOS lives on Profile.)
+      // Three tabs: Home, Garage, Rewards. (SOS lives on Profile.)
       bottomNavigationBar: PillNavBar(
         items: _tabs,
         currentIndex: navigationShell.currentIndex,
