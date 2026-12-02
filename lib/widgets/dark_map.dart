@@ -24,13 +24,16 @@ class DarkTileLayer extends StatelessWidget {
 /// (OpenStreetMap's licence requires it). Put it last in the children.
 /// FittedBox: shrinks on narrow screens instead of overflowing.
 class MapCredit extends StatelessWidget {
-  const MapCredit({super.key});
+  const MapCredit({super.key, this.alignment = Alignment.bottomRight});
+
+  /// Where the label sits (top right when a panel covers the bottom).
+  final Alignment alignment;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Align(
-      alignment: Alignment.bottomRight,
+      alignment: alignment,
       child: Container(
         margin: const EdgeInsets.all(AppSpacing.xs),
         padding: const EdgeInsets.symmetric(

@@ -5,6 +5,7 @@ import 'app_colors.dart';
 import 'app_icons.dart';
 import 'app_spacing.dart';
 import '../widgets/app_backdrop.dart';
+import '../widgets/glass_nav_icon.dart';
 
 /// Builds the app's [ThemeData]: colours, text styles and the default look
 /// of every widget (buttons, cards, inputs, sheets, page transitions).
@@ -214,11 +215,13 @@ class AppTheme {
       iconTheme: const IconThemeData(color: AppColors.textPrimary, size: 22),
 
       // Every back / close button in the app: iOS chevron and xmark.
+      // Every Back / Close button: a translucent glass circle, like the
+      // tab bar (GlassNavIcon), with the iOS chevron or ×.
       actionIconTheme: ActionIconThemeData(
         backButtonIconBuilder: (context) =>
-            const Icon(AppIcons.chevronLeft, size: 24),
+            const GlassNavIcon(icon: AppIcons.chevronLeft),
         closeButtonIconBuilder: (context) =>
-            const Icon(AppIcons.close, size: 22),
+            const GlassNavIcon(icon: AppIcons.close, iconSize: 18),
       ),
 
       appBarTheme: AppBarTheme(
@@ -309,7 +312,13 @@ class AppTheme {
         inactiveTrackColor: AppColors.surfaceHighest,
         thumbColor: AppColors.pill,
         overlayColor: Colors.transparent,
-        valueIndicatorColor: AppColors.surface,
+        // The bubble above the thumb while dragging ("75%"): light, with
+        // dark text, so it reads on the dark page.
+        valueIndicatorColor: AppColors.pill,
+        valueIndicatorTextStyle: TextStyle(
+          color: AppColors.onPill,
+          fontWeight: FontWeight.w600,
+        ),
       ),
 
       dividerTheme: const DividerThemeData(

@@ -15,9 +15,20 @@ import 'dark_map.dart';
 /// Chargers near the road pop in as the line reaches them; the ones
 /// you'll stop at are bright, with a white ring.
 class PlannedRouteMap extends StatefulWidget {
-  const PlannedRouteMap({super.key, required this.plan});
+  const PlannedRouteMap({
+    super.key,
+    required this.plan,
+    this.fitPadding = const EdgeInsets.all(AppSpacing.xxl),
+    this.creditAlignment = Alignment.bottomRight,
+  });
 
   final TripPlan plan;
+
+  /// Room around the route when the camera frames it (e.g. a big bottom
+  /// padding when a panel covers the lower part of the map).
+  final EdgeInsets fitPadding;
+
+  final Alignment creditAlignment;
 
   @override
   State<PlannedRouteMap> createState() => _PlannedRouteMapState();
@@ -69,7 +80,7 @@ class _PlannedRouteMapState extends State<PlannedRouteMap>
       options: MapOptions(
         initialCameraFit: CameraFit.coordinates(
           coordinates: route,
-          padding: const EdgeInsets.all(AppSpacing.xxl),
+          padding: widget.fitPadding,
         ),
       ),
       children: [
@@ -155,7 +166,8 @@ class _PlannedRouteMapState extends State<PlannedRouteMap>
             );
           },
         ),
-        const MapCredit(),
+        // Below the status bar when it's at the top.
+        SafeArea(child: MapCredit(alignment: widget.creditAlignment)),
       ],
     );
   }

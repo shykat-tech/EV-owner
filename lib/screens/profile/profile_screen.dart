@@ -74,16 +74,7 @@ class ProfileScreen extends ConsumerWidget {
     final textTheme = Theme.of(context).textTheme;
 
     return Scaffold(
-      appBar: AppBar(
-        // Our own round glass back button instead of the plain chevron.
-        automaticallyImplyLeading: false,
-        leadingWidth: AppSpacing.md + 40,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: AppSpacing.md),
-          child: Center(child: _BackButton(onPressed: () => context.pop())),
-        ),
-        title: Text('My Profile', style: textTheme.titleLarge),
-      ),
+      appBar: AppBar(title: Text('My Profile', style: textTheme.titleLarge)),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.md,
@@ -391,41 +382,6 @@ class _SosPanel extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// The round glass back button of the reference: 40 px, a frosted fill,
-/// a faint rim and a small chevron.
-class _BackButton extends StatelessWidget {
-  const _BackButton({required this.onPressed});
-
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return Tooltip(
-      message: 'Back',
-      child: Pressable(
-        onTap: onPressed,
-        child: Container(
-          width: 40,
-          height: 40,
-          alignment: Alignment.center,
-          decoration: const BoxDecoration(
-            shape: BoxShape.circle,
-            color: AppColors.surfaceHigh,
-            border: Border.fromBorderSide(
-              BorderSide(color: AppColors.cardEdge, width: 0.8),
-            ),
-          ),
-          child: const Icon(
-            AppIcons.chevronLeft,
-            size: 20,
-            color: AppColors.textPrimary,
-          ),
-        ),
       ),
     );
   }

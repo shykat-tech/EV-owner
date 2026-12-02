@@ -1,3 +1,5 @@
+import 'dart:ui' show ImageFilter;
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,7 +14,6 @@ import '../../theme/app_icons.dart';
 import '../../theme/app_spacing.dart';
 import '../../utils/date_format.dart';
 import '../../utils/number_format.dart';
-import '../../widgets/motion.dart';
 import '../../widgets/planned_route_map.dart';
 import '../garage/live_trip_screen.dart';
 
@@ -48,7 +49,8 @@ class RouteScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final destination = Destinations.byId(request.destinationId);
     final plan = ref.watch(tripPlanProvider(request));
-    final mapHeight = MediaQuery.sizeOf(context).height * 0.42;
+    final screenHeight = MediaQuery.sizeOf(context).height;
+    final topInset = MediaQuery.paddingOf(context).top;
 
     return Scaffold(
       extendBodyBehindAppBar: true, // the map runs under the back button
@@ -59,67 +61,99 @@ class RouteScreen extends ConsumerWidget {
         loading: () => _Loading(to: destination?.name ?? ''),
         error: (error, _) =>
             _Failed(onRetry: () => ref.invalidate(tripPlanProvider(request))),
-        data: (plan) => ListView(
-          padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+        // The map fills the screen; the details sit in a dark frosted
+        // panel you can drag up or down; Start is pinned at the bottom.
+        data: (plan) => Stack(
           children: [
-            SizedBox(
-              height: mapHeight,
-              child: PlannedRouteMap(plan: plan),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.lg,
-                AppSpacing.lg,
-                AppSpacing.lg,
-                0,
+            Positioned.fill(
+              child: PlannedRouteMap(
+                plan: plan,
+                // Frame the route in the part above the panel.
+                fitPadding: EdgeInsets.fromLTRB(
+                  AppSpacing.xl,
+                  topInset + AppSpacing.xxl,
+                  AppSpacing.xl,
+                  screenHeight * _RouteSheet.start + AppSpacing.lg,
+                ),
+                creditAlignment: Alignment.topRight,
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: staggered([
-                  Text(
-                    'To ${destination?.name ?? ''}',
-                    style: Theme.of(context).textTheme.headlineMedium,
-                  ),
+            ),
+            _RouteSheet(
+              children: [
+                Text(
+                  'To ${destination?.name ?? ''}',
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                _Summary(plan: plan),
+                if (plan.approximate) ...[
                   const SizedBox(height: AppSpacing.md),
-                  _Summary(plan: plan),
-                  if (plan.approximate) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    const _Note(
-                      icon: AppIcons.warning,
-                      text:
-                          'Offline: this is an estimate from a straight '
-                          'line. Connect to the internet for the real road.',
-                    ),
-                  ],
-                  if (plan.needsPortableCharger) ...[
-                    const SizedBox(height: AppSpacing.md),
-                    const _Note(
-                      icon: AppIcons.warning,
-                      text:
-                          'No charger on part of this route. Bring your '
-                          'portable charger: on a normal socket it takes '
-                          'about 10 hours or more, so plan an overnight stop.',
-                    ),
-                  ],
-                  const SizedBox(height: AppSpacing.lg),
-                  _Timeline(plan: plan, destination: destination?.name ?? ''),
-                  const SizedBox(height: AppSpacing.lg),
-                  FilledButton.icon(
-                    onPressed: () => _start(context, ref),
-                    icon: const Icon(AppIcons.navigation),
-                    label: const Text('Start this trip'),
+                  const _Note(
+                    icon: AppIcons.warning,
+                    text:
+                        'Offline: this is an estimate from a straight '
+                        'line. Connect to the internet for the real road.',
                   ),
-                  const SizedBox(height: AppSpacing.sm),
-                  Text(
-                    'Range from your car’s real-world figure. We plan to '
-                    'arrive at every charger with at least '
-                    '${TripPlanner.reservePercent.round()}% and charge to '
-                    '${TripPlanner.chargeToPercent.round()}%.',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodySmall
-                        ?.copyWith(color: AppColors.textTertiary),
+                ],
+                if (plan.needsPortableCharger) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  const _Note(
+                    icon: AppIcons.warning,
+                    text:
+                        'No charger on part of this route. Bring your '
+                        'portable charger: on a normal socket it takes '
+                        'about 10 hours or more, so plan an overnight stop.',
                   ),
-                ]),
+                ],
+                const SizedBox(height: AppSpacing.lg),
+                _Timeline(plan: plan, destination: destination?.name ?? ''),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  'Range from your car’s real-world figure. We plan to '
+                  'arrive at every charger with at least '
+                  '${TripPlanner.reservePercent.round()}% and charge to '
+                  '${TripPlanner.chargeToPercent.round()}%.',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodySmall
+                      ?.copyWith(color: AppColors.textTertiary),
+                ),
+              ],
+            ),
+            // Start, pinned at the bottom over the panel, on a fade so the
+            // text scrolling under it doesn't clash.
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [
+                      AppColors.background.withValues(alpha: 0),
+                      AppColors.background.withValues(alpha: 0.92),
+                    ],
+                    stops: const [0, 0.45],
+                  ),
+                ),
+                child: SafeArea(
+                  top: false,
+                  minimum: const EdgeInsets.fromLTRB(
+                    AppSpacing.lg,
+                    AppSpacing.xl,
+                    AppSpacing.lg,
+                    AppSpacing.md,
+                  ),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: () => _start(context, ref),
+                      icon: const Icon(AppIcons.navigation),
+                      label: const Text('Start this trip'),
+                    ),
+                  ),
+                ),
               ),
             ),
           ],
@@ -400,6 +434,80 @@ class _Node extends StatelessWidget {
               size: 16,
               color: bright ? AppColors.onAccent : AppColors.textPrimary,
             ),
+    );
+  }
+}
+
+/// The dark frosted panel over the map: starts at [start] of the screen
+/// height, drags up to [max] (the whole timeline) or down to [min] (more
+/// map). A DraggableScrollableSheet hands its scroll controller to the
+/// list inside, so dragging the list moves the panel first.
+class _RouteSheet extends StatelessWidget {
+  const _RouteSheet({required this.children});
+
+  final List<Widget> children;
+
+  static const double start = 0.44;
+  static const double min = 0.24;
+  static const double max = 0.9;
+
+  @override
+  Widget build(BuildContext context) {
+    return DraggableScrollableSheet(
+      initialChildSize: start,
+      minChildSize: min,
+      maxChildSize: max,
+      snap: true,
+      snapSizes: const [start],
+      builder: (context, controller) => ClipRRect(
+        borderRadius: const BorderRadius.vertical(
+          top: Radius.circular(AppRadius.xl),
+        ),
+        // Frosted: the map blurs behind the dark glass.
+        child: BackdropFilter(
+          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  AppColors.surface.withValues(alpha: 0.78),
+                  AppColors.background.withValues(alpha: 0.9),
+                ],
+              ),
+              border: const Border(
+                top: BorderSide(color: AppColors.cardEdge, width: 0.8),
+              ),
+            ),
+            child: ListView(
+              controller: controller,
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.lg,
+                AppSpacing.sm,
+                AppSpacing.lg,
+                // Room for the pinned Start button.
+                AppSpacing.xxl * 2 + AppSpacing.lg,
+              ),
+              children: [
+                // The grab handle.
+                Center(
+                  child: Container(
+                    width: 36,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: AppSpacing.md),
+                    decoration: BoxDecoration(
+                      color: AppColors.textTertiary,
+                      borderRadius: BorderRadius.circular(AppRadius.pill),
+                    ),
+                  ),
+                ),
+                ...children,
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }
