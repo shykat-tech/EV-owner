@@ -57,6 +57,10 @@ class Car {
   /// screens fall back to the side view.
   String? get angleImagePath => imagePath?.replaceFirst('.webp', '_3q.webp');
 
+  /// The side view for Home's hero card: byd_seal.webp →
+  /// byd_seal_side.webp. May not exist yet; Home falls back to [imagePath].
+  String? get sideImagePath => imagePath?.replaceFirst('.webp', '_side.webp');
+
   /// Car → Map, so it can be saved as JSON text on the phone.
   Map<String, Object?> toJson() => {
     'brand': brand,

@@ -131,3 +131,71 @@ List<Widget> staggered(List<Widget> children) => [
   for (final (index, child) in children.indexed)
     Reveal(index: index, child: child),
 ];
+
+/// A slow, endless 0 → 1 loop for subtle ambient motion: a breathing
+/// glow ([reverse] true: 0 → 1 → 0, eased) or a light sweep ([reverse]
+/// false: 0 → 1, then again from 0).
+///
+/// With the phone's "Remove animations" on it doesn't run at all and
+/// holds [still]. (Tests switch that on, so pumpAndSettle can finish.)
+class AmbientLoop extends StatefulWidget {
+  const AmbientLoop({
+    super.key,
+    required this.duration,
+    required this.builder,
+    this.reverse = true,
+    this.still = 0.5,
+    this.child,
+  });
+
+  final Duration duration;
+  final bool reverse;
+  final double still;
+
+  /// Builds the frame for the current value [t] (0 → 1). [child] is
+  /// passed through untouched (built once, cheaper).
+  final Widget Function(BuildContext context, double t, Widget? child) builder;
+  final Widget? child;
+
+  @override
+  State<AmbientLoop> createState() => _AmbientLoopState();
+}
+
+class _AmbientLoopState extends State<AmbientLoop>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: widget.duration,
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _controller.stop();
+      _controller.value = widget.still;
+    } else if (!_controller.isAnimating) {
+      _controller.repeat(reverse: widget.reverse);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      child: widget.child,
+      builder: (context, child) {
+        final t = widget.reverse
+            ? Curves.easeInOut.transform(_controller.value)
+            : _controller.value;
+        return widget.builder(context, t, child);
+      },
+    );
+  }
+}

@@ -18,6 +18,7 @@ import 'package:ev_club/data/demo_trips.dart';
 import 'package:ev_club/providers/concierge_provider.dart';
 import 'package:ev_club/providers/location_provider.dart';
 import 'package:ev_club/providers/storage_provider.dart';
+import 'package:ev_club/screens/home/hero_car_card.dart';
 import 'package:ev_club/screens/sos/sos_screen.dart';
 import 'package:ev_club/services/notification_service.dart';
 import 'package:ev_club/services/route_service.dart';
@@ -221,7 +222,7 @@ void main() {
 
       expect(find.text('Rahim'), findsOneWidget);
       expect(find.text(greetingFor(DateTime.now())), findsOneWidget);
-      expect(find.text('Your BYD Seal,'), findsOneWidget);
+      expect(find.text('BYD Seal'), findsOneWidget); // the hero card
     });
 
     testWidgets('Home fits a small phone without overflow', (tester) async {
@@ -266,7 +267,7 @@ void main() {
 
       await tester.pageBack();
       await tester.pumpAndSettle();
-      expect(find.text('Your BYD Seal,'), findsOneWidget);
+      expect(find.text('BYD Seal'), findsOneWidget); // the hero card
       expect(find.byType(PillNavBar), findsOneWidget);
     });
 
@@ -422,13 +423,42 @@ void main() {
       expect(find.text('Trip deleted'), findsOneWidget);
     });
 
+    testWidgets('Home: hero card, gauges in order, events, concierge last', (
+      tester,
+    ) async {
+      await startApp(tester, owner: rahim);
+
+      // The hero card: chip, name, plate placeholder, highlights.
+      expect(find.byType(HeroCarCard), findsOneWidget);
+      expect(find.text('ADD YOUR DOCUMENTS'), findsOneWidget); // none yet
+      expect(find.text('ODOMETER'), findsOneWidget);
+      expect(find.text('860 km'), findsWidgets); // hero + Driven gauge
+
+      // Gauge cards, left to right: Driven, This month, Charging price…
+      final driven = tester.getTopLeft(find.text('Driven'));
+      final month = tester.getTopLeft(find.text('This month'));
+      final price = tester.getTopLeft(find.text('Charging price'));
+      expect(driven.dx, lessThan(month.dx));
+      expect(month.dx, lessThan(price.dx));
+
+      // Rewards comes before the Concierge, which is last.
+      await tester.scrollUntilVisible(
+        find.text('Need anything?'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      final rewards = tester.getTopLeft(find.text('Rewards').first);
+      final concierge = tester.getTopLeft(find.text('Concierge'));
+      expect(rewards.dy, lessThan(concierge.dy));
+    });
+
     testWidgets('Tapping a tab shows that screen', (tester) async {
       await startApp(tester, owner: testOwner);
 
       await tapOn(tester, find.byTooltip('Garage'));
 
       expect(find.text('Charging log'), findsOneWidget);
-      expect(find.text('at a glance.'), findsNothing);
+      expect(find.byType(HeroCarCard), findsNothing); // Home is hidden
     });
 
     testWidgets('Documents opens on top of Garage, tabs stay visible', (
