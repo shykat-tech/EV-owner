@@ -3,11 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../providers/onboarding_provider.dart';
+import '../../providers/sign_in_provider.dart';
 import '../../theme/app_spacing.dart';
 import 'onboarding_step.dart';
 
-/// Onboarding step 3: the SMS code. In the prototype, any 6 digits work.
+/// Sign-in step 2: the SMS code. In the prototype, any 6 digits work.
 class OtpScreen extends ConsumerStatefulWidget {
   const OtpScreen({super.key});
 
@@ -30,7 +30,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   void _verify() {
     if (!_formKey.currentState!.validate()) return;
     // Prototype: no real check. Phase 8 verifies the code on the server.
-    context.go('/onboarding/car');
+    context.go('/onboarding/arrival');
   }
 
   void _resend() {
@@ -41,10 +41,11 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final phone = ref.watch(onboardingProvider.select((draft) => draft.phone));
+    // `?.` and `??`: no account (shouldn't happen, the router checks) → ''.
+    final phone = ref.watch(signInProvider)?.phone ?? '';
 
     return OnboardingStep(
-      step: 3,
+      step: 2,
       title: 'Enter the code',
       subtitle: 'Sent to $phone. In this prototype, any 6 digits work.',
       children: [

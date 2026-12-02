@@ -22,13 +22,13 @@ import 'screens/garage/trip_summary_screen.dart';
 import 'screens/garage/trips_screen.dart';
 import 'screens/home/home_screen.dart';
 import 'screens/home/member_card_screen.dart';
-import 'screens/onboarding/car_select_screen.dart';
-import 'screens/onboarding/card_reveal_screen.dart';
-import 'screens/onboarding/name_screen.dart';
+import 'providers/sign_in_provider.dart';
+import 'screens/onboarding/arrival_screen.dart';
 import 'screens/onboarding/onboarding_shell.dart';
 import 'screens/onboarding/otp_screen.dart';
 import 'screens/onboarding/phone_screen.dart';
 import 'screens/onboarding/welcome_screen.dart';
+import 'screens/profile/car_details_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/sos/sos_screen.dart';
 import 'widgets/fading_branches.dart';
@@ -36,9 +36,9 @@ import 'widgets/member_card.dart';
 import 'screens/splash/splash_screen.dart';
 
 /// The app's router: every screen and its path, plus the rule that
-/// sends people to onboarding until they've finished it.
+/// sends people to sign-in until they've signed in.
 final routerProvider = Provider<GoRouter>((ref) {
-  // true once onboarding is done. A ValueNotifier is a tiny listenable
+  // true once signed in. A ValueNotifier is a tiny listenable
   // value: go_router re-checks `redirect` every time it changes.
   final isOnboarded = ValueNotifier<bool>(ref.read(ownerProvider) != null);
   ref.listen(ownerProvider, (previous, next) {
@@ -63,6 +63,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       final inOnboarding = path.startsWith('/onboarding');
       if (!isOnboarded.value && !inOnboarding) return '/onboarding';
       if (isOnboarded.value && inOnboarding) return '/home';
+      // The Code step and the arrival scene need the account found on the
+      // Phone step (it's lost on a hot restart): start from Phone again.
+      final needsAccount =
+          path == '/onboarding/otp' || path == '/onboarding/arrival';
+      if (needsAccount && ref.read(signInProvider) == null) {
+        return '/onboarding/phone';
+      }
       return null;
     },
     routes: [
@@ -71,10 +78,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const SplashScreen(),
       ),
 
-      // Onboarding: no tabs, no SOS button. Welcome → name → phone → code
-      // live in a ShellRoute: OnboardingShell (the video) stays on screen
-      // and only the step in front changes. Car and card leave the shell
-      // (parentNavigatorKey: root) for their own studio scene.
+      // Sign-in: no tabs. Welcome → phone → code live in a ShellRoute:
+      // OnboardingShell (the video) stays on screen and only the step in
+      // front changes. The arrival scene leaves the shell
+      // (parentNavigatorKey: root) for its own studio scene.
       ShellRoute(
         builder: (context, state, child) =>
             OnboardingShell(path: state.uri.path, child: child),
@@ -84,11 +91,6 @@ final routerProvider = Provider<GoRouter>((ref) {
             pageBuilder: (context, state) =>
                 _stepPage(state, const WelcomeScreen()),
             routes: [
-              GoRoute(
-                path: 'name',
-                pageBuilder: (context, state) =>
-                    _stepPage(state, const NameScreen()),
-              ),
               GoRoute(
                 path: 'phone',
                 pageBuilder: (context, state) =>
@@ -100,16 +102,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                     _stepPage(state, const OtpScreen()),
               ),
               GoRoute(
-                path: 'car',
+                path: 'arrival',
                 parentNavigatorKey: rootNavigatorKey,
                 pageBuilder: (context, state) =>
-                    _scenePage(state, const CarSelectScreen()),
-              ),
-              GoRoute(
-                path: 'card',
-                parentNavigatorKey: rootNavigatorKey,
-                pageBuilder: (context, state) =>
-                    _scenePage(state, const CardRevealScreen()),
+                    _scenePage(state, const ArrivalScreen()),
               ),
             ],
           ),
@@ -293,6 +289,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                       heroTag: MemberCard.profileHeroTag,
                     ),
                   ),
+                  GoRoute(
+                    path: 'car', // /profile/car: car details + number plate
+                    builder: (context, state) => const CarDetailsScreen(),
+                  ),
                 ],
               ),
             ],
@@ -338,7 +338,7 @@ CustomTransitionPage<void> _stepPage(GoRouterState state, Widget child) {
   );
 }
 
-/// A new scene (car studio, card reveal): a slow fade, like a film cut
+/// A new scene (the arrival): a slow fade, like a film cut
 /// through black.
 CustomTransitionPage<void> _scenePage(GoRouterState state, Widget child) {
   return CustomTransitionPage<void>(

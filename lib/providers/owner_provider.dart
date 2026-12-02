@@ -2,10 +2,11 @@ import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/number_plate.dart';
 import '../models/owner.dart';
 import 'storage_provider.dart';
 
-/// The signed-up owner, or null if onboarding isn't finished yet.
+/// The signed-in owner, or null if nobody has signed in yet.
 ///
 /// Any widget can read it with `ref.watch(ownerProvider)` and will rebuild
 /// when it changes (like a global useState / Zustand store).
@@ -25,7 +26,7 @@ class OwnerNotifier extends Notifier<Owner?> {
     return Owner.fromJson(jsonDecode(saved) as Map<String, Object?>);
   }
 
-  /// Saves the owner (end of onboarding). The UI updates right away.
+  /// Saves the owner (end of sign-in). The UI updates right away.
   Future<void> save(Owner owner) async {
     state = owner;
     await ref
@@ -33,7 +34,14 @@ class OwnerNotifier extends Notifier<Owner?> {
         .setString(_storageKey, jsonEncode(owner.toJson()));
   }
 
-  /// Forgets the owner, so onboarding starts again (demo / sign out).
+  /// Saves the car's number plate (Profile → Car details).
+  Future<void> updatePlate(NumberPlate plate) async {
+    final owner = state;
+    if (owner == null) return; // not signed in: nothing to update
+    await save(owner.withCar(owner.car.withPlate(plate)));
+  }
+
+  /// Forgets the owner: signs out, back to Welcome.
   Future<void> clear() async {
     state = null;
     await ref.read(sharedPreferencesProvider).remove(_storageKey);

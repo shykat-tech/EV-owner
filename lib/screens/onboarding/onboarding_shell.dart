@@ -3,7 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/cinematic_backdrop.dart';
 
-/// The frame around Welcome → Name → Phone → Code.
+/// The frame around Welcome → Phone → Code.
 ///
 /// go_router builds it once (a ShellRoute) and only swaps [child]
 /// (the step's screen). So the video behind keeps playing between steps,
@@ -17,9 +17,8 @@ class OnboardingShell extends StatelessWidget {
 
   /// Which camera position each step uses.
   static int stageFor(String path) => switch (path) {
-    '/onboarding/name' => 1,
-    '/onboarding/phone' => 2,
-    '/onboarding/otp' => 3,
+    '/onboarding/phone' => 1,
+    '/onboarding/otp' => 2,
     _ => 0, // Welcome
   };
 

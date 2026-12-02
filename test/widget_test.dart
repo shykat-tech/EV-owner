@@ -130,68 +130,60 @@ void main() {
       expect(find.byType(PillNavBar), findsNothing); // no tabs in onboarding
     });
 
-    testWidgets('Name and phone steps check what you type', (tester) async {
+    testWidgets('Phone step checks the format and unknown numbers', (
+      tester,
+    ) async {
       await startApp(tester);
-      await tapOn(tester, find.text('Get started'));
-
-      await tapOn(tester, find.text('Continue'));
-      expect(find.text('Please enter your name'), findsOneWidget);
-
-      await tester.enterText(find.byType(TextFormField), 'Nadia Islam');
-      await tapOn(tester, find.text('Continue'));
-      expect(find.text('Nice to meet you, Nadia.'), findsOneWidget);
+      await tapOn(tester, find.text('Sign in'));
 
       await tapOn(tester, find.text('Send code'));
       expect(
         find.text('Enter a 10-digit number, e.g. 1712345678'),
         findsOneWidget,
       );
+
+      // Right format, but our team never created this account.
+      await tester.enterText(find.byType(TextFormField), '1555555555');
+      await tapOn(tester, find.text('Send code'));
+      expect(find.textContaining("isn't registered"), findsOneWidget);
+      expect(find.text('Enter the code'), findsNothing);
     });
 
-    testWidgets('Full onboarding saves the owner and opens Home', (
+    testWidgets('Signing in loads the account the admin created', (
       tester,
     ) async {
       final prefs = await startApp(tester);
 
-      // Welcome → name → phone
-      await tapOn(tester, find.text('Get started'));
-      await tester.enterText(find.byType(TextFormField), 'Nadia Islam');
-      await tapOn(tester, find.text('Continue'));
+      // Welcome → phone (Nadia's account exists in MemberAccounts).
+      await tapOn(tester, find.text('Sign in'));
       await tester.enterText(find.byType(TextFormField), '1812345678');
       await tapOn(tester, find.text('Send code'));
 
-      // OTP: typing 6 digits continues automatically.
+      // Code: typing 6 digits continues automatically.
       expect(find.text('Enter the code'), findsOneWidget);
       await tester.enterText(find.byType(TextFormField), '123456');
+
+      // The arrival scene: halfway through, the greeting is showing.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1500));
+      expect(find.text('Welcome,'), findsOneWidget);
+      expect(find.text('Nadia.'), findsOneWidget);
+
+      // It ends by itself and opens Home: no button to press.
       await tester.pumpAndSettle();
-
-      // Car: brand (its first model + colour are pre-selected) → swipe to
-      // the 2nd model → continue.
-      expect(find.text('Which EV do you drive?'), findsOneWidget);
-      await tapOn(tester, find.text('MG'));
-      expect(find.text('MG4'), findsOneWidget);
-      await tester.drag(find.byType(PageView), const Offset(-250, 0));
-      await tester.pumpAndSettle();
-      await tapOn(tester, find.text('Continue'));
-
-      // Card reveal.
-      expect(find.text('Welcome to the club,'), findsOneWidget);
-      expect(find.text('Nadia'), findsOneWidget);
-      await tapOn(tester, find.text('Enter the club'));
-
-      // Home, with the new owner.
       expect(find.text('Welcome back, Nadia.'), findsOneWidget);
       expect(find.byType(PillNavBar), findsOneWidget);
 
-      // Saved on the phone.
+      // Saved on the phone, with the car our team set up.
       final saved = Owner.fromJson(
         jsonDecode(prefs.getString('owner')!) as Map<String, Object?>,
       );
       expect(saved.name, 'Nadia Islam');
       expect(saved.phone, '+8801812345678');
-      expect(saved.car.displayName, 'MG ZS EV');
+      expect(saved.car.displayName, 'BYD Seal');
+      expect(saved.car.plate.toString(), 'Dhaka Metro-GA 21-4410');
 
-      // Notification permission is asked once, at the end of onboarding.
+      // Notification permission is asked once, at the end of sign-in.
       expect(notifications.permissionRequests, 1);
     });
   });
@@ -535,11 +527,45 @@ void main() {
       expect(find.text('${second.goingCount} members going'), findsOneWidget);
     });
 
-    testWidgets('Restart onboarding from Profile', (tester) async {
+    testWidgets('Add a number plate in Car details', (tester) async {
+      final prefs = await startApp(tester, owner: testOwner); // no plate yet
+      await tapOn(tester, find.byTooltip('Profile'));
+
+      await tapOn(tester, find.text('Add number plate'));
+      expect(find.text('Car details'), findsOneWidget);
+      expect(find.text('BYD Seal'), findsOneWidget);
+
+      // Save is disabled until the number is complete.
+      final save = find.widgetWithText(FilledButton, 'Save plate');
+      await tester.scrollUntilVisible(
+        save,
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(tester.widget<FilledButton>(save).onPressed, isNull);
+
+      // Pick Chatto Metro + KHA, type 6 digits: the dash is added for you.
+      await tapOn(tester, find.text('Chatto Metro'));
+      await tapOn(tester, find.text('KHA'));
+      await tester.enterText(find.byType(TextField), '114455');
+      await tester.pumpAndSettle();
+      expect(find.text('11-4455'), findsWidgets); // field + plate preview
+
+      await tapOn(tester, save);
+
+      // Back on Profile, the row shows the plate; it's saved on the phone.
+      expect(find.text('Chatto Metro-KHA 11-4455'), findsOneWidget);
+      final saved = Owner.fromJson(
+        jsonDecode(prefs.getString('owner')!) as Map<String, Object?>,
+      );
+      expect(saved.car.plate?.toString(), 'Chatto Metro-KHA 11-4455');
+    });
+
+    testWidgets('Sign out from Profile', (tester) async {
       final prefs = await startApp(tester, owner: testOwner);
       await tapOn(tester, find.byTooltip('Profile'));
 
-      await tapOn(tester, find.text('Restart onboarding (demo)'));
+      await tapOn(tester, find.text('Sign out'));
 
       expect(find.text('A private club for EV owners'), findsOneWidget);
       expect(prefs.getString('owner'), isNull);

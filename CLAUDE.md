@@ -62,11 +62,11 @@ plus a web panel (separate project, Next.js) for our team and car brands.
 | Garage    | Documents, charging log, charging map, trips                                                      |
 | (Club)    | From Home "See all": events, partner privileges                                                     |
 | (Concierge) | From Home "Need anything?": chat with our team, quick requests, request status                  |
-| Profile   | Membership card, **Emergency SOS** (hold 3 s), car details, emergency contacts, language, notifications |
+| Profile   | Membership card, **Emergency SOS** (hold 3 s), Car details (`/profile/car`: read-only car + number plate), emergency contacts, language, notifications, Sign out |
 
 ### Flows (screens in order)
 
-1. **Onboarding (cinematic):** Splash → Welcome (glass "Get started") → name → phone → OTP (any code works) → pick brand, model (swipe), colour → membership card reveal (animated) → Home. Welcome → OTP share one background video that never restarts: each step plays the next 3 s of it and holds on the last frame (Welcome 0–3 headlight → wheel, Name 3–6 seats → rear, Phone 6–9 mirror → front, OTP 9–10 lights on). Later, AI detects the car model from a photo (Phase 11).
+1. **Sign-in (cinematic, Shykat Dec 2026):** our team creates the account in the admin panel (name, phone, member number, brand, model, colour). The owner only signs in: Splash → Welcome (glass "Sign in") → phone (must match an account, else "isn't registered") → OTP (any code works) → arrival scene (~2.6 s: "Welcome, Rahim." + own car glides in, then Home by itself). Welcome → OTP share one background video that never restarts: Welcome 0–3 s, Phone 3–6 s, OTP 6–10 s (to the end, lights on). The owner adds the number plate later in Profile → Car details (structured: area chips, class letters, number auto-formatted "12-3456").
 2. **Home, card and moments:** Home → full-screen card with QR → milestone screen (1,000 km, 1 year with the car, birthday) with Share.
 3. **Document reminders:** Garage → Documents list (expiry dates, due-soon highlighted) → Add document (type, photo, expiry date) → local notification 30 and 7 days before expiry.
 4. **Charging:** Charging log (monthly BDT and kWh totals, sessions) → Log a session (date, station, kWh, cost BDT) → Charging map (fixed list of Dhaka stations, distance, Directions opens Google Maps). No live availability.
@@ -85,6 +85,8 @@ plus a web panel (separate project, Next.js) for our team and car brands.
 | Partner privileges and Moments | In the prototype.                                           |
 | Panel users                    | Our team and car brands (brands see only their own owners). |
 | Platform                       | Android only for now. iOS maybe later.                      |
+| Accounts                       | Created by our team in the admin panel (incl. car). Owner signs in with phone + OTP; can only set the number plate. No self sign-up. |
+| Membership card                | Being replaced by rewards and badges (new-flow feature 2).  |
 
 ---
 
@@ -138,7 +140,7 @@ Package name: `com.codesign.ev_club`.
 - **Home (option A of the gauge board https://claude.ai/artifact/CM9FSeiyMCfZFco9ibS4rf):** avatar (→ Profile) + bell → two-tone welcome ("Welcome back, Rahim." grey / "Your BYD Seal, at a glance." white, large, w400) → sideways **frosted-glass** gauge cards (`_GaugeCard`: label, graphic, `Text.rich` value + unit; `BackdropFilter.grouped` blur 18, no border) floating over the top of the car (`_GaugesOverCar`: the car's stage slides 48 px up under the row, so only the roof tip is under the glass, inside one `BackdropGroup`); a fixed `_TopRightLight` (soft white radial glow from the screen's top-right corner) sits behind the whole page: next document (`_TickArc`, fills over the last 30 days) · charging price ৳/kWh (`_Dial` 0–25) · this month kWh (`_MiniBars`) · driven km (`_Dial` = progress to the next 1,000 km) → the car, large, running off the right edge (sharp below the cards) → Coming up (next 2 events, "See all" → Club) → Concierge card → Membership card (Hero → QR). **No borders on cards** (fill and spacing only; chips and inputs keep outlines). Only our own data (no car systems).
 - **Tab bar:** a compact graphite capsule centred at the bottom (`PillNavBar` without `trailing`: width = 76 px per tab), 3 tabs: Home, Garage (gauge icon), Profile. A white circle slides to the selected tab (circles placed so the first/last sit exactly `_inset` from the ends) and the icon turns filled. Tooltips carry the names (tests use `find.byTooltip`). No blur, no border. Tabs are preloaded; screens cross-fade (`FadingBranches`). `AppSpacing.navBar` 96, `bottomClearance` 120.
 - **Blur is opt-in** (`GlassPanel(blur: true)`), only over pictures/video (onboarding card); over black it costs a lot and adds nothing.
-- **Cinematic onboarding:** `ShellRoute` → `OnboardingShell` + `CinematicBackdrop(stage)` behind Welcome/name/phone/OTP. `assets/video/onboarding.mp4` (from Shykat's video: 720×1280, 10 s, audio removed, steering-wheel badges blurred with ffmpeg) plays `CinematicBackdrop.partFor(stage)` = 3 s per step, then holds (`_StoryVideo`: a `Timer` pauses at the part's end; forward continues seamlessly, back replays that part). `onboarding_poster.webp` (first frame) shows while loading, if the phone can't play it, and as a still when "Remove animations" is on (tests switch it on). No video/poster → drawn night-drive scene. Each step also pushes in slightly and darkens. Videos must be brand-neutral (no logos/badges) and licensed for app use. Steps = transparent screens with one glass card (`OnboardingStep`), page transition fade + rise (`_stepPage`); car and card are separate scenes (`_scenePage`, fade). `GlassButton` = "Apple glass" rounded box, only on Welcome.
+- **Cinematic onboarding:** `ShellRoute` → `OnboardingShell` + `CinematicBackdrop(stage)` behind Welcome/phone/OTP (stages 0–2; `lastStage` plays to the video's end). `assets/video/onboarding.mp4` (from Shykat's video: 720×1280, 10 s, audio removed, steering-wheel badges blurred with ffmpeg) plays `CinematicBackdrop.partFor(stage)` = 3 s per step, then holds (`_StoryVideo`: a `Timer` pauses at the part's end; forward continues seamlessly, back replays that part). `onboarding_poster.webp` (first frame) shows while loading, if the phone can't play it, and as a still when "Remove animations" is on (tests switch it on). No video/poster → drawn night-drive scene. Each step also pushes in slightly and darkens. Videos must be brand-neutral (no logos/badges) and licensed for app use. Steps = transparent screens with one glass card (`OnboardingStep`), page transition fade + rise (`_stepPage`); car and card are separate scenes (`_scenePage`, fade). `GlassButton` = "Apple glass" rounded box, only on Welcome.
 - **Car pictures in the owner's colour:** `CarImage` uses `<image>_<colour>.webp` (e.g. `byd_seal_arctic_blue.webp`) if it exists, else recolours the base photo with a colour matrix (approximate). Used in the car picker carousel and on Home. Real brand photos are copyrighted: demo only; brands upload their own via the admin panel (Phase 9).
 - **Second car angle:** `Car.angleImagePath` = `<image>_3q.webp` (three-quarter front). Missing → the Garage shows the side view mirrored. Needed: `assets/cars/byd_seal_3q.webp`.
 - **No hard-coded colours, font sizes or spacing in screens.** Use `Theme.of(context).colorScheme` / `.textTheme`, and `AppSpacing` / `AppRadius`. Raw values live only in `lib/theme/`.
@@ -156,12 +158,12 @@ lib/
   app_shell.dart         # tabs + SOS (Phase 1)
   router.dart            # go_router config (Phase 1b)
   theme/                 # app_colors.dart, app_spacing.dart (AppSpacing, AppRadius), app_accent.dart (AppAccent), app_theme.dart (AppTheme.dark(), AppScrollBehavior), app_icons.dart (AppIcons)
-  widgets/               # reusable: motion.dart (Pressable, Reveal, staggered), GlassPanel (optional borderColor), GlassIconButton, PillNavBar, CarImage, MemberCard, EvClubLogo, SectionLabel, QrBox, DarkTileLayer + MapCredit (dark_map.dart), RouteMap, SosButton (buttons are styled via the theme, no AppButton)
+  widgets/               # reusable: NumberPlateView (white BD plate), motion.dart (Pressable, Reveal, staggered), GlassPanel (optional borderColor), GlassIconButton, PillNavBar, CarImage, MemberCard, EvClubLogo, SectionLabel, QrBox, DarkTileLayer + MapCredit (dark_map.dart), RouteMap, SosButton (buttons are styled via the theme, no AppButton)
   screens/
     home/ garage/ club/ concierge/ profile/ onboarding/ sos/
   models/                # owner.dart, car.dart (toJson/fromJson); later VehicleDocument, ChargingSession, Trip, Event…
-  data/                  # emergency_numbers.dart, club_data.dart, charging_stations.dart, car_catalog.dart (brands → models → colours, fake until Phase 8/9); repositories later
-  providers/             # storage_provider (SharedPreferences, overridden in main), owner_provider, onboarding_provider, documents_provider
+  data/                  # emergency_numbers.dart, club_data.dart, charging_stations.dart, car_catalog.dart (brands, used by the splash), member_accounts.dart (fake admin-created accounts); repositories later
+  providers/             # storage_provider (SharedPreferences, overridden in main), owner_provider (+ updatePlate), sign_in_provider, documents_provider
   services/              # notification_service.dart (+ notificationServiceProvider, overridden in main)
   (providers also: charging_provider, rsvp_provider, location_provider (+ LocationService), concierge_provider, trips_provider (trips + liveTrip))
   utils/                 # date_format.dart (formatDate, dateOnly, formatClock, formatDuration…), number_format.dart (formatNumber, formatTaka, formatKwh, formatKm)
@@ -171,7 +173,8 @@ lib/
 
 - `Owner` (built): name, phone, memberNumber, joinedAt, car. Later: emergencyContacts, birthday.
 - `CarBrand` (in car_catalog.dart): name, models, isEnabled (set from the admin panel later). Later: logoPath.
-- `Car` (built): brand, model, bodyType, colourName, colour, imagePath. Number plate is not collected yet.
+- `Car` (built): brand, model, bodyType, colourName, colour, imagePath, plate (`NumberPlate?`: area, series, number; `toString()` = "Dhaka Metro-GA 12-3456"). `withPlate()` / `Owner.withCar()` make copies.
+- Accounts: `MemberAccounts` (`data/member_accounts.dart`, fake admin-created owners, `byPhone()`); `signInProvider` holds the account found on the Phone step until the arrival scene saves it to `ownerProvider`.
 - `VehicleDocument` (built): id, type (enum `DocumentType` with label + icon), expiryDate, photoPath. `status(today)` → valid / dueSoon (≤ 30 days) / expired; `describe(today)` → "Due in 12 days".
 - `ChargingSession` (built): id, date, stationName, kWh, costBdt. `ChargingSummary.of(sessions)` → totals. `ChargingStation` (in `data/charging_stations.dart`): name, area, lat/lng, powerKw.
 - `Trip` (built, `models/trip.dart`): id, startedAt, endedAt, distanceKm, route (`List<LatLng>`, saved as [lat, lng] pairs); `duration`, `averageSpeedKmh`. `LiveTrip`: the trip being recorded (startedAt, route, distanceKm).
@@ -219,6 +222,13 @@ Mark the current phase. Update this list as we go.
   - Trips: `/garage/trips` (total km, Start a trip / "Trip in progress", list, swipe to delete + Undo) → `/garage/trips/live` (`LiveTripScreen`: `RouteMap` following you via `MapController`, ticking clock, distance, avg speed, End trip) → `/garage/trips/:tripId` (`TripSummaryScreen`, route fitted with `CameraFit.coordinates`). `liveTripProvider` (`LiveTrip?`, listens to the GPS stream, keeps recording when you leave the screen) and `tripsProvider` (key 'trips') + `tripTotalsProvider` (record `(km, trips)`). Home's "Driven" and "Trips" stats are real now.
   - SOS: `SosButton` (hold 3 s, filling ring, haptics; a short tap shows a hint) → `context.push('/sos')` → `SosScreen` (5 s countdown with Cancel, then Help: location, Call 999 via `tel:`, Request flatbed tow = concierge tow request, Call concierge, "I am safe").
   - Known gaps: no foreground service yet, so Android may pause GPS when the screen is off during a trip. `EmergencyNumbers.concierge` is a placeholder number. "Location shared" is only shown, not sent (needs the Phase 8 backend). No emergency contacts yet.
+- [ ] **New flow (Shykat, Dec 2026), one feature at a time:**
+  - [x] 1. Admin-created accounts: sign-in = phone + OTP only (name/car/card-reveal steps removed), arrival scene, Profile → Car details with structured number plate, "Sign out". Files: `models/number_plate.dart`, `data/member_accounts.dart`, `providers/sign_in_provider.dart`, `screens/onboarding/arrival_screen.dart`, `screens/profile/car_details_screen.dart`, `widgets/number_plate_view.dart`. Router redirects `/onboarding/otp` and `/arrival` to Phone if no account was found (hot restart).
+  - [ ] 2. Rewards and badges instead of the membership card (unlock by km driven and years with the car).
+  - [ ] 3. Daily streak (drive or log every day).
+  - [ ] 4. Glassy tab bar + "Plan" button beside it.
+  - [ ] 5. Trip list as cinematic F1-style route maps, expandable items.
+  - [ ] 6. Plan a trip: from/to, animated route, charging stations on the route, time/distance, charge stops from the car's range (or "bring your own charger").
 - [ ] **Phase 8: Backend.** Firebase or Supabase: auth, database, realtime chat/SOS, push.
 - [ ] **Phase 9: Web panel** (separate Next.js project). Includes brand management: enable/disable brands, upload logos; the app reads the enabled brands from the backend.
 - [ ] **Phase 10: Release APK.** Signing, release build.

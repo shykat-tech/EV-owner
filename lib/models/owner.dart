@@ -1,6 +1,7 @@
 import 'car.dart';
 
-/// A club member: created at the end of onboarding, saved on the phone.
+/// A club member. Our team creates the account in the admin panel
+/// (fake: `MemberAccounts`); the app saves it on the phone after sign-in.
 class Owner {
   const Owner({
     required this.name,
@@ -18,6 +19,15 @@ class Owner {
 
   /// First word of the name, for greetings: 'Rahim Ahmed' → 'Rahim'.
   String get firstName => name.trim().split(' ').first;
+
+  /// A copy of this owner with a different car (e.g. a plate added).
+  Owner withCar(Car car) => Owner(
+    name: name,
+    phone: phone,
+    memberNumber: memberNumber,
+    joinedAt: joinedAt,
+    car: car,
+  );
 
   Map<String, Object?> toJson() => {
     'name': name,

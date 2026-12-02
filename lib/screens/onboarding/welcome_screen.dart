@@ -40,8 +40,8 @@ class WelcomeScreen extends StatelessWidget {
               ),
               const SizedBox(height: AppSpacing.xl),
               GlassButton(
-                label: 'Get started',
-                onPressed: () => context.go('/onboarding/name'),
+                label: 'Sign in',
+                onPressed: () => context.go('/onboarding/phone'),
               ),
             ],
           ),

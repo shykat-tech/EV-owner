@@ -18,7 +18,7 @@ class OnboardingStep extends StatelessWidget {
     this.subtitle,
   });
 
-  /// e.g. 1 → "STEP 1 OF 4".
+  /// e.g. 1 → "STEP 1 OF 2".
   final int step;
   final String title;
   final String? subtitle;
@@ -26,7 +26,7 @@ class OnboardingStep extends StatelessWidget {
   /// Fields and buttons inside the card.
   final List<Widget> children;
 
-  static const totalSteps = 4;
+  static const totalSteps = 2; // phone, code
 
   @override
   Widget build(BuildContext context) {

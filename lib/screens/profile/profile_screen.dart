@@ -5,9 +5,9 @@ import 'package:material_ui/material_ui.dart';
 import '../../providers/charging_provider.dart';
 import '../../providers/concierge_provider.dart';
 import '../../providers/documents_provider.dart';
-import '../../providers/onboarding_provider.dart';
 import '../../providers/owner_provider.dart';
 import '../../providers/rsvp_provider.dart';
+import '../../providers/sign_in_provider.dart';
 import '../../providers/trips_provider.dart';
 import '../../services/notification_service.dart';
 import '../../theme/app_accent.dart';
@@ -25,15 +25,18 @@ import '../sos/sos_screen.dart';
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
 
-  Future<void> _restartOnboarding(WidgetRef ref) async {
-    // Clear the documents and the onboarding draft first...
+  /// Signs out: forgets this owner and their data on the phone, back to
+  /// Welcome. (Phase 8: the data stays on the server and comes back on
+  /// the next sign-in.)
+  Future<void> _signOut(WidgetRef ref) async {
+    // Clear the owner's data and the sign-in step first...
     await ref.read(documentsProvider.notifier).clearAll();
     await ref.read(chargingProvider.notifier).clearAll();
     await ref.read(rsvpProvider.notifier).clearAll();
     ref.read(conciergeProvider.notifier).clearAll();
     ref.read(liveTripProvider.notifier).discard();
     await ref.read(tripsProvider.notifier).clearAll();
-    ref.invalidate(onboardingProvider);
+    ref.invalidate(signInProvider);
     // ...and the owner LAST: once the owner is gone, the router's redirect
     // closes this screen, and `ref` can't be used any more.
     await ref.read(ownerProvider.notifier).clear();
@@ -135,7 +138,12 @@ class ProfileScreen extends ConsumerWidget {
             const SizedBox(height: AppSpacing.lg),
             // A quiet list with hairlines between rows (no panels).
             _ListRow(label: 'Mobile', value: owner.phone),
-            _ListRow(label: 'Car colour', value: owner.car.colourName),
+            _ListRow(
+              label: 'Car details',
+              // `?.toString()`: the plate as text, or null → "Add plate".
+              value: owner.car.plate?.toString() ?? 'Add number plate',
+              onTap: () => context.go('/profile/car'),
+            ),
             _ListRow(
               label: 'Notifications',
               value: 'Send a test',
@@ -146,12 +154,12 @@ class ProfileScreen extends ConsumerWidget {
             const SizedBox(height: AppSpacing.lg),
             Center(
               child: TextButton(
-                onPressed: () => _restartOnboarding(ref),
+                onPressed: () => _signOut(ref),
                 style: TextButton.styleFrom(
                   foregroundColor: colors.onSurfaceVariant,
                   textStyle: textTheme.labelLarge,
                 ),
-                child: const Text('Restart onboarding (demo)'),
+                child: const Text('Sign out'),
               ),
             ),
           ]),
@@ -226,11 +234,19 @@ class _ListRow extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Expanded(child: Text(label, style: textTheme.bodyLarge)),
-            Text(
-              value,
-              style: textTheme.bodyMedium?.copyWith(
-                color: colors.onSurfaceVariant,
+            Text(label, style: textTheme.bodyLarge),
+            const SizedBox(width: AppSpacing.md),
+            // Expanded: the value takes the space the label leaves,
+            // and a long one ends in "…" instead of overflowing.
+            Expanded(
+              child: Text(
+                value,
+                textAlign: TextAlign.end,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: textTheme.bodyMedium?.copyWith(
+                  color: colors.onSurfaceVariant,
+                ),
               ),
             ),
             if (onTap != null) ...[

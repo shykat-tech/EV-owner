@@ -9,12 +9,13 @@ import '../theme/app_accent.dart';
 import '../theme/app_colors.dart';
 
 /// The onboarding's moving background. It stays on screen through
-/// Welcome → Name → Phone → Code, so the video never restarts.
+/// Welcome → Phone → Code, so the video never restarts.
 ///
 /// The video tells one story in parts: each step plays the next
-/// [segment] (3 s) and then holds on its last frame. Welcome 0–3 s
-/// (headlight → wheel), Name 3–6 s (seats → rear), Phone 6–9 s (mirror →
-/// front), Code 9–10 s (lights fully on). Going back replays that step's part.
+/// [segment] (3 s) and then holds on its last frame; the last step plays
+/// to the end. Welcome 0–3 s (headlight → wheel), Phone 3–6 s (seats →
+/// rear), Code 6–10 s (mirror → front → lights fully on). Going back
+/// replays that step's part.
 ///
 /// - Video: `assets/video/onboarding.mp4`, with `onboarding_poster.webp`
 ///   (its first frame) underneath while it loads.
@@ -23,7 +24,7 @@ import '../theme/app_colors.dart';
 class CinematicBackdrop extends StatelessWidget {
   const CinematicBackdrop({super.key, required this.stage});
 
-  /// 0 = Welcome, 1 = Name, 2 = Phone, 3 = Code.
+  /// 0 = Welcome, 1 = Phone, 2 = Code ([lastStage]).
   final int stage;
 
   static const videoPath = 'assets/video/onboarding.mp4';
@@ -32,12 +33,15 @@ class CinematicBackdrop extends StatelessWidget {
   /// How much video each step plays.
   static const segment = Duration(seconds: 3);
 
+  /// The Code step: it plays from its start to the video's end.
+  static const lastStage = 2;
+
   /// The part of a [length]-long video that [stage] plays, as a record:
-  /// stage 1 of a 10 s video → (start: 3 s, end: 6 s); the last part
-  /// stops at the video's end (stage 3 → 9 s to 10 s).
+  /// stage 1 of a 10 s video → (start: 3 s, end: 6 s); the last stage
+  /// runs to the video's end (stage 2 → 6 s to 10 s).
   static ({Duration start, Duration end}) partFor(int stage, Duration length) {
     final start = segment * stage;
-    final end = segment * (stage + 1);
+    final end = stage >= lastStage ? length : segment * (stage + 1);
     return (
       start: start < length ? start : length,
       end: end < length ? end : length,

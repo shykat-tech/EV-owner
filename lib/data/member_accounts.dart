@@ -1,0 +1,78 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../models/car.dart';
+import '../models/number_plate.dart';
+import '../models/owner.dart';
+
+/// The member accounts our team "created in the admin panel": name, phone,
+/// member number and the car (brand, model, colour) are all set there.
+///
+/// Fake until Phase 8. Then [byPhone] becomes a server call and this list
+/// goes away. Nothing else in the app has to change.
+class MemberAccounts {
+  MemberAccounts._();
+
+  static final List<Owner> all = [
+    Owner(
+      name: 'Rahim Ahmed',
+      phone: '+8801712345678',
+      memberNumber: 'EVC 0001 2846',
+      joinedAt: DateTime(2025, 3, 12),
+      // No plate yet: Rahim adds it in Profile → Car details.
+      car: const Car(
+        brand: 'BYD',
+        model: 'Seal',
+        bodyType: 'Electric sedan',
+        colourName: 'Arctic Blue',
+        colour: Color(0xFF4E6A8C),
+        imagePath: 'assets/cars/byd_seal.webp',
+      ),
+    ),
+    Owner(
+      name: 'Nadia Islam',
+      phone: '+8801812345678',
+      memberNumber: 'EVC 0002 1173',
+      joinedAt: DateTime(2024, 11, 2),
+      car: const Car(
+        brand: 'BYD',
+        model: 'Seal',
+        bodyType: 'Electric sedan',
+        colourName: 'Aurora White',
+        colour: Color(0xFFE8E8E6),
+        imagePath: 'assets/cars/byd_seal.webp',
+        plate: NumberPlate(
+          area: 'Dhaka Metro',
+          series: 'GA',
+          number: '21-4410',
+        ),
+      ),
+    ),
+    Owner(
+      name: 'Tanvir Hossain',
+      phone: '+8801912345678',
+      memberNumber: 'EVC 0003 5520',
+      joinedAt: DateTime(2026, 6, 20),
+      car: const Car(
+        brand: 'MG',
+        model: 'ZS EV',
+        bodyType: 'Electric SUV',
+        colourName: 'Battersea Blue',
+        colour: Color(0xFF2C5F8D),
+      ),
+    ),
+  ];
+
+  /// The account with this phone number ('+8801712345678'), or null if
+  /// our team hasn't created one.
+  static Owner? byPhone(String phone) {
+    for (final account in all) {
+      if (account.phone == phone) return account;
+    }
+    return null;
+  }
+
+  /// The numbers to try in the demo, without +880: '1712345678'.
+  static List<String> get demoNumbers => [
+    for (final account in all) account.phone.replaceFirst('+880', ''),
+  ];
+}
