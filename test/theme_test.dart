@@ -6,7 +6,9 @@ import 'package:ev_club/theme/app_colors.dart';
 import 'package:ev_club/theme/app_theme.dart';
 import 'package:ev_club/data/badge_catalog.dart';
 import 'package:ev_club/models/club_badge.dart';
+import 'package:ev_club/theme/app_spacing.dart';
 import 'package:ev_club/widgets/app_backdrop.dart';
+import 'package:ev_club/widgets/glass_nav_icon.dart';
 import 'package:ev_club/widgets/badge_medal.dart';
 
 void main() {
@@ -20,6 +22,30 @@ void main() {
     expect(theme.scaffoldBackgroundColor, Colors.transparent);
     expect(theme.progressIndicatorTheme.color, AppColors.accentBlue);
     expect(theme.sliderTheme.activeTrackColor, AppColors.accentBlue);
+  });
+
+  testWidgets('The back circle lines up with the 16 px page padding', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.dark(),
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) =>
+                    Scaffold(appBar: AppBar(title: const Text('X'))),
+              ),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    expect(tester.getTopLeft(find.byType(GlassNavIcon)).dx, AppSpacing.md);
   });
 
   testWidgets('Every page sits on the backdrop', (tester) async {

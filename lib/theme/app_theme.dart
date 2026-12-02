@@ -226,6 +226,9 @@ class AppTheme {
 
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent, // the backdrop shows
+        // The back circle (40 px) centred in 16 + 40 + 16: its left edge
+        // lines up with the pages' 16 px content padding.
+        leadingWidth: AppSpacing.md * 2 + GlassNavIcon.size,
         foregroundColor: AppColors.textPrimary,
         elevation: 0,
         scrolledUnderElevation: 0,
