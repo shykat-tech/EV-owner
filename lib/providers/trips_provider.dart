@@ -38,6 +38,9 @@ class TripsNotifier extends Notifier<List<Trip>> {
 
   Future<void> add(Trip trip) => _save([trip, ...state]);
 
+  /// Adds several at once (the demo accounts' past trips).
+  Future<void> addAll(List<Trip> trips) => _save([...trips, ...state]);
+
   Future<void> remove(String id) =>
       _save(state.where((trip) => trip.id != id).toList());
 
@@ -92,6 +95,7 @@ class LiveTripNotifier extends Notifier<LiveTrip?> {
     state = trip.copyWith(
       route: [...trip.route, point],
       distanceKm: trip.distanceKm + added,
+      times: [...trip.times, DateTime.now()], // for the telemetry
     );
   }
 
@@ -108,6 +112,7 @@ class LiveTripNotifier extends Notifier<LiveTrip?> {
       endedAt: endedAt,
       distanceKm: live.distanceKm,
       route: live.route,
+      times: live.times,
     );
     state = null;
     await ref.read(tripsProvider.notifier).add(trip);

@@ -64,6 +64,14 @@ class AppColors {
   static const Color silverDark = Color(0xFF55555B);
   static const Color metalSheen = Color(0x66FFFFFF);
 
+  // Trip circuits: the three sectors (S1, S2, S3) in three greys, bright,
+  // dim, mid, so the sectors read apart (F1 uses colours here; we will
+  // too when the app leaves monochrome).
+  static const Color sector1 = Color(0xFFFFFFFF);
+  static const Color sector2 = Color(0xFF8E8E93);
+  static const Color sector3 = Color(0xFFC7C7CC);
+  static const Color circuitGhost = Color(0x14FFFFFF); // 8%: the unlit track
+
   // SOS: Apple's system red, the ONLY colour in the app. Used directly
   // (AppColors.sos) by the SOS button and screens, never for anything else.
   static const Color sos = Color(0xFFFF453A);

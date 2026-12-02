@@ -13,6 +13,8 @@ import 'package:ev_club/main.dart';
 import 'package:ev_club/models/car.dart';
 import 'package:ev_club/models/concierge_request.dart';
 import 'package:ev_club/models/owner.dart';
+import 'package:ev_club/models/trip.dart';
+import 'package:ev_club/data/demo_trips.dart';
 import 'package:ev_club/providers/concierge_provider.dart';
 import 'package:ev_club/providers/location_provider.dart';
 import 'package:ev_club/providers/storage_provider.dart';
@@ -57,6 +59,7 @@ Future<SharedPreferences> startApp(
   WidgetTester tester, {
   Owner? owner,
   Iterable<int> activeDaysAgo = const [],
+  List<Trip> trips = const [],
 }) async {
   tester.view.physicalSize = const Size(360, 740);
   tester.view.devicePixelRatio = 1;
@@ -71,6 +74,8 @@ Future<SharedPreferences> startApp(
   // Fake phone storage for tests.
   SharedPreferences.setMockInitialValues({
     if (owner != null) 'owner': jsonEncode(owner.toJson()),
+    if (trips.isNotEmpty)
+      'trips': jsonEncode([for (final trip in trips) trip.toJson()]),
     'check_in_days': [
       for (final days in activeDaysAgo)
         dateOnly(DateTime.now().subtract(Duration(days: days)))
@@ -365,6 +370,48 @@ void main() {
       tester.view.physicalSize = const Size(430, 932); // a big phone
       await tester.pumpAndSettle();
       expect(find.text('Plan'), findsOneWidget);
+    });
+
+    testWidgets('Trips: circuit cards open one at a time', (tester) async {
+      final trips = DemoTrips.forAccount(rahim.phone, DateTime.now());
+      await startApp(tester, owner: rahim, trips: trips);
+      await tapOn(tester, find.byTooltip('Garage'));
+      await tapOn(tester, find.text('Trips'));
+
+      expect(find.text('KM DRIVEN'), findsOneWidget);
+      expect(find.text('${trips.length}'), findsOneWidget); // TRIPS
+      expect(find.text('SECTORS'), findsNothing); // all closed
+
+      // Open the newest trip (the evening drive): telemetry appears.
+      await tapOn(tester, find.text('Evening drive'));
+      expect(find.text('SPEED'), findsOneWidget);
+      expect(find.text('SECTORS'), findsOneWidget);
+      expect(find.text('S1'), findsOneWidget); // sector tile
+      expect(find.text('Replay'), findsOneWidget);
+
+      // Tapping it again closes it.
+      await tapOn(tester, find.text('Evening drive'));
+      expect(find.text('SECTORS'), findsNothing);
+    });
+
+    testWidgets('Trips: an old trip without times explains why', (
+      tester,
+    ) async {
+      final old = Trip(
+        id: 'old',
+        startedAt: DateTime.now().subtract(const Duration(days: 1, hours: 2)),
+        endedAt: DateTime.now().subtract(const Duration(days: 1, hours: 1)),
+        distanceKm: 12,
+        route: const [LatLng(23.78, 90.40), LatLng(23.80, 90.41)],
+      );
+      await startApp(tester, owner: testOwner, trips: [old]);
+      await tapOn(tester, find.byTooltip('Garage'));
+      await tapOn(tester, find.text('Trips'));
+      await tapOn(tester, find.text(old.title));
+
+      expect(find.textContaining('recorded for trips from now on'), findsOne);
+      await tapOn(tester, find.byTooltip('Delete trip'));
+      expect(find.text('Trip deleted'), findsOneWidget);
     });
 
     testWidgets('Tapping a tab shows that screen', (tester) async {
