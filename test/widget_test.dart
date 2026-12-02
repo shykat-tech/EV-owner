@@ -434,6 +434,10 @@ void main() {
       await tapOn(tester, find.text('Trips'));
 
       await tapOn(tester, find.text('Add sample trips'));
+      // ~415 km of samples: the first distance badges unlock on top.
+      expect(find.text('NEW BADGE'), findsOneWidget);
+      await tapOn(tester, find.text('Done'));
+
       expect(find.text('Evening drive'), findsOneWidget); // the newest
       expect(find.byType(CircuitView), findsWidgets);
       expect(find.text('No route recorded'), findsNothing);
