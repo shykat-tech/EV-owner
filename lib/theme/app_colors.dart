@@ -18,6 +18,10 @@ class AppColors {
   static const Color backgroundTop = Color(0xFF263447);
   static const Color backgroundMid = Color(0xFF131B26);
 
+  /// A neutral grey haze in the top-right corner (the reference's grey
+  /// tone: grey, not blue, so it softens the slate).
+  static const Color backgroundHaze = Color(0xFF9AA1AA);
+
   /// The glow at the top of every screen: slate blue, fading to black.
   static const Color backgroundGlow = Color(0xFF22324A);
   static const Color backgroundGlowSoft = Color(0xFF2F4462);
