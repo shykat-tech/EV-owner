@@ -13,6 +13,11 @@ class AppColors {
 
   // Backgrounds, from the bottom layer up.
   static const Color background = Color(0xFF050709); // blue-black
+  /// The backdrop's vertical light: slate blue at the top, deep blue-grey
+  /// in the middle, blue-black at the bottom.
+  static const Color backgroundTop = Color(0xFF263447);
+  static const Color backgroundMid = Color(0xFF131B26);
+
   /// The glow at the top of every screen: slate blue, fading to black.
   static const Color backgroundGlow = Color(0xFF22324A);
   static const Color backgroundGlowSoft = Color(0xFF2F4462);
@@ -21,10 +26,16 @@ class AppColors {
   /// tooltips), where see-through would hurt reading.
   static const Color surface = Color(0xFF111822);
 
-  // Glass cards: translucent slate, so the glow behind shows through
-  // (lighter near the top of the screen, darker lower down).
-  static const Color surfaceHigh = Color(0x8C1F2935); // 55% slate
-  static const Color surfaceHighest = Color(0xB32A3644); // 70%: pressed, inputs
+  // Glass cards: a frosted cool white over the backdrop, so the glow
+  // behind shows through (lighter near the top, darker lower down).
+  static const Color surfaceHigh = Color(0x17E6EEF8); // 9% cool white
+  static const Color surfaceHighest = Color(0x24E6EEF8); // 14%: pressed, inputs
+
+  /// Frosted card (Profile reference): brighter at the top-left, fading
+  /// towards the bottom-right, with a faint light rim.
+  static const Color cardTop = Color(0x21E6EEF8); // 13%
+  static const Color cardBottom = Color(0x0DE6EEF8); // 5%
+  static const Color cardEdge = Color(0x1FE6EEF8); // 12%
 
   // The floating tab bar: kept for reference (the bar is glass now).
   static const Color navBar = Color(0xFF17202B);

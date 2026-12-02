@@ -16,7 +16,6 @@ import '../../theme/app_accent.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../utils/date_format.dart';
-import '../../widgets/glass_icon_button.dart';
 import '../../theme/app_icons.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/sos_button.dart';
@@ -78,16 +77,10 @@ class ProfileScreen extends ConsumerWidget {
       appBar: AppBar(
         // Our own round glass back button instead of the plain chevron.
         automaticallyImplyLeading: false,
-        leadingWidth: AppSpacing.md + 48,
+        leadingWidth: AppSpacing.md + 40,
         leading: Padding(
           padding: const EdgeInsets.only(left: AppSpacing.md),
-          child: Center(
-            child: GlassIconButton(
-              icon: AppIcons.chevronLeft,
-              tooltip: 'Back',
-              onPressed: () => context.pop(),
-            ),
-          ),
+          child: Center(child: _BackButton(onPressed: () => context.pop())),
         ),
         title: Text('My Profile', style: textTheme.titleLarge),
       ),
@@ -197,17 +190,14 @@ class _ProfileHeader extends StatelessWidget {
       pressedScale: 0.98,
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.md),
-        decoration: ShapeDecoration(
-          color: AppColors.surfaceHigh,
-          shape: AppShapes.continuous(AppRadius.lg),
-        ),
+        decoration: AppShapes.frostedCard(),
         child: Row(
           children: [
             // The ring: a silver gradient circle with the avatar inset.
             Container(
-              width: 64,
-              height: 64,
-              padding: const EdgeInsets.all(2.5),
+              width: 56,
+              height: 56,
+              padding: const EdgeInsets.all(2),
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: accent.gradient,
@@ -218,7 +208,7 @@ class _ProfileHeader extends StatelessWidget {
                   shape: BoxShape.circle,
                   color: AppColors.surface,
                 ),
-                child: Text(initial, style: textTheme.headlineSmall),
+                child: Text(initial, style: textTheme.titleLarge),
               ),
             ),
             const SizedBox(width: AppSpacing.md),
@@ -230,9 +220,14 @@ class _ProfileHeader extends StatelessWidget {
                     name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: textTheme.titleLarge,
+                    style: textTheme.titleMedium,
                   ),
-                  Text(phone, style: textTheme.bodyMedium),
+                  Text(
+                    phone,
+                    style: textTheme.bodyMedium?.copyWith(
+                      color: AppColors.textPrimary.withValues(alpha: 0.85),
+                    ),
+                  ),
                   Text(
                     detail,
                     maxLines: 1,
@@ -246,8 +241,8 @@ class _ProfileHeader extends StatelessWidget {
             ),
             const Icon(
               AppIcons.chevronRight,
-              size: 18,
-              color: AppColors.textSecondary,
+              size: 16,
+              color: AppColors.textPrimary,
             ),
           ],
         ),
@@ -267,17 +262,14 @@ class _MenuGroup extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-      decoration: ShapeDecoration(
-        color: AppColors.surfaceHigh,
-        shape: AppShapes.continuous(AppRadius.lg),
-      ),
+      decoration: AppShapes.frostedCard(),
       child: Column(
         children: [
           for (var i = 0; i < rows.length; i++) ...[
             if (i > 0)
               const Divider(
-                // Icon column (md + 20 + md) → the line starts at the text.
-                indent: AppSpacing.md * 2 + 20,
+                // Icon column (md + 18 + md) → the line starts at the text.
+                indent: AppSpacing.md * 2 + 18,
                 endIndent: AppSpacing.md,
               ),
             rows[i],
@@ -317,48 +309,50 @@ class _MenuRow extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
-          vertical: AppSpacing.md - 2,
+          vertical: AppSpacing.sm + 5, // ~44 px rows, like the reference
         ),
-        // LayoutBuilder: the row's width, so the value can be capped at
-        // 55% of it; the label gets the rest. Both end in "…" if a long
-        // text (or the phone's large-text setting) doesn't fit.
+        // LayoutBuilder: the row's width. The label comes first (up to
+        // 60% of it); the value takes what's left, aligned right, and ends
+        // in "…" if it's too long (a long plate, or large text).
         child: LayoutBuilder(
           builder: (context, constraints) => Row(
             children: [
-              Icon(icon, size: 20, color: colour),
+              Icon(icon, size: 18, color: colour),
               const SizedBox(width: AppSpacing.md),
-              Expanded(
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: constraints.maxWidth * 0.6,
+                ),
                 child: Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: textTheme.bodyLarge?.copyWith(color: colour),
+                  style: textTheme.bodyMedium?.copyWith(color: colour),
                 ),
               ),
-              if (text != null) ...[
-                const SizedBox(width: AppSpacing.sm),
-                ConstrainedBox(
-                  constraints: BoxConstraints(
-                    maxWidth: constraints.maxWidth * 0.55,
-                  ),
-                  child: Text(
-                    text,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: textTheme.bodyMedium?.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                ),
-              ],
+              const SizedBox(width: AppSpacing.sm),
+              Expanded(
+                child: text == null
+                    ? const SizedBox.shrink()
+                    : Text(
+                        text,
+                        textAlign: TextAlign.end,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodySmall?.copyWith(
+                          // Values in soft white, like the reference.
+                          color: AppColors.textPrimary.withValues(alpha: 0.85),
+                        ),
+                      ),
+              ),
               if (onTap != null) ...[
-                const SizedBox(width: AppSpacing.xs),
+                const SizedBox(width: AppSpacing.sm),
                 Icon(
                   AppIcons.chevronRight,
-                  size: 18,
+                  size: 16,
                   color: destructive
                       ? AppColors.destructive
-                      : AppColors.textSecondary,
+                      : AppColors.textPrimary,
                 ),
               ],
             ],
@@ -381,10 +375,7 @@ class _SosPanel extends StatelessWidget {
 
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: ShapeDecoration(
-        color: AppColors.surfaceHigh,
-        shape: AppShapes.continuous(AppRadius.lg),
-      ),
+      decoration: AppShapes.frostedCard(),
       child: Row(
         children: [
           SosButton(onTriggered: () => context.push(SosScreen.path)),
@@ -406,6 +397,41 @@ class _SosPanel extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// The round glass back button of the reference: 40 px, a frosted fill,
+/// a faint rim and a small chevron.
+class _BackButton extends StatelessWidget {
+  const _BackButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Tooltip(
+      message: 'Back',
+      child: Pressable(
+        onTap: onPressed,
+        child: Container(
+          width: 40,
+          height: 40,
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            color: AppColors.surfaceHigh,
+            border: Border.fromBorderSide(
+              BorderSide(color: AppColors.cardEdge, width: 0.8),
+            ),
+          ),
+          child: const Icon(
+            AppIcons.chevronLeft,
+            size: 20,
+            color: AppColors.textPrimary,
+          ),
+        ),
       ),
     );
   }

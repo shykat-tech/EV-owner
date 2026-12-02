@@ -2,10 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
 
-/// The background behind every screen: blue-black, with a slate-blue glow
-/// from the top left, a softer one from the top right, and a faint one
-/// rising from the bottom-right corner; black in between. Glass cards on
-/// top let it show through.
+/// The background behind every screen, as in Shykat's references: slate
+/// blue at the top darkening smoothly to blue-black at the bottom, a
+/// brighter glow from the top left, and a soft one from the bottom-right
+/// corner. Glass cards on top let it show through.
 ///
 /// The theme puts it behind each page (see AppTheme's page transitions),
 /// and main.dart once more behind everything, for full-screen scenes.
@@ -16,46 +16,45 @@ class AppBackdrop extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Four layers: the base colour, then three soft radial glows.
+    // Three layers: the vertical light, then two soft radial glows.
     // (One BoxDecoration holds one gradient, so they're nested.)
     return DecoratedBox(
-      decoration: const BoxDecoration(color: AppColors.background),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            AppColors.backgroundTop,
+            AppColors.backgroundMid,
+            AppColors.background,
+          ],
+          stops: [0, 0.55, 1],
+        ),
+      ),
       child: DecoratedBox(
         decoration: BoxDecoration(
           gradient: RadialGradient(
-            center: const Alignment(-0.7, -1.15),
-            radius: 1.25,
+            center: const Alignment(-0.6, -1.1),
+            radius: 1.1,
             colors: [
-              AppColors.backgroundGlow.withValues(alpha: 0.95),
-              AppColors.backgroundGlow.withValues(alpha: 0),
+              AppColors.backgroundGlowSoft.withValues(alpha: 0.55),
+              AppColors.backgroundGlowSoft.withValues(alpha: 0),
             ],
           ),
         ),
         child: DecoratedBox(
+          // The subtle one: bottom right, like light from below.
           decoration: BoxDecoration(
             gradient: RadialGradient(
-              center: const Alignment(1.1, -0.85),
-              radius: 0.9,
+              center: const Alignment(1.2, 1.05),
+              radius: 0.95,
               colors: [
-                AppColors.backgroundGlowSoft.withValues(alpha: 0.45),
+                AppColors.backgroundGlowSoft.withValues(alpha: 0.5),
                 AppColors.backgroundGlowSoft.withValues(alpha: 0),
               ],
             ),
           ),
-          child: DecoratedBox(
-            // The subtle one: bottom right, like light from below.
-            decoration: BoxDecoration(
-              gradient: RadialGradient(
-                center: const Alignment(1.15, 1.1),
-                radius: 0.85,
-                colors: [
-                  AppColors.backgroundGlowSoft.withValues(alpha: 0.35),
-                  AppColors.backgroundGlowSoft.withValues(alpha: 0),
-                ],
-              ),
-            ),
-            child: child,
-          ),
+          child: child,
         ),
       ),
     );

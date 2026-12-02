@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'app_colors.dart';
+
 /// Spacing scale (an 4-pt grid, like Apple's). Use these for padding,
 /// margins and gaps, never raw numbers like `SizedBox(height: 16)`.
 class AppSpacing {
@@ -46,6 +48,22 @@ abstract final class AppShapes {
     return RoundedSuperellipseBorder(
       borderRadius: BorderRadius.circular(radius),
       side: side,
+    );
+  }
+
+  /// A frosted glass card (Profile reference): cool white, brighter at
+  /// the top-left, with a faint light rim on continuous corners.
+  static ShapeDecoration frostedCard([double radius = AppRadius.lg]) {
+    return ShapeDecoration(
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [AppColors.cardTop, AppColors.cardBottom],
+      ),
+      shape: continuous(
+        radius,
+        side: const BorderSide(color: AppColors.cardEdge, width: 0.8),
+      ),
     );
   }
 
