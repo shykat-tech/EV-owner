@@ -16,8 +16,15 @@ import 'owner_provider.dart';
 /// request reuses the same result.
 typedef PlanRequest = ({String destinationId, int batteryPercent});
 
-/// Central Dhaka: the start when location is off.
+/// Central Dhaka: the start when location is off (or abroad).
 const dhakaCentre = LatLng(23.8103, 90.4125);
+
+/// Roughly Bangladesh: a box around the country (with a margin).
+bool isInBangladesh(LatLng point) =>
+    point.latitude >= 20.4 &&
+    point.latitude <= 26.8 &&
+    point.longitude >= 87.9 &&
+    point.longitude <= 92.8;
 
 /// The planned trip for a request.
 ///
@@ -40,7 +47,16 @@ final tripPlanProvider = FutureProvider.autoDispose
       } on TimeoutException {
         here = null;
       }
-      final from = here ?? dhakaCentre;
+      // Outside Bangladesh (e.g. the emulator's default GPS is in
+      // California) or no location: plan from central Dhaka, and say so.
+      final inBangladesh = here != null && isInBangladesh(here);
+      final from = inBangladesh ? here : dhakaCentre;
+      final startNote = here == null
+          ? 'Location is off, so we planned from central Dhaka.'
+          : inBangladesh
+          ? null
+          : 'You seem to be outside Bangladesh, so we planned from '
+                'central Dhaka.';
       final to = LatLng(destination.lat, destination.lng);
 
       final road = await ref.read(routeServiceProvider).route(from, to);
@@ -63,5 +79,6 @@ final tripPlanProvider = FutureProvider.autoDispose
         startPercent: request.batteryPercent.toDouble(),
         leaveAt: DateTime.now(),
         approximate: road.approximate,
+        startNote: startNote,
       );
     });

@@ -80,6 +80,10 @@ class AppColors {
   static const Color accentDeep = Color(0xFF8A929E);
   static const Color onAccent = Color(0xFF050709); // text on the accent
 
+  /// Warnings that need your attention (route notes): amber, shown as
+  /// yellow glass (a tint + rim). Not red: red is SOS only.
+  static const Color caution = Color(0xFFFFC94D);
+
   /// The streak flame: warm amber to orange (Shykat: the fire has colour).
   static const Color flameTop = Color(0xFFFFC14D);
   static const Color flameBottom = Color(0xFFFF5F1F);

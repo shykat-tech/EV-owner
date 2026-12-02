@@ -20,6 +20,7 @@ class PlannedRouteMap extends StatefulWidget {
     required this.plan,
     this.fitPadding = const EdgeInsets.all(AppSpacing.xxl),
     this.creditAlignment = Alignment.bottomRight,
+    this.showCredit = true,
   });
 
   final TripPlan plan;
@@ -29,6 +30,9 @@ class PlannedRouteMap extends StatefulWidget {
   final EdgeInsets fitPadding;
 
   final Alignment creditAlignment;
+
+  /// False when the screen places the © OpenStreetMap label itself.
+  final bool showCredit;
 
   @override
   State<PlannedRouteMap> createState() => _PlannedRouteMapState();
@@ -167,7 +171,8 @@ class _PlannedRouteMapState extends State<PlannedRouteMap>
           },
         ),
         // Below the status bar when it's at the top.
-        SafeArea(child: MapCredit(alignment: widget.creditAlignment)),
+        if (widget.showCredit)
+          SafeArea(child: MapCredit(alignment: widget.creditAlignment)),
       ],
     );
   }

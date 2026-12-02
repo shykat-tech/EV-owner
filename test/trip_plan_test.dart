@@ -4,6 +4,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:ev_club/data/car_catalog.dart';
 import 'package:ev_club/data/charging_stations.dart';
 import 'package:ev_club/models/trip_plan.dart';
+import 'package:ev_club/providers/plan_provider.dart';
 import 'package:ev_club/services/route_service.dart';
 
 /// A straight test road going east along latitude 23°, [km] long.
@@ -133,5 +134,16 @@ void main() {
       }
     }
     expect(CarCatalog.modelOf('BYD', 'Seal')?.rangeKm, 460);
+  });
+
+  test('Bangladesh box: Dhaka and Cox’s Bazar in, California out', () {
+    expect(isInBangladesh(const LatLng(23.81, 90.41)), isTrue);
+    expect(isInBangladesh(const LatLng(21.43, 92.01)), isTrue);
+    expect(isInBangladesh(const LatLng(37.42, -122.08)), isFalse);
+  });
+
+  test('An impossible trip never arrives below 0%', () {
+    final plan = planOn(km: 9000, stations: const []);
+    expect(plan.arrivePercent, greaterThanOrEqualTo(0));
   });
 }

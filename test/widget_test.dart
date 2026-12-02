@@ -370,6 +370,21 @@ void main() {
       expect(find.text('Live trip'), findsOneWidget);
     });
 
+    testWidgets('Plan from abroad (emulator GPS) starts from Dhaka', (
+      tester,
+    ) async {
+      await startApp(tester, owner: rahim);
+      location.here = const LatLng(37.42, -122.08); // Mountain View, CA
+      await tapOn(tester, find.byTooltip('Plan a trip'));
+      expect(find.text('Dhaka (you’re outside Bangladesh)'), findsOneWidget);
+
+      await tester.tap(find.text('Cox’s Bazar'));
+      await tester.pumpAndSettle();
+      await tapOn(tester, find.text('Plan route'));
+      expect(find.textContaining('outside Bangladesh'), findsOneWidget);
+      expect(find.textContaining('with -'), findsNothing); // no negative %
+    });
+
     testWidgets('The Plan button shows its label when there is room', (
       tester,
     ) async {

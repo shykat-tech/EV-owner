@@ -55,6 +55,7 @@ class TripPlan {
     required this.arrivePercent,
     required this.leaveAt,
     required this.approximate,
+    this.startNote,
   });
 
   final List<LatLng> route;
@@ -69,6 +70,10 @@ class TripPlan {
   final double arrivePercent;
   final DateTime leaveAt;
   final bool approximate;
+
+  /// Why the trip starts from central Dhaka instead of where you are
+  /// (location off, or outside Bangladesh); null = from your location.
+  final String? startNote;
 
   Duration get chargeTime =>
       stops.fold(Duration.zero, (total, stop) => total + stop.chargeTime);
@@ -112,6 +117,7 @@ abstract final class TripPlanner {
     required double startPercent,
     required DateTime leaveAt,
     bool approximate = false,
+    String? startNote,
   }) {
     final onRoute = stationsAlong(route, distanceKm, stations);
     final kmPerPercent = rangeKm / 100;
@@ -170,9 +176,14 @@ abstract final class TripPlanner {
       stops: stops,
       stationsOnRoute: onRoute,
       startPercent: startPercent,
-      arrivePercent: percent - (distanceKm - position) / kmPerPercent,
+      // Never below 0: an impossible trip can't "arrive with −1193%".
+      arrivePercent: math.max(
+        0,
+        percent - (distanceKm - position) / kmPerPercent,
+      ),
       leaveAt: leaveAt,
       approximate: approximate,
+      startNote: startNote,
     );
   }
 

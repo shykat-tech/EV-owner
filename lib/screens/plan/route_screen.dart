@@ -14,6 +14,7 @@ import '../../theme/app_icons.dart';
 import '../../theme/app_spacing.dart';
 import '../../utils/date_format.dart';
 import '../../utils/number_format.dart';
+import '../../widgets/dark_map.dart';
 import '../../widgets/planned_route_map.dart';
 import '../garage/live_trip_screen.dart';
 
@@ -75,8 +76,15 @@ class RouteScreen extends ConsumerWidget {
                   AppSpacing.xl,
                   screenHeight * _RouteSheet.start + AppSpacing.lg,
                 ),
-                creditAlignment: Alignment.topRight,
+                showCredit: false, // placed below, above the panel
               ),
+            ),
+            // © OpenStreetMap: bottom-right of the visible map, just above
+            // the panel's resting edge.
+            Positioned(
+              right: 0,
+              bottom: screenHeight * _RouteSheet.start + AppSpacing.xs,
+              child: const MapCredit(),
             ),
             // Dark fades, like the live trip: at the top (behind the back
             // button and status bar) and at the bottom, so the map melts
@@ -89,12 +97,12 @@ class RouteScreen extends ConsumerWidget {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        AppColors.background.withValues(alpha: 0.9),
+                        AppColors.background.withValues(alpha: 0.8),
                         AppColors.background.withValues(alpha: 0),
                         AppColors.background.withValues(alpha: 0),
-                        AppColors.background.withValues(alpha: 0.95),
+                        AppColors.background.withValues(alpha: 0.85),
                       ],
-                      stops: const [0, 0.22, 0.38, 0.6],
+                      stops: const [0, 0.14, 0.42, 0.58],
                     ),
                   ),
                 ),
@@ -108,6 +116,10 @@ class RouteScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: AppSpacing.md),
                 _Summary(plan: plan),
+                if (plan.startNote != null) ...[
+                  const SizedBox(height: AppSpacing.md),
+                  _Note(icon: AppIcons.place, text: plan.startNote!),
+                ],
                 if (plan.approximate) ...[
                   const SizedBox(height: AppSpacing.md),
                   const _Note(
@@ -296,16 +308,30 @@ class _Note extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Yellow glass: an amber tint, a soft amber rim, an amber icon.
     return Container(
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: ShapeDecoration(
-        color: AppColors.surfaceHigh,
-        shape: AppShapes.continuous(AppRadius.md),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppColors.caution.withValues(alpha: 0.16),
+            AppColors.caution.withValues(alpha: 0.06),
+          ],
+        ),
+        shape: AppShapes.continuous(
+          AppRadius.md,
+          side: BorderSide(
+            color: AppColors.caution.withValues(alpha: 0.4),
+            width: 0.8,
+          ),
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, size: 18, color: AppColors.textPrimary),
+          Icon(icon, size: 18, color: AppColors.caution),
           const SizedBox(width: AppSpacing.md),
           Expanded(
             child: Text(text, style: Theme.of(context).textTheme.bodyMedium),

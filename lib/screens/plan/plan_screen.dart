@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/destinations.dart';
 import '../../providers/location_provider.dart';
+import '../../providers/plan_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/app_spacing.dart';
@@ -86,8 +87,11 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
     // null while loading, or if location is off.
     final here = ref.watch(currentLocationProvider);
     final fromLabel = here.when(
-      data: (point) =>
-          point == null ? 'Dhaka (location is off)' : 'Current location',
+      data: (point) => point == null
+          ? 'Dhaka (location is off)'
+          : isInBangladesh(point)
+          ? 'Current location'
+          : 'Dhaka (you’re outside Bangladesh)',
       loading: () => 'Finding your location…',
       error: (_, _) => 'Dhaka (location is off)',
     );
