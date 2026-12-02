@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +11,7 @@ import '../../theme/app_icons.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/badge_medal.dart';
 import 'share_badge.dart';
+import '../../utils/haptics.dart';
 
 /// The moment a badge unlocks, full screen, once: the medal spins in from
 /// far away, lands with a thud (haptic), light sweeps across it, then the
@@ -63,7 +63,7 @@ class _BadgeUnlockedScreenState extends ConsumerState<BadgeUnlockedScreen>
       // The thud: once, the moment the medal lands.
       if (!_landed && _controller.value >= 0.55) {
         _landed = true;
-        HapticFeedback.heavyImpact();
+        Haptics.heavyImpact();
       }
     });
     _controller.forward();

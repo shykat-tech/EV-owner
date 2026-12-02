@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +11,7 @@ import '../../theme/app_spacing.dart';
 import '../../utils/date_format.dart';
 import '../../theme/app_icons.dart';
 import '../../widgets/motion.dart';
+import '../../utils/haptics.dart';
 
 /// Club tab (Cinematic direction + the Configurator date strip):
 /// a strip of the next 14 days, one event as a big "poster", the other
@@ -72,7 +72,7 @@ class _ClubScreenState extends ConsumerState<ClubScreen> {
               going: rsvps.contains(hero.id),
               onOpen: () => context.go(_eventPath(hero)),
               onGoing: () {
-                HapticFeedback.lightImpact();
+                Haptics.lightImpact();
                 ref.read(rsvpProvider.notifier).toggle(hero.id);
               },
               onTicket: () => context.go('${_eventPath(hero)}/ticket'),

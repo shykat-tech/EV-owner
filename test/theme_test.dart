@@ -20,8 +20,8 @@ void main() {
     expect(theme.extension<AppAccent>(), AppAccent.mono);
     // Screens are transparent: the AppBackdrop (glow) shows behind them.
     expect(theme.scaffoldBackgroundColor, Colors.transparent);
-    expect(theme.progressIndicatorTheme.color, AppColors.accentBlue);
-    expect(theme.sliderTheme.activeTrackColor, AppColors.accentBlue);
+    expect(theme.progressIndicatorTheme.color, AppColors.live);
+    expect(theme.sliderTheme.activeTrackColor, AppColors.live);
   });
 
   testWidgets('The back circle lines up with the 16 px page padding', (

@@ -19,14 +19,14 @@ class AppBackdrop extends StatelessWidget {
     // Four layers: the vertical light, then three soft radial glows.
     // (One BoxDecoration holds one gradient, so they're nested.)
     return DecoratedBox(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: [
             AppColors.backgroundTop,
             AppColors.backgroundMid,
-            AppColors.background,
+            AppColors.backdropBase,
           ],
           stops: [0, 0.55, 1],
         ),

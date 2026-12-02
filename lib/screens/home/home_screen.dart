@@ -28,6 +28,7 @@ import '../../widgets/motion.dart';
 import 'event_cards.dart';
 import 'gauge_cards.dart';
 import 'hero_car_card.dart';
+import '../../utils/haptics.dart';
 
 /// Home tab (Shykat's redesign, Dec 2026): greeting header, the hero car
 /// card (status chip, highlights, the car on a glowing platform), the
@@ -322,7 +323,7 @@ class _StartTripButton extends ConsumerWidget {
     final live = ref.watch(liveTripProvider);
 
     Future<void> start() async {
-      HapticFeedback.mediumImpact();
+      Haptics.mediumImpact();
       final started = await ref.read(liveTripProvider.notifier).start();
       if (!context.mounted) return;
       if (started) {
@@ -384,7 +385,7 @@ class _HomeChargeCard extends ConsumerWidget {
               type: suggestion.type,
             ),
           );
-      HapticFeedback.lightImpact();
+      Haptics.lightImpact();
     }
 
     return Padding(
@@ -399,14 +400,14 @@ class _HomeChargeCard extends ConsumerWidget {
         decoration: ShapeDecoration(
           gradient: LinearGradient(
             colors: [
-              AppColors.accentBlue.withValues(alpha: 0.14),
-              AppColors.accentBlue.withValues(alpha: 0.04),
+              AppColors.live.withValues(alpha: 0.14),
+              AppColors.live.withValues(alpha: 0.04),
             ],
           ),
           shape: AppShapes.continuous(
             AppRadius.lg,
             side: BorderSide(
-              color: AppColors.accentBlue.withValues(alpha: 0.35),
+              color: AppColors.live.withValues(alpha: 0.35),
               width: 0.8,
             ),
           ),
@@ -416,11 +417,7 @@ class _HomeChargeCard extends ConsumerWidget {
           children: [
             Row(
               children: [
-                Icon(
-                  suggestion.type.icon,
-                  size: 18,
-                  color: AppColors.accentBlue,
-                ),
+                Icon(suggestion.type.icon, size: 18, color: AppColors.live),
                 const SizedBox(width: AppSpacing.sm),
                 Expanded(
                   child: Text(
@@ -565,7 +562,7 @@ class _RewardsCard extends ConsumerWidget {
                     child: LinearProgressIndicator(
                       value: shown.progress,
                       minHeight: 3,
-                      color: AppColors.accentBlue,
+                      color: AppColors.live,
                       backgroundColor: AppColors.surfaceHighest,
                     ),
                   ),

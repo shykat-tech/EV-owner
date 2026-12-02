@@ -1,12 +1,12 @@
 import 'dart:math' as math;
 
 import 'package:flutter/physics.dart';
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../models/club_badge.dart';
 import '../theme/app_colors.dart';
 import '../theme/badge_tiers.dart';
+import '../utils/haptics.dart';
 
 /// A badge as a medal. The SHAPE tells the family (hexagon = years,
 /// round = distance and streaks); the COLOUR and EMBLEM tell the stage
@@ -248,6 +248,9 @@ class EmblemPainter extends CustomPainter {
 }
 
 class _MedalPainter extends CustomPainter {
+  /// The accent when this was drawn: a new accent (Appearance) repaints.
+  final Color accent = AppColors.live;
+
   _MedalPainter({
     required this.kind,
     required this.colours,
@@ -399,13 +402,14 @@ class _MedalPainter extends CustomPainter {
         ..style = PaintingStyle.stroke
         ..strokeWidth = stroke
         ..strokeCap = StrokeCap.round
-        ..color = AppColors.accentBlue,
+        ..color = AppColors.live,
     );
   }
 
   /// Repaint only when something that changes the picture changed.
   @override
   bool shouldRepaint(_MedalPainter old) =>
+      old.accent != accent ||
       old.unlocked != unlocked ||
       old.colours != colours ||
       old.progress != progress ||
@@ -476,7 +480,7 @@ class _SpinnableMedalState extends State<SpinnableMedal>
     final halfTurn = (_angle.value / math.pi).floor();
     if (halfTurn != _lastHalfTurn) {
       _lastHalfTurn = halfTurn;
-      HapticFeedback.selectionClick();
+      Haptics.selectionClick();
     }
   }
 

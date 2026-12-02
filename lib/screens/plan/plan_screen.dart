@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -12,6 +11,7 @@ import '../../theme/app_spacing.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/section_label.dart';
 import 'route_screen.dart';
+import '../../utils/haptics.dart';
 
 /// The trip planner, step one: where to, and the battery now. Opened by
 /// the Plan button next to the tab bar, full screen over the tabs.
@@ -69,13 +69,13 @@ class _PlanScreenState extends ConsumerState<PlanScreen> {
   }
 
   void _pick(Destination destination) {
-    HapticFeedback.selectionClick();
+    Haptics.selectionClick();
     _to.text = destination.name;
     FocusScope.of(context).unfocus(); // close the keyboard if it's open
   }
 
   void _plan(Destination destination) {
-    HapticFeedback.lightImpact();
+    Haptics.lightImpact();
     context.push(RouteScreen.location(destination.id, _battery.round()));
   }
 

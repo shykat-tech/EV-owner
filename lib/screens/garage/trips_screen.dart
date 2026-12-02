@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -19,6 +18,7 @@ import '../../widgets/route_thumbnail.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/speed_trace.dart';
 import 'live_trip_screen.dart';
+import '../../utils/haptics.dart';
 
 /// Garage → Trips: the season in three numbers, Start a trip (or back to
 /// the live one), and every trip as a card with its route on a map
@@ -38,12 +38,12 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
   String? _openId;
 
   void _toggle(String id) {
-    HapticFeedback.selectionClick();
+    Haptics.selectionClick();
     setState(() => _openId = _openId == id ? null : id);
   }
 
   Future<void> _startTrip() async {
-    HapticFeedback.mediumImpact();
+    Haptics.mediumImpact();
     final started = await ref.read(liveTripProvider.notifier).start();
     if (!mounted) return;
     if (started) {
@@ -60,7 +60,7 @@ class _TripsScreenState extends ConsumerState<TripsScreen> {
   /// Adds the sample drives (around Dhaka, with full telemetry). Skips
   /// any already added, so tapping twice doesn't duplicate them.
   Future<void> _addSamples() async {
-    HapticFeedback.lightImpact();
+    Haptics.lightImpact();
     final have = {for (final t in ref.read(tripsProvider)) t.id};
     final samples = [
       for (final trip in DemoTrips.samples(DateTime.now()))
@@ -474,7 +474,7 @@ class _SampleTripsCard extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Icon(AppIcons.route, size: 28, color: AppColors.accentBlue),
+            Icon(AppIcons.route, size: 28, color: AppColors.live),
             const SizedBox(width: AppSpacing.md),
             Expanded(
               child: Column(

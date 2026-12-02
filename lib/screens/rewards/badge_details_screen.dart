@@ -91,7 +91,7 @@ class BadgeDetailsScreen extends ConsumerWidget {
               child: LinearProgressIndicator(
                 value: progress.progress,
                 minHeight: 4,
-                color: AppColors.accentBlue,
+                color: AppColors.live,
                 backgroundColor: AppColors.surfaceHighest,
               ),
             ),

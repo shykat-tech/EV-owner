@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +10,7 @@ import '../../theme/app_spacing.dart';
 import '../../utils/date_format.dart';
 import '../../theme/app_icons.dart';
 import '../../widgets/motion.dart';
+import '../../utils/haptics.dart';
 
 /// Concierge tab, chat-first: "How can we help?", quick-request chips,
 /// recent requests with their status, and a message box.
@@ -21,7 +21,7 @@ class ConciergeScreen extends ConsumerWidget {
       '/home/concierge/request/$requestId';
 
   void _start(BuildContext context, WidgetRef ref, RequestType type) {
-    HapticFeedback.selectionClick();
+    Haptics.selectionClick();
     final id = ref.read(conciergeProvider.notifier).start(type);
     // A free-text request opens with the keyboard ready (?focus=1).
     context.go(

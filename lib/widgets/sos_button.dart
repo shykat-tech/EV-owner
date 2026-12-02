@@ -1,8 +1,8 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
 import 'pill_nav_bar.dart';
+import '../utils/haptics.dart';
 
 /// The red SOS button. You must **hold it for 3 seconds** (a ring fills
 /// up around it) so it can't go off by accident in a pocket.
@@ -40,7 +40,7 @@ class _SosButtonState extends State<SosButton>
   void _onHoldStatus(AnimationStatus status) {
     if (status == AnimationStatus.completed) {
       _triggered = true;
-      HapticFeedback.heavyImpact();
+      Haptics.heavyImpact();
       _hold.reset();
       widget.onTriggered();
     }
@@ -48,7 +48,7 @@ class _SosButtonState extends State<SosButton>
 
   void _onPressStart() {
     _triggered = false;
-    HapticFeedback.lightImpact();
+    Haptics.lightImpact();
     _hold.forward(from: 0); // the ring starts filling
   }
 

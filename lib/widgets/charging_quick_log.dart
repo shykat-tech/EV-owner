@@ -10,6 +10,7 @@ import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import '../utils/number_format.dart';
 import 'motion.dart';
+import '../utils/haptics.dart';
 
 /// "Log a charge" in one tap: Home · Portable · Station.
 /// Home and portable are pre-filled (kWh from the km since your last
@@ -78,7 +79,7 @@ class _QuickLogSheetState extends ConsumerState<_QuickLogSheet> {
           ),
         );
     if (!mounted) return;
-    HapticFeedback.lightImpact();
+    Haptics.lightImpact();
     Navigator.of(context).pop();
   }
 
@@ -196,7 +197,7 @@ class _TypeTile extends StatelessWidget {
         decoration: AppShapes.frostedCard(AppRadius.lg),
         child: Column(
           children: [
-            Icon(type.icon, size: 26, color: AppColors.accentBlue),
+            Icon(type.icon, size: 26, color: AppColors.live),
             const SizedBox(height: AppSpacing.sm),
             Text(
               type == ChargeType.home

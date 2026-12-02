@@ -197,7 +197,9 @@ class AppTheme {
       // Screens are see-through: every page sits on the AppBackdrop
       // (added by the page transition below), so the glow shows.
       scaffoldBackgroundColor: Colors.transparent,
-      canvasColor: AppColors.background,
+      // The tone's base colour: also makes the theme differ per tone, so
+      // everything rebuilds when the owner switches it.
+      canvasColor: AppColors.backdropBase,
       textTheme: textTheme,
       fontFamily: sans,
 
@@ -308,12 +310,12 @@ class AppTheme {
       ),
 
       // Progress and live values: the light blue (accent 2).
-      progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: AppColors.accentBlue,
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: AppColors.live,
         linearTrackColor: AppColors.surfaceHighest,
       ),
-      sliderTheme: const SliderThemeData(
-        activeTrackColor: AppColors.accentBlue,
+      sliderTheme: SliderThemeData(
+        activeTrackColor: AppColors.live,
         inactiveTrackColor: AppColors.surfaceHighest,
         thumbColor: AppColors.pill,
         overlayColor: Colors.transparent,
@@ -371,14 +373,14 @@ class AppTheme {
         todayForegroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
               ? AppColors.onPill
-              : AppColors.accentBlue,
+              : AppColors.live,
         ),
         todayBackgroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
               ? AppColors.pill
               : Colors.transparent,
         ),
-        todayBorder: const BorderSide(color: AppColors.accentBlue),
+        todayBorder: BorderSide(color: AppColors.live),
         yearForegroundColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
               ? AppColors.onPill
@@ -404,7 +406,7 @@ class AppTheme {
         thumbColor: const WidgetStatePropertyAll(AppColors.pill),
         trackColor: WidgetStateProperty.resolveWith(
           (states) => states.contains(WidgetState.selected)
-              ? AppColors.accentBlue
+              ? AppColors.live
               : AppColors.surfaceHighest,
         ),
         trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),

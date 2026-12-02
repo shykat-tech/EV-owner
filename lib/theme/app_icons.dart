@@ -350,6 +350,11 @@ abstract final class AppIcons {
     fontFamily: _font,
     fontPackage: _package,
   ); // phone, filled
+  static const appearance = IconData(
+    0xf72e,
+    fontFamily: _font,
+    fontPackage: _package,
+  ); // paintbrush
   static const signOut = IconData(
     0xf90e,
     fontFamily: _font,

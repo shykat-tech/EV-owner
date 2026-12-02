@@ -41,14 +41,14 @@ class StreakDot extends StatelessWidget {
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         color: switch (status) {
-          StreakDayStatus.active => AppColors.accentBlue,
+          StreakDayStatus.active => AppColors.live,
           StreakDayStatus.rest ||
           StreakDayStatus.missed => AppColors.surfaceHighest,
           _ => null, // pending and future: only an outline
         },
         border: switch (status) {
           StreakDayStatus.pending => Border.all(
-            color: AppColors.accentBlue,
+            color: AppColors.live,
             width: 1.5,
           ),
           StreakDayStatus.future => Border.all(

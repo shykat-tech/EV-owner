@@ -1,10 +1,10 @@
 import 'dart:ui' show ImageFilter;
 
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
+import '../utils/haptics.dart';
 
 /// An "Apple glass" button: a rounded box of frosted glass with a bright
 /// edge (brightest at the top, like light on the rim of a glass) and a
@@ -46,7 +46,7 @@ class _GlassButtonState extends State<GlassButton> {
         onTapCancel: () => _setPressed(false),
         onTap: enabled
             ? () {
-                HapticFeedback.lightImpact();
+                Haptics.lightImpact();
                 widget.onPressed!();
               }
             : null,

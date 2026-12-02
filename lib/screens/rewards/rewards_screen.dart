@@ -634,13 +634,13 @@ class _OdometerButton extends StatelessWidget {
         decoration: ShapeDecoration(
           gradient: LinearGradient(
             colors: [
-              AppColors.accentBlue.withValues(alpha: 0.16),
-              AppColors.accentBlue.withValues(alpha: 0.04),
+              AppColors.live.withValues(alpha: 0.16),
+              AppColors.live.withValues(alpha: 0.04),
             ],
           ),
           shape: StadiumBorder(
             side: BorderSide(
-              color: AppColors.accentBlue.withValues(alpha: 0.4),
+              color: AppColors.live.withValues(alpha: 0.4),
               width: 0.8,
             ),
           ),
@@ -653,13 +653,9 @@ class _OdometerButton extends StatelessWidget {
               alignment: Alignment.center,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: AppColors.accentBlue.withValues(alpha: 0.18),
+                color: AppColors.live.withValues(alpha: 0.18),
               ),
-              child: const Icon(
-                AppIcons.speed,
-                size: 20,
-                color: AppColors.accentBlue,
-              ),
+              child: Icon(AppIcons.speed, size: 20, color: AppColors.live),
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
@@ -678,7 +674,7 @@ class _OdometerButton extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(AppIcons.add, size: 20, color: AppColors.accentBlue),
+            Icon(AppIcons.add, size: 20, color: AppColors.live),
           ],
         ),
       ),
@@ -846,10 +842,10 @@ class _ReadyChip extends StatelessWidget {
         vertical: 3,
       ),
       decoration: ShapeDecoration(
-        color: AppColors.accentBlue.withValues(alpha: 0.14),
+        color: AppColors.live.withValues(alpha: 0.14),
         shape: StadiumBorder(
           side: BorderSide(
-            color: AppColors.accentBlue.withValues(alpha: 0.4),
+            color: AppColors.live.withValues(alpha: 0.4),
             width: 0.8,
           ),
         ),
@@ -857,7 +853,7 @@ class _ReadyChip extends StatelessWidget {
       child: Text(
         'READY',
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-          color: AppColors.accentBlue,
+          color: AppColors.live,
           fontWeight: FontWeight.w700,
           letterSpacing: 1.2,
         ),

@@ -80,8 +80,8 @@ class _EventCard extends ConsumerWidget {
                       center: const Alignment(1, -1),
                       radius: 1,
                       colors: [
-                        AppColors.accentBlue.withValues(alpha: 0.10),
-                        AppColors.accentBlue.withValues(alpha: 0),
+                        AppColors.live.withValues(alpha: 0.10),
+                        AppColors.live.withValues(alpha: 0),
                       ],
                     ),
                   ),
@@ -202,10 +202,10 @@ class _GoingChip extends StatelessWidget {
         vertical: AppSpacing.xs,
       ),
       decoration: ShapeDecoration(
-        color: AppColors.accentBlue.withValues(alpha: 0.14),
+        color: AppColors.live.withValues(alpha: 0.14),
         shape: StadiumBorder(
           side: BorderSide(
-            color: AppColors.accentBlue.withValues(alpha: 0.4),
+            color: AppColors.live.withValues(alpha: 0.4),
             width: 0.8,
           ),
         ),
@@ -213,14 +213,12 @@ class _GoingChip extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(AppIcons.check, size: 12, color: AppColors.accentBlue),
+          Icon(AppIcons.check, size: 12, color: AppColors.live),
           const SizedBox(width: AppSpacing.xs),
           Text(
             'You’re going',
-            style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: AppColors.accentBlue,
-              fontWeight: FontWeight.w600,
-            ),
+            style: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(color: AppColors.live, fontWeight: FontWeight.w600),
           ),
         ],
       ),

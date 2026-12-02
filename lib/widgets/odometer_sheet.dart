@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../providers/owner_provider.dart';
 import '../theme/app_spacing.dart';
 import '../utils/number_format.dart';
+import '../utils/haptics.dart';
 
 /// Opens the odometer sheet from the bottom: "Update odometer" in Car
 /// details, "Log today's drive" from the streak.
@@ -59,7 +60,7 @@ class _OdometerSheetState extends ConsumerState<_OdometerSheet> {
         .read(ownerProvider.notifier)
         .updateOdometer(double.parse(_controller.text));
     if (!mounted) return;
-    HapticFeedback.lightImpact();
+    Haptics.lightImpact();
     Navigator.of(context).pop(); // close the sheet
   }
 

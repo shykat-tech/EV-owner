@@ -1,9 +1,9 @@
-import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_colors.dart';
 import '../theme/app_spacing.dart';
 import 'glass_capsule.dart';
+import '../utils/haptics.dart';
 
 /// One tab in the [PillNavBar]: an outline icon, and a filled one for
 /// when it's selected (like iOS tab bars).
@@ -90,7 +90,7 @@ class _PillNavBarState extends State<PillNavBar> {
     final left = (fingerX - PillNavBar._circle / 2).clamp(0.0, maxLeft);
     final index = _nearest(left);
     if (index != _dragIndex) {
-      if (_dragIndex != null) HapticFeedback.selectionClick();
+      if (_dragIndex != null) Haptics.selectionClick();
       _dragIndex = index;
     }
     setState(() => _dragLeft = left);

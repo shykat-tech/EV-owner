@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +14,7 @@ import '../concierge/concierge_screen.dart';
 import '../../theme/app_icons.dart';
 import '../../widgets/motion.dart';
 import '../../theme/app_colors.dart';
+import '../../utils/haptics.dart';
 
 /// SOS, step 2 and 3: a 5-second countdown you can cancel, then the
 /// Help screen (location, Call 999, tow, concierge, "I am safe").
@@ -53,10 +53,10 @@ class _SosScreenState extends ConsumerState<SosScreen> {
     setState(() => _secondsLeft--);
     if (_helpActive) {
       _timer?.cancel();
-      HapticFeedback.heavyImpact();
+      Haptics.heavyImpact();
       // Phase 8: send the alert + location to our team here.
     } else {
-      HapticFeedback.selectionClick();
+      Haptics.selectionClick();
     }
   }
 

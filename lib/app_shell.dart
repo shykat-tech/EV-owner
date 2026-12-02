@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -15,6 +14,7 @@ import 'widgets/motion.dart';
 import 'widgets/pill_nav_bar.dart';
 import 'theme/app_icons.dart';
 import 'theme/app_spacing.dart';
+import 'utils/haptics.dart';
 
 /// The main frame of the app: 3 bottom tabs (Home, Garage, Rewards).
 /// Profile opens from the avatar on Home.
@@ -109,7 +109,7 @@ class _AppShellState extends ConsumerState<AppShell> {
   ];
 
   void _onTabSelected(int index) {
-    if (index != navigationShell.currentIndex) HapticFeedback.selectionClick();
+    if (index != navigationShell.currentIndex) Haptics.selectionClick();
     navigationShell.goBranch(
       index,
       // Tapping the tab you're already on goes back to that tab's first screen.
@@ -171,7 +171,7 @@ class _PlanButton extends StatelessWidget {
         excludeSemantics: true,
         child: Pressable(
           onTap: () {
-            HapticFeedback.lightImpact();
+            Haptics.lightImpact();
             context.push(PlanScreen.path);
           },
           // LayoutBuilder: how much room is left beside the tab bar?

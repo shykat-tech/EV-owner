@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../models/appearance.dart';
+import 'app_palette.dart';
+
 /// Every raw colour in the app lives here. Screens never use hex values;
 /// they use `Theme.of(context).colorScheme`, [AppAccent], or these tokens.
 ///
@@ -13,20 +16,35 @@ class AppColors {
 
   // Backgrounds, from the bottom layer up.
   static const Color background = Color(0xFF050709); // blue-black
-  /// The backdrop's vertical light: slate blue at the top, deep blue-grey
-  /// in the middle, blue-black at the bottom.
-  /// Deep tones (Shykat: "same colour, deeper, premium"): the slate is
-  /// darker and reaches less far down.
-  static const Color backgroundTop = Color(0xFF182233);
-  static const Color backgroundMid = Color(0xFF0A0F17);
+  // --- Chosen in Profile → Appearance ----------------------------------
+  // These read the owner's choice (set by [apply], from main.dart), so
+  // they're getters, not constants: they can't be used in `const` code.
+  static AccentChoice _accent = AccentChoice.ice;
+  static ToneChoice _tone = ToneChoice.navy;
+
+  /// Called by main.dart whenever the appearance setting changes.
+  static void apply(Appearance appearance) {
+    _accent = appearance.accent;
+    _tone = appearance.tone;
+  }
+
+  /// Accent 2: ONLY progress and live values (progress bars, gauge
+  /// fills, streak days, chips). Ice blue by default.
+  static Color get live => _accent.color;
+
+  /// The backdrop's vertical light (deep tones, Shykat: "same colour,
+  /// deeper, premium"), from the chosen background tone.
+  static Color get backgroundTop => _tone.top;
+  static Color get backgroundMid => _tone.mid;
+  static Color get backdropBase => _tone.base;
 
   /// A neutral grey haze in the top-right corner (the reference's grey
   /// tone: grey, not blue, so it softens the slate).
-  static const Color backgroundHaze = Color(0xFF9AA1AA);
+  static Color get backgroundHaze => _tone.haze;
 
   /// The glow at the top of every screen: slate blue, fading to black.
   static const Color backgroundGlow = Color(0xFF22324A);
-  static const Color backgroundGlowSoft = Color(0xFF2F4462);
+  static Color get backgroundGlowSoft => _tone.glow;
 
   /// Opaque slate: things that float over everything (sheets, snackbars,
   /// tooltips), where see-through would hurt reading.
@@ -91,10 +109,6 @@ class AppColors {
   /// The avatar (when there's no photo): light blue into deep blue.
   static const Color avatarLight = Color(0xFF7DB6F2);
   static const Color avatarDeep = Color(0xFF1C3557);
-
-  /// Accent 2, light blue: ONLY progress and live values (progress bars,
-  /// gauge fills, streak days, the slider).
-  static const Color accentBlue = Color(0xFF97CFFF);
 
   // Text: cool white, and cool blue-greys for the quieter levels.
   static const Color textPrimary = Color(0xFFEFEFEF);

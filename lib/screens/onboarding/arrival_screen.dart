@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -12,6 +11,7 @@ import '../../providers/trips_provider.dart';
 import '../../services/notification_service.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/car_image.dart';
+import '../../utils/haptics.dart';
 
 /// The last sign-in scene, about 2.6 s: "Welcome, Rahim." and the owner's
 /// own car glides in from the right, in its colour. Then Home opens by
@@ -77,7 +77,7 @@ class _ArrivalScreenState extends ConsumerState<ArrivalScreen>
   Future<void> _enterClub() async {
     final owner = _owner;
     if (owner == null) return;
-    HapticFeedback.mediumImpact(); // a soft "you're in"
+    Haptics.mediumImpact(); // a soft "you're in"
     // Signed in: now is the moment to ask for notification permission
     // (not on first launch), for document reminders.
     await ref.read(notificationServiceProvider).requestPermission();

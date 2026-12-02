@@ -12,7 +12,11 @@ import 'package:ev_club/data/member_accounts.dart';
 import 'package:ev_club/main.dart';
 import 'package:ev_club/models/car.dart';
 import 'package:ev_club/models/concierge_request.dart';
+import 'package:ev_club/models/appearance.dart';
 import 'package:ev_club/models/owner.dart';
+import 'package:ev_club/theme/app_colors.dart';
+import 'package:ev_club/theme/app_palette.dart';
+import 'package:ev_club/utils/haptics.dart';
 import 'package:ev_club/models/trip.dart';
 import 'package:ev_club/data/demo_trips.dart';
 import 'package:ev_club/providers/concierge_provider.dart';
@@ -571,6 +575,44 @@ void main() {
       await tapOn(tester, find.text('Save reading'));
       expect(find.text('My Vehicle'), findsNothing); // never left Rewards
       expect(find.textContaining('Now 900 km'), findsOneWidget);
+    });
+
+    testWidgets('Appearance: accent, tone, motion and haptics', (tester) async {
+      final prefs = await startApp(tester, owner: testOwner);
+      await tapOn(tester, find.byTooltip('Profile'));
+      await tapOn(tester, find.text('Appearance'));
+
+      // Mint: the theme's live colour (progress, sliders) follows.
+      await tapOn(tester, find.text('Mint'));
+      ThemeData theme() => Theme.of(tester.element(find.text('Appearance')));
+      expect(theme().progressIndicatorTheme.color, AccentChoice.mint.color);
+      expect(AppColors.live, AccentChoice.mint.color);
+
+      // Graphite tone: the backdrop's colours follow.
+      await tapOn(tester, find.text('Graphite'));
+      expect(AppColors.backgroundTop, ToneChoice.graphite.top);
+
+      // Haptics off; Reduce motion on (the whole app sees "no animations").
+      await tapOn(tester, find.text('Haptics'));
+      expect(Haptics.enabled, isFalse);
+      await tapOn(tester, find.text('Reduce motion'));
+      expect(
+        MediaQuery.disableAnimationsOf(tester.element(find.text('Appearance'))),
+        isTrue,
+      );
+
+      // Saved on the phone.
+      final saved = Appearance.fromJson(
+        jsonDecode(prefs.getString('appearance')!) as Map<String, Object?>,
+      );
+      expect(saved.accent, AccentChoice.mint);
+      expect(saved.tone, ToneChoice.graphite);
+      expect(saved.haptics, isFalse);
+
+      // Back to default.
+      await tapOn(tester, find.text('Back to default'));
+      expect(AppColors.live, AccentChoice.ice.color);
+      expect(Haptics.enabled, isTrue);
     });
 
     testWidgets('Tapping a tab shows that screen', (tester) async {

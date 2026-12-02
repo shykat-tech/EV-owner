@@ -133,7 +133,7 @@ class _Breakdown extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Icon(icon, size: 14, color: AppColors.accentBlue),
+                    Icon(icon, size: 14, color: AppColors.live),
                     const SizedBox(width: AppSpacing.xs),
                     Expanded(
                       child: Text(

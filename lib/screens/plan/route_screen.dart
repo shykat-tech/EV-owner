@@ -1,6 +1,5 @@
 import 'dart:ui' show ImageFilter;
 
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -17,6 +16,7 @@ import '../../utils/number_format.dart';
 import '../../widgets/dark_map.dart';
 import '../../widgets/planned_route_map.dart';
 import '../garage/live_trip_screen.dart';
+import '../../utils/haptics.dart';
 
 /// Plan → the route: the map drawing itself on top, then distance, time
 /// and stops, and a timeline from here to there with every charge.
@@ -32,7 +32,7 @@ class RouteScreen extends ConsumerWidget {
       '$path?to=$destinationId&battery=$batteryPercent';
 
   Future<void> _start(BuildContext context, WidgetRef ref) async {
-    HapticFeedback.mediumImpact();
+    Haptics.mediumImpact();
     final started = await ref.read(liveTripProvider.notifier).start();
     if (!context.mounted) return;
     if (started) {

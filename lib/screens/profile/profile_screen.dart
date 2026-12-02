@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../providers/appearance_provider.dart';
 import '../../providers/badges_provider.dart';
 import '../../providers/charging_estimate_provider.dart';
 import '../../providers/charging_provider.dart';
@@ -128,6 +129,12 @@ class ProfileScreen extends ConsumerWidget {
           const SizedBox(height: AppSpacing.md),
           _MenuGroup(
             rows: [
+              _MenuRow(
+                icon: AppIcons.appearance,
+                label: 'Appearance',
+                value: ref.watch(appearanceProvider).accent.label,
+                onTap: () => context.push('/profile/appearance'),
+              ),
               const _MenuRow(
                 icon: AppIcons.globe,
                 label: 'Language',

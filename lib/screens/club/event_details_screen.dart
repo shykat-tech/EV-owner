@@ -1,4 +1,3 @@
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +10,7 @@ import '../../utils/date_format.dart';
 import '../../widgets/glass_panel.dart';
 import '../../theme/app_icons.dart';
 import '../../widgets/motion.dart';
+import '../../utils/haptics.dart';
 
 /// Club → Event: big header, when/where, description, RSVP.
 /// Once you're going: "View ticket".
@@ -96,7 +96,7 @@ class EventDetailsScreen extends ConsumerWidget {
           ] else
             FilledButton(
               onPressed: () {
-                HapticFeedback.lightImpact();
+                Haptics.lightImpact();
                 ref.read(rsvpProvider.notifier).toggle(event.id);
               },
               child: const Text("I'm going"),

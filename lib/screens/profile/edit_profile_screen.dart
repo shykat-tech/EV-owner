@@ -11,6 +11,7 @@ import '../../theme/app_spacing.dart';
 import '../../widgets/member_avatar.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/section_label.dart';
+import '../../utils/haptics.dart';
 
 /// Profile → Edit profile: the photo, full name and mobile number.
 ///
@@ -107,7 +108,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
           photoPath: _photoPath,
         );
     if (!mounted) return;
-    HapticFeedback.lightImpact();
+    Haptics.lightImpact();
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('Profile saved')));
     context.pop();

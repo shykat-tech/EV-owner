@@ -232,7 +232,7 @@ class _DocumentChip extends StatelessWidget {
   Widget build(BuildContext context) {
     // Blue = all good (live); white = needs attention (no red: SOS only).
     final colour = status.state == _DocState.valid
-        ? AppColors.accentBlue
+        ? AppColors.live
         : AppColors.textPrimary;
 
     return Container(
@@ -395,6 +395,9 @@ class _PlatformPainter extends CustomPainter {
 /// fading bottom-right) plus a short arc of light that travels round
 /// the card as [turn] goes 0 → 1.
 class _GradientBorderPainter extends CustomPainter {
+  /// The accent when this was drawn: a new accent (Appearance) repaints.
+  final Color accent = AppColors.live;
+
   _GradientBorderPainter({required this.turn});
 
   final double turn;
@@ -417,7 +420,7 @@ class _GradientBorderPainter extends CustomPainter {
           end: Alignment.bottomRight,
           colors: [
             AppColors.pill.withValues(alpha: 0.32),
-            AppColors.accentBlue.withValues(alpha: 0.22),
+            AppColors.live.withValues(alpha: 0.22),
             AppColors.pill.withValues(alpha: 0.05),
           ],
           stops: const [0, 0.45, 1],
@@ -432,11 +435,11 @@ class _GradientBorderPainter extends CustomPainter {
         ..strokeWidth = 1.4
         ..shader = SweepGradient(
           colors: [
-            AppColors.accentBlue.withValues(alpha: 0),
-            AppColors.accentBlue.withValues(alpha: 0.75),
+            AppColors.live.withValues(alpha: 0),
+            AppColors.live.withValues(alpha: 0.75),
             AppColors.pill.withValues(alpha: 0.85),
-            AppColors.accentBlue.withValues(alpha: 0),
-            AppColors.accentBlue.withValues(alpha: 0),
+            AppColors.live.withValues(alpha: 0),
+            AppColors.live.withValues(alpha: 0),
           ],
           stops: const [0, 0.07, 0.11, 0.2, 1],
           transform: GradientRotation(turn * 2 * math.pi),
@@ -445,5 +448,6 @@ class _GradientBorderPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_GradientBorderPainter old) => old.turn != turn;
+  bool shouldRepaint(_GradientBorderPainter old) =>
+      old.accent != accent || old.turn != turn;
 }

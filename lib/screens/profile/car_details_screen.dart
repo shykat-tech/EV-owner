@@ -18,6 +18,7 @@ import '../../widgets/motion.dart';
 import '../../widgets/number_plate_view.dart';
 import '../../widgets/odometer_sheet.dart';
 import '../../widgets/section_label.dart';
+import '../../utils/haptics.dart';
 
 /// Profile → Car details: the car our team registered (read-only), the
 /// odometer (the owner updates it; it drives the distance badges) and
@@ -59,7 +60,7 @@ class _CarDetailsScreenState extends ConsumerState<CarDetailsScreen> {
   Future<void> _save() async {
     await ref.read(ownerProvider.notifier).updatePlate(_plate);
     if (!mounted) return;
-    HapticFeedback.lightImpact();
+    Haptics.lightImpact();
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('Number plate saved')));
     context.pop();
@@ -431,26 +432,31 @@ class _SwitchRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(label, style: textTheme.bodyLarge),
-                Text(
-                  detail,
-                  style: textTheme.bodySmall?.copyWith(
-                    color: AppColors.textSecondary,
+    // The whole row toggles, not only the small switch (like iOS).
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTap: () => onChanged(!value),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(label, style: textTheme.bodyLarge),
+                  Text(
+                    detail,
+                    style: textTheme.bodySmall?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          Switch(value: value, onChanged: onChanged),
-        ],
+            Switch(value: value, onChanged: onChanged),
+          ],
+        ),
       ),
     );
   }

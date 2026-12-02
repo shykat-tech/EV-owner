@@ -202,7 +202,7 @@ Paint _glowPaint(double strokeWidth, double glow) => Paint()
   ..style = PaintingStyle.stroke
   ..strokeWidth = strokeWidth * 2.6
   ..strokeCap = StrokeCap.round
-  ..color = AppColors.accentBlue.withValues(alpha: 0.12 + 0.22 * glow)
+  ..color = AppColors.live.withValues(alpha: 0.12 + 0.22 * glow)
   ..maskFilter = MaskFilter.blur(BlurStyle.normal, 3 + 3 * glow);
 
 /// A round 270° dial with a bright arc (Driven, Charging price).
@@ -226,6 +226,9 @@ class _Dial extends StatelessWidget {
 }
 
 class _DialPainter extends CustomPainter {
+  /// The accent when this was drawn: a new accent (Appearance) repaints.
+  final Color accent = AppColors.live;
+
   _DialPainter(this.progress, this.glow);
 
   final double progress;
@@ -264,14 +267,14 @@ class _DialPainter extends CustomPainter {
         start,
         sweep * progress,
         false,
-        stroke(AppColors.accentBlue),
+        stroke(AppColors.live),
       );
     }
   }
 
   @override
   bool shouldRepaint(_DialPainter old) =>
-      old.progress != progress || old.glow != glow;
+      old.accent != accent || old.progress != progress || old.glow != glow;
 }
 
 /// 25 ticks on an arc (Document): the first [progress] share lit, the
@@ -297,6 +300,9 @@ class _TickArc extends StatelessWidget {
 }
 
 class _TickArcPainter extends CustomPainter {
+  /// The accent when this was drawn: a new accent (Appearance) repaints.
+  final Color accent = AppColors.live;
+
   _TickArcPainter(this.progress, this.glow);
 
   final double progress;
@@ -328,7 +334,7 @@ class _TickArcPainter extends CustomPainter {
         centre + dir * outer,
         Paint()
           ..color = on
-              ? AppColors.accentBlue
+              ? AppColors.live
               : AppColors.textPrimary.withValues(alpha: 0.16)
           ..strokeWidth = i == lit && progress > 0 ? 2.4 : 1.6
           ..strokeCap = StrokeCap.round,
@@ -346,7 +352,7 @@ class _TickArcPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_TickArcPainter old) =>
-      old.progress != progress || old.glow != glow;
+      old.accent != accent || old.progress != progress || old.glow != glow;
 }
 
 /// Small bars (This month): the last charges' kWh, oldest → newest; the
@@ -378,13 +384,13 @@ class _MiniBars extends StatelessWidget {
                     : 6,
                 decoration: BoxDecoration(
                   color: i == values.length - 1
-                      ? AppColors.accentBlue
+                      ? AppColors.live
                       : AppColors.textPrimary.withValues(alpha: 0.18),
                   borderRadius: BorderRadius.circular(3),
                   boxShadow: i == values.length - 1
                       ? [
                           BoxShadow(
-                            color: AppColors.accentBlue.withValues(
+                            color: AppColors.live.withValues(
                               alpha: 0.15 + 0.3 * glow,
                             ),
                             blurRadius: 6 + 4 * glow,

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/services.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -13,6 +12,7 @@ import '../../utils/number_format.dart';
 import '../../widgets/route_map.dart';
 import 'trips_screen.dart';
 import '../../theme/app_icons.dart';
+import '../../utils/haptics.dart';
 
 /// Garage → Trips → live trip: map following you, a running clock,
 /// distance and average speed, and "End trip".
@@ -34,7 +34,7 @@ class _LiveTripScreenState extends ConsumerState<LiveTripScreen> {
 
   Future<void> _endTrip() async {
     setState(() => _ending = true);
-    HapticFeedback.mediumImpact();
+    Haptics.mediumImpact();
     final trip = await ref.read(liveTripProvider.notifier).end();
     if (!mounted) return;
     // Replace the live screen with the trip's summary.

@@ -5,6 +5,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'providers/storage_provider.dart';
 import 'router.dart';
 import 'services/notification_service.dart';
+import 'providers/appearance_provider.dart';
+import 'theme/app_colors.dart';
+import 'utils/haptics.dart';
 import 'widgets/app_backdrop.dart';
 import 'theme/app_theme.dart';
 
@@ -38,19 +41,34 @@ class EvClubApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
+    // Profile → Appearance. Changing it rebuilds this widget: the colours
+    // are applied, the theme is rebuilt, and every screen updates.
+    final appearance = ref.watch(appearanceProvider);
+    AppColors.apply(appearance);
+    Haptics.enabled = appearance.haptics;
 
     return MaterialApp.router(
       title: 'EV Club',
       debugShowCheckedModeBanner: false,
-      // One dark theme for every owner (blue-black, slate glass).
+      // One dark theme, in the owner's accent and background tone.
       theme: AppTheme.dark(),
       // Bouncy, glow-free scrolling everywhere (iOS feel).
       scrollBehavior: const AppScrollBehavior(),
       routerConfig: router,
       // The backdrop once more, behind everything: full-screen scenes
       // with their own transition (arrival, badge unlock) sit on it.
-      builder: (context, child) =>
-          AppBackdrop(child: child ?? const SizedBox.shrink()),
+      // "Reduce motion": tells every animation the phone's "Remove
+      // animations" is on (they all check MediaQuery.disableAnimations).
+      builder: (context, child) {
+        final media = MediaQuery.of(context);
+        return MediaQuery(
+          data: media.copyWith(
+            disableAnimations:
+                media.disableAnimations || appearance.reduceMotion,
+          ),
+          child: AppBackdrop(child: child ?? const SizedBox.shrink()),
+        );
+      },
     );
   }
 }
