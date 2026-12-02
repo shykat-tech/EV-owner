@@ -15,8 +15,10 @@ class AppColors {
   static const Color background = Color(0xFF050709); // blue-black
   /// The backdrop's vertical light: slate blue at the top, deep blue-grey
   /// in the middle, blue-black at the bottom.
-  static const Color backgroundTop = Color(0xFF263447);
-  static const Color backgroundMid = Color(0xFF131B26);
+  /// Deep tones (Shykat: "same colour, deeper, premium"): the slate is
+  /// darker and reaches less far down.
+  static const Color backgroundTop = Color(0xFF182233);
+  static const Color backgroundMid = Color(0xFF0A0F17);
 
   /// A neutral grey haze in the top-right corner (the reference's grey
   /// tone: grey, not blue, so it softens the slate).
@@ -32,14 +34,14 @@ class AppColors {
 
   // Glass cards: a frosted cool white over the backdrop, so the glow
   // behind shows through (lighter near the top, darker lower down).
-  static const Color surfaceHigh = Color(0x17E6EEF8); // 9% cool white
-  static const Color surfaceHighest = Color(0x24E6EEF8); // 14%: pressed, inputs
+  static const Color surfaceHigh = Color(0x10E6EEF8); // 6% cool white
+  static const Color surfaceHighest = Color(0x1CE6EEF8); // 11%: pressed, inputs
 
   /// Frosted card (Profile reference): brighter at the top-left, fading
   /// towards the bottom-right, with a faint light rim.
-  static const Color cardTop = Color(0x21E6EEF8); // 13%
-  static const Color cardBottom = Color(0x0DE6EEF8); // 5%
-  static const Color cardEdge = Color(0x1FE6EEF8); // 12%
+  static const Color cardTop = Color(0x17E6EEF8); // 9%
+  static const Color cardBottom = Color(0x07E6EEF8); // 3%
+  static const Color cardEdge = Color(0x1AE6EEF8); // 10%
 
   // The floating tab bar: kept for reference (the bar is glass now).
   static const Color navBar = Color(0xFF17202B);
@@ -73,6 +75,14 @@ class AppColors {
   static const Color accent = Color(0xFFD2D2D2);
   static const Color accentDeep = Color(0xFF8A929E);
   static const Color onAccent = Color(0xFF050709); // text on the accent
+
+  /// The streak flame: warm amber to orange (Shykat: the fire has colour).
+  static const Color flameTop = Color(0xFFFFC14D);
+  static const Color flameBottom = Color(0xFFFF5F1F);
+
+  /// The avatar (when there's no photo): light blue into deep blue.
+  static const Color avatarLight = Color(0xFF7DB6F2);
+  static const Color avatarDeep = Color(0xFF1C3557);
 
   /// Accent 2, light blue: ONLY progress and live values (progress bars,
   /// gauge fills, streak days, the slider).

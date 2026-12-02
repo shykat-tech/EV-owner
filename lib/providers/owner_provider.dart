@@ -36,6 +36,20 @@ class OwnerNotifier extends Notifier<Owner?> {
         .setString(_storageKey, jsonEncode(owner.toJson()));
   }
 
+  /// Saves new profile details (Edit profile). Phase 8: a new number is
+  /// verified with an SMS code on the server first.
+  Future<void> updateProfile({
+    required String name,
+    required String phone,
+    required String? photoPath,
+  }) async {
+    final owner = state;
+    if (owner == null) return;
+    await save(
+      owner.withProfile(name: name, phone: phone, photoPath: photoPath),
+    );
+  }
+
   /// Saves the car's number plate (Profile → Car details).
   Future<void> updatePlate(NumberPlate plate) async {
     final owner = state;

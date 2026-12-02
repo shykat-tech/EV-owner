@@ -31,6 +31,7 @@ import 'data/badge_catalog.dart';
 import 'screens/plan/plan_screen.dart';
 import 'screens/plan/route_screen.dart';
 import 'screens/profile/car_details_screen.dart';
+import 'screens/profile/edit_profile_screen.dart';
 import 'screens/profile/member_pass_screen.dart';
 import 'screens/profile/profile_screen.dart';
 import 'screens/rewards/badge_details_screen.dart';
@@ -161,6 +162,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: 'pass', // /profile/pass: member QR
             builder: (context, state) => const MemberPassScreen(),
+          ),
+          GoRoute(
+            path: 'edit', // /profile/edit: photo, name, number
+            builder: (context, state) => const EditProfileScreen(),
           ),
         ],
       ),

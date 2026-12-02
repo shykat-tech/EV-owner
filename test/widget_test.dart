@@ -796,14 +796,13 @@ void main() {
         expect(find.text(row), findsOneWidget);
       }
 
-      // The header card opens the member pass (QR).
-      await tapOn(tester, find.text('Rahim Ahmed'));
-      expect(find.text('Member pass'), findsOneWidget);
+      // The Member pass row opens the QR.
+      await tapOn(tester, find.text('Member pass'));
       expect(find.byType(QrImageView), findsOneWidget);
-
-      // Back (the round glass button) returns to My Profile.
       await tester.pageBack();
       await tester.pumpAndSettle();
+
+      // Back (the round glass button) returns to Home.
       await tapOn(tester, find.byTooltip('Back'));
       expect(find.text('My Profile'), findsNothing);
     });
@@ -852,6 +851,39 @@ void main() {
 
       // Only the poster shows "N members going".
       expect(find.text('${second.goingCount} members going'), findsOneWidget);
+    });
+
+    testWidgets('Edit profile: change name and number, then save', (
+      tester,
+    ) async {
+      final prefs = await startApp(tester, owner: rahim);
+      await tapOn(tester, find.byTooltip('Profile'));
+
+      // The header card opens Edit profile.
+      await tapOn(tester, find.text('Rahim Ahmed'));
+      expect(find.text('Edit profile'), findsOneWidget);
+
+      final fields = find.byType(TextFormField);
+      await tester.enterText(fields.at(0), 'Rahim Chowdhury');
+      await tester.enterText(fields.at(1), '123'); // too short
+      await tapOn(tester, find.text('Save'));
+      expect(
+        find.text('Enter a 10-digit number, e.g. 1712345678'),
+        findsOneWidget,
+      );
+
+      await tester.enterText(fields.at(1), '1798765432');
+      await tapOn(tester, find.text('Save'));
+
+      // Back on Profile with the new details, saved on the phone.
+      expect(find.text('Rahim Chowdhury'), findsOneWidget);
+      expect(find.text('+880 1798-765432'), findsOneWidget);
+      final saved = Owner.fromJson(
+        jsonDecode(prefs.getString('owner')!) as Map<String, Object?>,
+      );
+      expect(saved.name, 'Rahim Chowdhury');
+      expect(saved.phone, '+8801798765432');
+      expect(saved.photoPath, isNull);
     });
 
     testWidgets('Add a number plate in My Vehicle', (tester) async {

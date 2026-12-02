@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -57,120 +59,134 @@ class HeroCarCard extends ConsumerWidget {
       child: Pressable(
         onTap: () => context.push('/profile/car'),
         pressedScale: 0.98,
-        child: Container(
-          height: height,
-          clipBehavior: Clip.antiAlias, // the car runs off the right edge
-          decoration: AppShapes.frostedCard(AppRadius.xl),
-          child: Stack(
-            children: [
-              // The car on its platform, top right beside the name, partly
-              // off the card. The platform's middle sits under the wheels.
-              const Positioned(
-                right: -64,
-                top: 100,
-                width: 216,
-                height: 38,
-                child: _Platform(),
-              ),
-              Positioned(
-                right: -72,
-                top: 30,
-                width: 220,
-                height: 102,
-                child: CarImage(
-                  imagePath: hasSide ? side : car.imagePath,
-                  colour: car.colour,
-                  colourName: car.colourName,
+        // The border: a gradient rim with a light travelling slowly round
+        // it (once every 9 s). The card is built once and passed through
+        // as `child`; only the rim repaints.
+        child: AmbientLoop(
+          duration: const Duration(seconds: 9),
+          reverse: false,
+          still: 0.12,
+          builder: (context, t, card) => CustomPaint(
+            foregroundPainter: _GradientBorderPainter(turn: t),
+            child: card,
+          ),
+          child: Container(
+            height: height,
+            clipBehavior: Clip.antiAlias, // the car runs off the right edge
+            decoration: AppShapes.frostedCard(AppRadius.xl),
+            child: Stack(
+              children: [
+                // The car on its platform, top right beside the name, partly
+                // off the card. The platform's middle sits under the wheels.
+                const Positioned(
+                  right: -64,
+                  top: 100,
+                  width: 216,
+                  height: 38,
+                  child: _Platform(),
                 ),
-              ),
-              // A faint diagonal light sweeping across every few seconds.
-              const Positioned.fill(child: IgnorePointer(child: _LightSweep())),
-              Padding(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _DocumentChip(status: status),
-                    const SizedBox(height: AppSpacing.sm + 2),
-                    // Text block on the left; the car has the right side.
-                    FractionallySizedBox(
-                      widthFactor: 0.5,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                Positioned(
+                  right: -72,
+                  top: 30,
+                  width: 220,
+                  height: 102,
+                  child: CarImage(
+                    imagePath: hasSide ? side : car.imagePath,
+                    colour: car.colour,
+                    colourName: car.colourName,
+                  ),
+                ),
+                // A faint diagonal light sweeping across every few seconds.
+                const Positioned.fill(
+                  child: IgnorePointer(child: _LightSweep()),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _DocumentChip(status: status),
+                      const SizedBox(height: AppSpacing.sm + 2),
+                      // Text block on the left; the car has the right side.
+                      FractionallySizedBox(
+                        widthFactor: 0.5,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              car.displayName,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.titleLarge,
+                            ),
+                            Text(
+                              car.plate?.toString() ?? car.colourName,
+                              maxLines: 2, // a long plate wraps, never hides
+                              overflow: TextOverflow.ellipsis,
+                              style: textTheme.bodySmall?.copyWith(
+                                color: AppColors.textSecondary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Spacer(),
+                      // A hairline, then four highlights, two by two.
+                      const Divider(),
+                      const SizedBox(height: AppSpacing.sm + 2),
+                      Row(
                         children: [
-                          Text(
-                            car.displayName,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.titleLarge,
+                          Expanded(
+                            child: _Highlight(
+                              icon: AppIcons.speed,
+                              caption: 'ODOMETER',
+                              value: '${formatNumber(km)} km',
+                            ),
                           ),
-                          Text(
-                            car.plate?.toString() ?? car.colourName,
-                            maxLines: 2, // a long plate wraps, never hides
-                            overflow: TextOverflow.ellipsis,
-                            style: textTheme.bodySmall?.copyWith(
-                              color: AppColors.textSecondary,
+                          Expanded(
+                            child: _Highlight(
+                              icon: AppIcons.streakFill,
+                              caption: 'STREAK',
+                              value: streak.current == 1
+                                  ? '1 day'
+                                  : '${streak.current} days',
                             ),
                           ),
                         ],
                       ),
-                    ),
-                    const Spacer(),
-                    // A hairline, then four highlights, two by two.
-                    const Divider(),
-                    const SizedBox(height: AppSpacing.sm + 2),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _Highlight(
-                            icon: AppIcons.speed,
-                            caption: 'ODOMETER',
-                            value: '${formatNumber(km)} km',
+                      const SizedBox(height: AppSpacing.sm + 2),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _Highlight(
+                              icon: AppIcons.chargingFill,
+                              caption: 'LAST CHARGE',
+                              value: switch (daysSinceCharge) {
+                                null => 'Not yet',
+                                0 => 'Today',
+                                1 => 'Yesterday',
+                                final d => '$d days ago',
+                              },
+                            ),
                           ),
-                        ),
-                        Expanded(
-                          child: _Highlight(
-                            icon: AppIcons.streakFill,
-                            caption: 'STREAK',
-                            value: streak.current == 1
-                                ? '1 day'
-                                : '${streak.current} days',
+                          Expanded(
+                            child: _Highlight(
+                              icon: AppIcons.badge,
+                              caption: 'NEXT BADGE',
+                              // The badge itself: "25K km", "3 years".
+                              value: next == null
+                                  ? 'All earned'
+                                  : '${next.badge.engraving} '
+                                        '${next.badge.unit.toLowerCase()}',
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: AppSpacing.sm + 2),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _Highlight(
-                            icon: AppIcons.chargingFill,
-                            caption: 'LAST CHARGE',
-                            value: switch (daysSinceCharge) {
-                              null => 'Not yet',
-                              0 => 'Today',
-                              1 => 'Yesterday',
-                              final d => '$d days ago',
-                            },
-                          ),
-                        ),
-                        Expanded(
-                          child: _Highlight(
-                            icon: AppIcons.badge,
-                            caption: 'NEXT BADGE',
-                            // The badge itself: "25K km", "3 years".
-                            value: next == null
-                                ? 'All earned'
-                                : '${next.badge.engraving} '
-                                      '${next.badge.unit.toLowerCase()}',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -281,9 +297,14 @@ class _Highlight extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
+    // The icon sits on the caption's line (top), not between the lines.
     return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 15, color: AppColors.textSecondary),
+        Padding(
+          padding: const EdgeInsets.only(top: 1),
+          child: Icon(icon, size: 13, color: AppColors.textSecondary),
+        ),
         const SizedBox(width: AppSpacing.sm),
         Expanded(
           child: Column(
@@ -402,4 +423,61 @@ class _LightSweep extends StatelessWidget {
       },
     );
   }
+}
+
+/// The hero card's rim: a fixed gradient (bright top-left, a blue tint,
+/// fading bottom-right) plus a short arc of light that travels round
+/// the card as [turn] goes 0 → 1.
+class _GradientBorderPainter extends CustomPainter {
+  _GradientBorderPainter({required this.turn});
+
+  final double turn;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    // The same continuous-corner shape as the card, half a stroke inside.
+    final path = AppShapes.continuous(AppRadius.xl)
+        .getOuterPath(rect.deflate(0.6));
+
+    // 1. The fixed gradient rim.
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.2
+        ..shader = LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            AppColors.pill.withValues(alpha: 0.32),
+            AppColors.accentBlue.withValues(alpha: 0.22),
+            AppColors.pill.withValues(alpha: 0.05),
+          ],
+          stops: const [0, 0.45, 1],
+        ).createShader(rect),
+    );
+
+    // 2. The travelling light: a sweep gradient turned by [turn].
+    canvas.drawPath(
+      path,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.4
+        ..shader = SweepGradient(
+          colors: [
+            AppColors.accentBlue.withValues(alpha: 0),
+            AppColors.accentBlue.withValues(alpha: 0.75),
+            AppColors.pill.withValues(alpha: 0.85),
+            AppColors.accentBlue.withValues(alpha: 0),
+            AppColors.accentBlue.withValues(alpha: 0),
+          ],
+          stops: const [0, 0.07, 0.11, 0.2, 1],
+          transform: GradientRotation(turn * 2 * math.pi),
+        ).createShader(rect),
+    );
+  }
+
+  @override
+  bool shouldRepaint(_GradientBorderPainter old) => old.turn != turn;
 }

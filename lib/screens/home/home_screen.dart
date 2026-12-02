@@ -11,13 +11,13 @@ import '../../providers/badges_provider.dart';
 import '../../providers/concierge_provider.dart';
 import '../../providers/owner_provider.dart';
 import '../../providers/streak_provider.dart';
-import '../../theme/app_accent.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_icons.dart';
 import '../../theme/app_spacing.dart';
 import '../../utils/date_format.dart';
 import '../../widgets/glass_icon_button.dart';
 import '../../widgets/badge_medal.dart';
+import '../../widgets/member_avatar.dart';
 import '../../widgets/motion.dart';
 import 'event_cards.dart';
 import 'gauge_cards.dart';
@@ -124,7 +124,6 @@ class _HeaderState extends State<_Header> {
   @override
   Widget build(BuildContext context) {
     final owner = widget.owner;
-    final accent = AppAccent.of(context);
     final textTheme = Theme.of(context).textTheme;
 
     return Padding(
@@ -140,21 +139,7 @@ class _HeaderState extends State<_Header> {
                 onTap: () => context.push('/profile'),
                 child: Row(
                   children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: accent.gradient, // silver
-                      ),
-                      child: Text(
-                        owner.firstName.isEmpty ? '' : owner.firstName[0],
-                        style: textTheme.titleMedium?.copyWith(
-                          color: accent.onAccent,
-                        ),
-                      ),
-                    ),
+                    MemberAvatar(name: owner.name, photoPath: owner.photoPath),
                     const SizedBox(width: AppSpacing.sm + AppSpacing.xs),
                     Flexible(
                       child: Column(
@@ -227,7 +212,20 @@ class _StreakPill extends ConsumerWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(AppIcons.streakFill, size: 16, color: colour),
+                // The flame in colour: amber → orange, painted through a
+                // gradient (ShaderMask). A bit dim until today counts.
+                Opacity(
+                  opacity: streak.todayDone ? 1 : 0.6,
+                  child: ShaderMask(
+                    blendMode: BlendMode.srcIn,
+                    shaderCallback: (bounds) => const LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [AppColors.flameTop, AppColors.flameBottom],
+                    ).createShader(bounds),
+                    child: const Icon(AppIcons.streakFill, size: 16),
+                  ),
+                ),
                 const SizedBox(width: AppSpacing.xs),
                 Text(
                   '${streak.current}',

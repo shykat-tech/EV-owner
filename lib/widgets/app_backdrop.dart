@@ -37,7 +37,7 @@ class AppBackdrop extends StatelessWidget {
             center: const Alignment(-0.6, -1.1),
             radius: 1.1,
             colors: [
-              AppColors.backgroundGlowSoft.withValues(alpha: 0.55),
+              AppColors.backgroundGlowSoft.withValues(alpha: 0.38),
               AppColors.backgroundGlowSoft.withValues(alpha: 0),
             ],
           ),
@@ -49,7 +49,7 @@ class AppBackdrop extends StatelessWidget {
               center: const Alignment(1.15, -1.05),
               radius: 0.9,
               colors: [
-                AppColors.backgroundHaze.withValues(alpha: 0.26),
+                AppColors.backgroundHaze.withValues(alpha: 0.15),
                 AppColors.backgroundHaze.withValues(alpha: 0),
               ],
             ),
@@ -61,7 +61,7 @@ class AppBackdrop extends StatelessWidget {
                 center: const Alignment(1.2, 1.05),
                 radius: 0.95,
                 colors: [
-                  AppColors.backgroundGlowSoft.withValues(alpha: 0.5),
+                  AppColors.backgroundGlowSoft.withValues(alpha: 0.32),
                   AppColors.backgroundGlowSoft.withValues(alpha: 0),
                 ],
               ),

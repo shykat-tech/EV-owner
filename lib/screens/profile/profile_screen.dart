@@ -12,18 +12,18 @@ import '../../providers/sign_in_provider.dart';
 import '../../providers/streak_provider.dart';
 import '../../providers/trips_provider.dart';
 import '../../services/notification_service.dart';
-import '../../theme/app_accent.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_spacing.dart';
 import '../../utils/date_format.dart';
 import '../../theme/app_icons.dart';
+import '../../widgets/member_avatar.dart';
 import '../../widgets/motion.dart';
 import '../../widgets/sos_button.dart';
 import '../sos/sos_screen.dart';
 
 /// "My Profile" (opened from the avatar on Home, over the tabs), laid out
 /// like Shykat's reference: a round glass back button, a header card
-/// (avatar, name, number; opens the member pass), grouped glass menus,
+/// (avatar, name, number; opens Edit profile), grouped glass menus,
 /// the SOS card, and Sign out in red.
 class ProfileScreen extends ConsumerWidget {
   const ProfileScreen({super.key});
@@ -94,11 +94,12 @@ class ProfileScreen extends ConsumerWidget {
         children: staggered([
           _ProfileHeader(
             name: owner.name,
+            photoPath: owner.photoPath,
             phone: _prettyPhone(owner.phone),
             detail:
                 '${owner.memberNumber} · since '
                 '${formatMonthShort(owner.joinedAt)} ${owner.joinedAt.year}',
-            onTap: () => context.push('/profile/pass'),
+            onTap: () => context.push('/profile/edit'),
           ),
           const SizedBox(height: AppSpacing.md),
           _MenuGroup(
@@ -109,6 +110,11 @@ class ProfileScreen extends ConsumerWidget {
                 // `?.toString()`: the plate as text, or null → a nudge.
                 value: owner.car.plate?.toString() ?? 'Add number plate',
                 onTap: () => context.push('/profile/car'),
+              ),
+              _MenuRow(
+                icon: AppIcons.qrCode,
+                label: 'Member pass',
+                onTap: () => context.push('/profile/pass'),
               ),
               _MenuRow(
                 icon: AppIcons.badge,
@@ -165,16 +171,18 @@ class ProfileScreen extends ConsumerWidget {
 }
 
 /// The top card: avatar in a silver ring, name, number and member
-/// details, and a chevron. Opens the member pass (QR).
+/// details, and a chevron. Opens Edit profile.
 class _ProfileHeader extends StatelessWidget {
   const _ProfileHeader({
     required this.name,
+    required this.photoPath,
     required this.phone,
     required this.detail,
     required this.onTap,
   });
 
   final String name;
+  final String? photoPath;
   final String phone;
   final String detail;
   final VoidCallback onTap;
@@ -182,8 +190,6 @@ class _ProfileHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final accent = AppAccent.of(context);
-    final initial = name.trim().isEmpty ? '' : name.trim()[0];
 
     return Pressable(
       onTap: onTap,
@@ -193,23 +199,11 @@ class _ProfileHeader extends StatelessWidget {
         decoration: AppShapes.frostedCard(),
         child: Row(
           children: [
-            // The ring: a silver gradient circle with the avatar inset.
-            Container(
-              width: 56,
-              height: 56,
-              padding: const EdgeInsets.all(2),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: accent.gradient,
-              ),
-              child: Container(
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.surface,
-                ),
-                child: Text(initial, style: textTheme.titleLarge),
-              ),
+            MemberAvatar(
+              name: name,
+              photoPath: photoPath,
+              size: 56,
+              ring: true,
             ),
             const SizedBox(width: AppSpacing.md),
             Expanded(
